@@ -107,3 +107,14 @@ export async function joinRoom(code, id, { onMessage, onStatus }) {
     close() { mc.close(); },
   };
 }
+
+// 记住最近进过的房间，首页「继续上次」用
+export function rememberRoom(game, room, host) {
+  if (new URLSearchParams(location.search).get('as')) return; // 调试身份不记
+  const k = 'recent-rooms';
+  let a = [];
+  try { a = JSON.parse(localStorage.getItem(k) || '[]'); } catch {}
+  a = a.filter((x) => !(x.room === room && x.game === game));
+  a.unshift({ game, room, host: !!host, at: Date.now() });
+  localStorage.setItem(k, JSON.stringify(a.slice(0, 6)));
+}

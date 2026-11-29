@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129013628';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129013628';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129013628';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129020948';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129020948';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129020948';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -48,20 +48,20 @@ $('#btnInvite').onclick = async () => {
 // ---------- 首页：创建 / 加入 ----------
 function renderHome() {
   app.innerHTML = `
-  <section class="home card">
+  <section class="home chalk">
     <img class="hero" src="../../assets/icon-yaoshan.png" alt="">
     <h1>魔法药膳师</h1>
-    <p class="tagline">别人的食材你都看得见，只有自己的看不见。喊中了就生效，喊错扣血。${MIN_P}–${MAX_P} 人，3 人最好玩。</p>
+    <p class="tagline">别人的食材你都看得见，自己的看不见。<br>${MIN_P}–${MAX_P} 人，3 人最好玩。</p>
     <label class="field"><span>名字</span><input id="nm" maxlength="10" value="${esc(getName())}"></label>
-    <button id="create" class="big green">开个房间</button>
+    <button id="create" class="ticket">开个房间</button>
     <div class="or"><span>或者输入房间号</span></div>
-    <div class="row"><input id="code" maxlength="5" placeholder="房间号" style="text-transform:uppercase"><button id="join" class="green">加入</button></div>
+    <div class="row"><input id="code" maxlength="5" placeholder="房间号" style="text-transform:uppercase"><button id="join" class="ticket sm">加入</button></div>
   </section>`;
   const nm = $('#nm');
   const need = () => { const v = nm.value.trim(); if (!v) { nm.focus(); toast('先填个名字'); return null; } localStorage.setItem('sanren-name', v); return v; };
   $('#create').onclick = () => {
     if (!need()) return;
-    const code = genCode();
+    const code = 'Y' + genCode(4);
     localStorage.setItem(HOST_KEY(code), '1');
     location.search = `?room=${code}`;
   };
@@ -75,11 +75,11 @@ function renderHome() {
 
 function renderNameGate() {
   app.innerHTML = `
-  <section class="home card">
+  <section class="home chalk">
     <img class="hero" src="../../assets/icon-yaoshan.png" alt="">
     <h1>加入房间 ${esc(ROOM)}</h1>
     <label class="field"><span>名字</span><input id="nm" maxlength="10"></label>
-    <button id="go" class="big green">进去</button>
+    <button id="go" class="ticket">进去</button>
   </section>`;
   $('#go').onclick = () => {
     const v = $('#nm').value.trim();
@@ -162,11 +162,11 @@ async function startGuest() {
       else if (m.t === 'fx') showFx(m);
       else if (m.t === 'err') {
         toast(m.text);
-        if (m.fatal) { app.innerHTML = `<section class="home card"><h1>进不去</h1><p>${esc(m.text)}</p><a href="./"><button>回首页</button></a></section>`; }
+        if (m.fatal) { app.innerHTML = `<section class="home chalk"><h1>进不去</h1><p>${esc(m.text)}</p><a href="./"><button>回首页</button></a></section>`; }
       }
     },
   });
-  app.innerHTML = `<section class="home card"><h1>正在连接…</h1><p class="muted">房间 ${esc(ROOM)}。如果一直进不去，确认房主的页面还开着。</p></section>`;
+  app.innerHTML = `<section class="home chalk"><h1>正在连接…</h1><p class="muted">房间 ${esc(ROOM)}。如果一直进不去，确认房主的页面还开着。</p></section>`;
   const hello = () => net.send({ t: 'hello', name: getName() });
   hello();
   setInterval(() => {
@@ -198,16 +198,20 @@ function send(a) {
 }
 
 // ---------- 渲染 ----------
-const AV_COLORS = ['#d2543c', '#2f8a72', '#5b5fc7', '#c7832b'];
+const AV_COLORS = ['#b5432e', '#2d7659', '#4b5bb5', '#a5761f'];
 const avatar = (p, i) => `<span class="av" style="background:${AV_COLORS[i % 4]}">${esc([...p.name][0] || '?')}</span>`;
-const hearts = (hp) => Array.from({ length: MAX_HP }, (_, k) => `<i class="${k < hp ? '' : 'e'}"></i>`).join('');
+// 血量：冒热气的饭碗，空了就是空碗
+const bowl = (on) => `<svg class="bowl ${on ? '' : 'e'}" viewBox="0 0 22 18" aria-hidden="true">${on ? '<path class="st" d="M8 6c-1.4-1.4 1.4-2.2 0-4M14 6c-1.4-1.4 1.4-2.2 0-4"/>' : ''}<path class="bw" d="M1.5 8.5h19c0 5-4.2 8.5-9.5 8.5S1.5 13.5 1.5 8.5z"/>${on ? '<path class="rim" d="M3 8.5c2-2.6 14-2.6 16 0"/>' : ''}</svg>`;
+const hearts = (hp) => `<span class="bowls" title="体力 ${hp}/${MAX_HP}">${Array.from({ length: MAX_HP }, (_, k) => bowl(k < hp)).join('')}</span>`;
 const art = (n) => `<img src="../../assets/ing/${n}.png" alt="" onerror="this.remove()"><em>${SPELLS[n].emoji}</em>`;
 const tile = (n, extra = '') => {
   const s = SPELLS[n];
   return `<span class="tile ${extra}" style="--c:${s.color}" title="${s.n} ${s.name}"><b>${n}</b>${art(n)}</span>`;
 };
 const back = () => `<span class="tile back"></span>`;
-// 有插画就把 emoji 藏起来
+// 画「正」字计数
+const TALLY = ['', '一', '丅', '下', '止'];
+const tally = (n) => (n ? '正'.repeat(Math.floor(n / 5)) + TALLY[n % 5] : '');
 document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG' && e.target.nextElementSibling?.tagName === 'EM') e.target.nextElementSibling.style.visibility = 'hidden'; }, true);
 
 let prevHp = null, prevRound = 0, wasMyTurn = false, prevPhase = '';
@@ -216,52 +220,52 @@ const baseTitle = document.title;
 function renderLobby(v) {
   const n = v.players.length;
   app.innerHTML = `
-  <section class="lobby card">
-    <h2>房间 <span class="code">${esc(v.room)}</span></h2>
-    <p class="muted">把链接发给朋友，${MIN_P}–${MAX_P} 人都能开。</p>
-    <div class="invite"><input readonly value="${esc(inviteUrl(v.room))}"><button id="cp" class="green">复制</button></div>
-    <ul class="plist">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span>${esc(p.name)}${i === v.me ? '（你）' : ''}${i === 0 ? ' · 房主' : ''}${p.online ? '' : ' · 掉线'}</span>${v.isHost && i > 0 ? `<button class="kick ghost" data-k="${i}">移出</button>` : ''}</li>`).join('')}
-      ${Array.from({ length: Math.max(0, 3 - n) }, () => '<li class="empty"><span class="av"></span>空位</li>').join('')}</ul>
+  <section class="chalk lobby">
+    <div class="ch-title">今晚的厨房</div>
+    <div class="ch-code">房间 ${esc(v.room)}</div>
+    <div class="invite"><input readonly value="${esc(inviteUrl(v.room))}"><button id="cp" class="ticket sm">复制链接</button></div>
+    <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span>${esc(p.name)}${i === v.me ? '（你）' : ''}${i === 0 ? ' · 房主' : ''}${p.online ? '' : ' · 掉线'}</span>${v.isHost && i > 0 ? `<button class="kick linkish" data-k="${i}">移出</button>` : ''}</li>`).join('')}
+      ${Array.from({ length: Math.max(0, 3 - n) }, () => '<li class="empty"><span class="av"></span>空位</li>').join('')}</ol>
+    <div class="ch-note">${MIN_P}–${MAX_P} 人都能开，3 人最好玩</div>
     ${v.isHost
-      ? `<button id="go" class="big green" ${n < MIN_P ? 'disabled' : ''}>开始（${n} 人）</button>`
-      : '<p class="muted center">等房主开始</p>'}
+      ? `<button id="go" class="ticket" ${n < MIN_P ? 'disabled' : ''}>开火（${n} 人）</button>`
+      : '<div class="ch-note">等房主开火</div>'}
   </section>`;
   $('#cp').onclick = () => $('#btnInvite').click();
   $('#go')?.addEventListener('click', () => send({ type: 'start' }));
   app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
 }
 
-function mySeat(v, p, i) {
-  const turn = v.phase === 'play' && v.turn === i;
-  return `
-  <div class="seat mine ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''}" data-i="${i}">
-    <div class="who">${avatar(p, i)}<span class="nm">${esc(p.name)}<small>（你）</small></span>
-      <div class="hp" title="${p.hp}/${MAX_HP}">${hearts(p.hp)}</div>
-      <span class="mc">手上 ${p.count} 块，自己看不到</span>
-      <span class="sc">${p.score}<small>分</small></span></div>
-    ${p.owl && (Array.isArray(p.owl) ? p.owl.length : p.owl) ? `<div class="owl">拿了秘境食材 ${Array.isArray(p.owl) ? p.owl.map((n) => tile(n, 'sm')).join('') : `${p.owl} 块`}</div>` : ''}
-  </div>`;
-}
+const owlCount = (p) => (Array.isArray(p.owl) ? p.owl.length : p.owl) || 0;
+const owlLine = (p) => (owlCount(p) ? `<div class="owl">拿了秘境食材 ${Array.isArray(p.owl) ? p.owl.map((n) => tile(n, 'sm')).join('') : `${p.owl} 块`}</div>` : '');
 
 function relTag(v, i) {
   const N = v.players.length;
   const nx = (v.me + 1) % N, pv = (v.me - 1 + N) % N;
-  const t = nx === pv ? '上家/下家' : i === nx ? '下家' : i === pv ? '上家' : '';
+  const t = nx === pv ? '上家·下家' : i === nx ? '下家' : i === pv ? '上家' : '';
   return t ? `<span class="rel">${t}</span>` : '';
 }
 
-function seat(v, p, i, mine) {
+function mySeat(v, p, i) {
   const turn = v.phase === 'play' && v.turn === i;
-  const hand = p.hand
-    ? p.hand.map((n) => tile(n)).join('')
-    : Array.from({ length: p.count }, back).join('');
   return `
-  <div class="seat ${turn ? 'turn' : ''} ${mine ? 'mine' : ''} ${p.hp <= 0 ? 'ko' : ''} ${p.online ? '' : 'off'}" data-i="${i}">
-    ${turn ? '<span class="turnflag">出牌中</span>' : ''}
-    <div class="who">${avatar(p, i)}<span class="nm">${esc(p.name)}${p.online ? '' : '<small>掉线</small>'}</span>${relTag(v, i)}<span class="sc">${p.score}<small>分</small></span></div>
-    <div class="hp" title="${p.hp}/${MAX_HP}">${hearts(p.hp)}</div>
-    <div class="hand">${hand || '<span class="muted">空</span>'}</div>
-    ${(Array.isArray(p.owl) ? p.owl.length : p.owl) ? `<div class="owl">拿了秘境食材 ${Array.isArray(p.owl) ? p.owl.map((n) => tile(n, 'sm')).join('') : `${p.owl} 块`}</div>` : ''}
+  <div class="seat mine ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''}" data-i="${i}">
+    <div class="who">${avatar(p, i)}<span class="nm">${esc(p.name)}</span><small class="you">你</small>${hearts(p.hp)}<span class="sc"><b>${p.score}</b>分</span></div>
+    <div class="rack mini"><div class="tiles">${Array.from({ length: p.count }, back).join('')}</div><span class="rk-note">这 ${p.count} 块背对着你</span></div>
+    ${owlLine(p)}
+  </div>`;
+}
+
+function seat(v, p, i) {
+  const turn = v.phase === 'play' && v.turn === i;
+  const hand = p.hand ? p.hand.map((n) => tile(n)).join('') : Array.from({ length: p.count }, back).join('');
+  return `
+  <div class="seat ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''} ${p.online ? '' : 'off'}" data-i="${i}">
+    ${turn ? '<span class="turnflag">在出牌</span>' : ''}
+    <div class="who">${avatar(p, i)}<span class="nm">${esc(p.name)}</span>${p.online ? '' : '<small class="off-t">掉线</small>'}${relTag(v, i)}<span class="sc"><b>${p.score}</b>分</span></div>
+    ${hearts(p.hp)}
+    <div class="rack"><div class="tiles">${hand || '<span class="rk-note">空了</span>'}</div></div>
+    ${owlLine(p)}
   </div>`;
 }
 
@@ -275,85 +279,80 @@ function renderGame(v) {
   const order = v.players.map((_, i) => (me + i) % v.players.length);
   const opp = order.slice(1);
   const cur = v.players[v.turn];
+  if (!myTurn) pendingDish = 0;
 
   const dishes = SPELLS.slice(1).map((s) => {
     const unknown = Math.max(0, s.n - v.used[s.n] - seen[s.n]);
     const can = myTurn && s.n >= v.lastCast;
     if (!can && pendingDish === s.n) pendingDish = 0;
-    const pips = [
-      ...Array(v.used[s.n]).fill('used'),
-      ...Array(Math.min(seen[s.n], s.n - v.used[s.n])).fill('seen'),
-      ...Array(unknown).fill(''),
-    ].map((c) => `<i class="pip ${c}"></i>`).join('');
     return `
-    <button class="dish ${pendingDish === s.n ? 'sel' : ''} ${myTurn ? '' : 'wait'}" data-n="${s.n}" ${can ? '' : 'disabled'} style="--c:${s.color}">
-      <span class="num">${s.n}</span>
-      <span class="art">${art(s.n)}</span>
-      <span class="txt"><span class="dn">${s.name}</span><br><span class="dd">${s.desc}</span></span>
-      <span class="cnt" title="共 ${s.n} 块 · 已用 ${v.used[s.n]} · 你看到 ${seen[s.n]} · 下落不明 ${unknown}">${pips}<em class="unk ${unknown ? '' : 'zero'}">${unknown ? `可能 ${unknown}` : '已知'}</em></span>
+    <button class="dish ${pendingDish === s.n ? 'sel' : ''} ${myTurn ? '' : 'wait'} ${unknown ? '' : 'none'}" data-n="${s.n}" ${can ? '' : 'disabled'} style="--c:${s.color}">
+      <span class="no">${s.n}</span>
+      <span class="plate">${art(s.n)}</span>
+      <span class="txt"><span class="dn">${s.name}</span><span class="dd">${s.desc}</span></span>
+      <span class="cnt" title="共 ${s.n} 块 · 用掉 ${v.used[s.n]} · 别人手里或明牌 ${seen[s.n]} · 可能在你手里 ${unknown}"><span class="tl">${tally(unknown) || '无'}</span><small>${unknown ? `可能 ${unknown}` : '你没有'}</small></span>
     </button>`;
   }).join('');
 
-
-  const banner = v.phase === 'play'
+  const say = v.phase === 'play'
     ? (myTurn
       ? (pendingDish
-        ? `<b>喊 ${pendingDish} 号 ${SPELLS[pendingDish].name}：</b>${SPELLS[pendingDish].desc}${pendingDish === 1 ? '' : '。手里没有的话扣 1 血'}。`
-        : `<b>轮到你。</b>${v.lastCast ? `刚喊了 ${v.lastCast} 号，接着喊要 ≥ ${v.lastCast}，也可以结束回合。` : '选一个你觉得自己手里有的编号，再点确认。'}`)
-      : `等 <b>${esc(cur.name)}</b> 出牌${v.lastCast ? `（刚喊了 ${v.lastCast} 号）` : ''}`)
+        ? `喊 <b>${pendingDish} 号${SPELLS[pendingDish].name}</b>：${SPELLS[pendingDish].desc}${pendingDish === 1 ? '' : '。没有就扣 1 碗'}`
+        : `<b>轮到你了。</b>${v.lastCast ? `刚喊过 ${v.lastCast} 号，再喊只能 ${v.lastCast} 号往上，或者收工。` : '挑一道你觉得自己做得出的菜。'}`)
+      : `<b>${esc(cur.name)}</b> 在出牌${v.lastCast ? `，刚喊了 ${v.lastCast} 号` : ''}…`)
     : '';
 
   const dealt = v.round !== prevRound;
-  if (!myTurn) pendingDish = 0;
   const ps = pendingDish ? SPELLS[pendingDish] : null;
-  const endLabel = !myTurn ? `等 ${esc(cur?.name || '')}` : v.casted ? '结束回合' : '至少喊一次';
-  const castBtn = myTurn ? `<button id="castT" class="green" ${ps ? '' : 'disabled'}>${ps ? `喊 ${ps.n} 号 ${ps.name}` : '先选一个编号'}</button>` : '';
+  const endLabel = !myTurn ? `等 ${esc(cur?.name || '')}` : '收工，下一位';
+  const castBtn = myTurn ? `<button id="castT" class="ticket" ${ps ? '' : 'disabled'}>${ps ? `喊 ${ps.n} 号 · ${ps.name}` : '先在黑板上挑一道'}</button>` : '';
+
   app.innerHTML = `
-  <div class="game ${dealt ? 'deal' : ''}">
-    <div class="opps">${opp.map((i) => seat(v, v.players[i], i, false)).join('')}</div>
+  <div class="kitchen ${dealt ? 'deal' : ''}">
+    <div class="opps">${opp.map((i) => seat(v, v.players[i], i)).join('')}</div>
     ${mySeat(v, v.players[me], me)}
-    <div class="table card">
-      <div class="meta">第 ${v.round} 轮 · 牌堆 ${v.poolCount} · 秘境 ${v.secretCount} · ${WIN} 分获胜</div>
-      <div class="banner ${myTurn ? 'go' : ''}">${banner}</div>
-      ${v.open?.length ? `<div class="peek openrow"><span class="ol">明牌<small>（人少时正面移出）</small></span>${v.open.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
-      ${v.peek.length ? `<div class="peek">你拿走的秘境食材（不在你手里）：${v.peek.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
-      <div class="dishes">${dishes}</div>
+    <section class="chalk board">
+      <header class="bhead"><span class="bt">今日菜单</span><span class="bmeta">第 ${v.round} 轮 · 牌堆 ${v.poolCount} · 秘境 ${v.secretCount} · ${WIN} 分赢</span></header>
+      <div class="say ${myTurn ? 'go' : ''}">${say}</div>
+      ${v.open?.length ? `<div class="strip"><span>明牌</span>${v.open.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
+      ${v.peek.length ? `<div class="strip"><span>你拿走的秘境食材</span>${v.peek.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
+      <div class="menu">${dishes}</div>
       <div class="actions">
-        <div class="legend"><span><i class="pip"></i>下落不明</span><span><i class="pip seen"></i>在别人手里或明牌</span><span><i class="pip used"></i>已用掉</span><span>可能 n = 可能在你手里的块数</span></div>
-        ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="ghost">替掉线的人结束回合</button>' : ''}
-        <div class="abtn">${myTurn && !v.casted ? '' : `<button id="endT" class="ghost" ${myTurn && v.casted ? '' : 'disabled'}>${endLabel}</button>`}${castBtn}</div>
+        <span class="legend">正字 = 除去别人手里、明牌和用掉的，还可能在你手里的块数</span>
+        ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="ticket ghostly">替掉线的人收工</button>' : ''}
+        <div class="abtn">${myTurn && !v.casted ? '' : `<button id="endT" class="ticket ghostly" ${myTurn && v.casted ? '' : 'disabled'}>${endLabel}</button>`}${castBtn}</div>
       </div>
-    </div>
-    <div class="log card"><h3>记录</h3><ol>${v.log.slice().reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ol></div>
+    </section>
+    <aside class="receipt log"><div class="rc-h">后厨小票</div><ol>${v.log.slice().reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ol></aside>
   </div>
   ${v.phase === 'roundEnd' || v.phase === 'over' ? overlay(v) : ''}`;
 
-  // 两步：先选，再确认（再点同一张也算确认），防止误触扣血
+  // 两步：先选，再按下方按钮确认；再点同一道是取消
   app.querySelectorAll('.dish').forEach((b) => b.onclick = () => {
     const n = +b.dataset.n;
-    pendingDish = pendingDish === n ? 0 : n; // 再点一次取消选择；只有确认按钮会真的喊出去
+    pendingDish = pendingDish === n ? 0 : n;
     render();
   });
   $('#castT')?.addEventListener('click', () => { const n = pendingDish; pendingDish = 0; if (n) send({ type: 'cast', n }); });
-  // 道具：点别人的头像
   app.querySelectorAll('.seat').forEach((el) => {
     const i = +el.dataset.i;
     if (i === me) return;
     const av = el.querySelector('.av');
     av.classList.add('clickable');
+    av.title = '扔个道具';
     av.onclick = (e) => { e.stopPropagation(); openPropMenu(av, (k) => sendFx(i, k)); };
   });
   $('#endT')?.addEventListener('click', () => send({ type: 'end' }));
   $('#skipT')?.addEventListener('click', () => send({ type: 'skip' }));
   $('#nextR')?.addEventListener('click', () => send({ type: 'start' }));
 
-  // ---- 动画：出菜特写 + 掉血/回血 ----
+  // ---- 动画：出菜特写 + 扣血/回血 ----
   const fresh = lastLogK ? v.log.filter((l) => l.k > lastLogK) : [];
   const castLine = [...fresh].reverse().find((l) => l.kind === 'ok' || l.kind === 'fail');
   if (castLine && !dealt) {
     const n = SPELLS.slice(1).find((s) => castLine.text.includes(s.name))?.n;
     const dice = castLine.text.match(/掷出 (\d)/);
-    if (n) castPop(n, castLine.kind === 'fail', (castLine.kind === 'fail' ? '没有' : SPELLS[n].name) + (dice ? ` · 掷出 ${dice[1]}` : ''));
+    if (n) castPop(n, castLine.kind === 'fail', (castLine.kind === 'fail' ? '做不出来' : `${SPELLS[n].name}，上菜`) + (dice ? ` · 骰子 ${dice[1]}` : ''));
   }
   if (prevHp && !dealt && prevHp.length === v.players.length) {
     v.players.forEach((p, i) => {
@@ -362,10 +361,9 @@ function renderGame(v) {
       const el = app.querySelector(`.seat[data-i="${i}"]`);
       if (!el) return;
       if (d < 0) el.classList.add('hit');
-      el.insertAdjacentHTML('beforeend', `<span class="float ${d < 0 ? 'dmg' : 'heal'}">${d > 0 ? '+' : '−'}${Math.abs(d)} 血</span>`);
+      el.insertAdjacentHTML('beforeend', `<span class="float ${d < 0 ? 'dmg' : 'heal'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`);
     });
   }
-  // 轮到自己：改标签页标题 + 手机震一下
   if (myTurn && !wasMyTurn) { document.title = '轮到你 · 魔法药膳师'; navigator.vibrate?.(80); }
   if (!myTurn && wasMyTurn) document.title = baseTitle;
   wasMyTurn = myTurn;
@@ -389,18 +387,19 @@ let resultShownAt = 0, resultKey = '';
 function overlay(v) {
   const r = v.result || { lines: [], gain: [] };
   const over = v.phase === 'over';
-  // 结算弹窗等扣血动画播完再出；中途重画也只等剩下的时间，不重复播放
   const key = `${v.round}-${v.phase}`;
   if (key !== resultKey) { resultKey = key; resultShownAt = prevPhase === 'play' ? Date.now() + 1300 : Date.now(); }
   const wait = Math.max(0, resultShownAt - Date.now());
   const anim = wait ? `animation: fade .3s ${wait}ms backwards` : 'animation: none';
   return `
-  <div class="overlay" style="${anim}"><div class="card res" style="${wait ? '' : 'animation: none'}">
-    <h2>${over ? `${esc((v.winners || []).join('、'))} 赢了` : `第 ${v.round} 轮结束`}</h2>
-    <ul>${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-    <table>${v.players.map((p, i) => `<tr><td>${avatar(p, i)}</td><td>${esc(p.name)}${i === v.me ? '（你）' : ''}<div class="hands">${p.hand.map((n) => tile(n, 'sm')).join('') || '—'}</div></td><td class="g">+${r.gain[i] || 0}</td><td class="tot"><b>${p.score}</b> 分</td></tr>`).join('')}
-    <tr><td></td><td>秘境食材<div class="hands">${(v.secret || []).map((n) => tile(n, 'sm')).join('')}</div></td><td></td><td></td></tr></table>
-    ${v.isHost ? `<button id="nextR" class="big green">${over ? '再来一局' : '下一轮'}</button>` : `<p class="muted center">等房主开始${over ? '新一局' : '下一轮'}</p>`}
+  <div class="overlay" style="${anim}"><div class="receipt bill" style="${wait ? '' : 'animation: none'}">
+    <div class="rc-h">${over ? '今晚结账' : `第 ${v.round} 轮 · 结账`}</div>
+    ${over ? `<div class="champ">${esc((v.winners || []).join('、'))} 赢了</div>` : ''}
+    <ul class="why">${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+    <table>${v.players.map((p, i) => `<tr><td class="who2">${esc(p.name)}${i === v.me ? '（你）' : ''}<div class="hands">${p.hand.map((n) => tile(n, 'sm')).join('') || '—'}</div></td><td class="g">+${r.gain[i] || 0}</td><td class="tot">${p.score}</td></tr>`).join('')}
+    <tr class="sec"><td class="who2">秘境食材<div class="hands">${(v.secret || []).map((n) => tile(n, 'sm')).join('')}</div></td><td></td><td></td></tr></table>
+    <div class="rc-f">${over ? '谢谢光临' : `先到 ${WIN} 分的人赢`}</div>
+    ${v.isHost ? `<button id="nextR" class="ticket">${over ? '再开一桌' : '下一轮'}</button>` : `<p class="rc-wait">等房主开${over ? '新一局' : '下一轮'}</p>`}
   </div></div>`;
 }
 
@@ -409,12 +408,13 @@ function render() {
   $('#roomTag').textContent = `房间 ${view.room}`;
   $('#roomTag').classList.remove('hidden');
   $('#btnInvite').classList.remove('hidden');
-  if (view.me < 0) { app.innerHTML = '<section class="home card"><h1>你不在这局里</h1><a href="./"><button>回首页</button></a></section>'; return; }
+  if (view.me < 0) { app.innerHTML = '<section class="home chalk"><h1>你不在这局里</h1><a href="./"><button>回首页</button></a></section>'; return; }
   if (view.phase === 'lobby') renderLobby(view); else renderGame(view);
 }
 
 // ---------- 启动 ----------
 async function start() {
+  rememberRoom('yaoshan', ROOM, !AS && !!localStorage.getItem(HOST_KEY(ROOM)));
   try {
     if (!AS && localStorage.getItem(HOST_KEY(ROOM))) await startHost();
     else await startGuest();

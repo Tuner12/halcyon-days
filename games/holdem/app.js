@@ -1,8 +1,8 @@
-import { genCode, myId } from '../../shared/net.js?v=20261129013628';
-import { runRoom, markHost } from '../../shared/room.js?v=20261129013628';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129013628';
-import * as engine from './engine.js?v=20261129013628';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261129013628';
+import { genCode, myId, rememberRoom } from '../../shared/net.js?v=20261129020948';
+import { runRoom, markHost } from '../../shared/room.js?v=20261129020948';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129020948';
+import * as engine from './engine.js?v=20261129020948';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261129020948';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, STREETS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -42,7 +42,7 @@ $('#btnLog').onclick = () => document.body.classList.toggle('show-side');
 function renderHome() {
   app.innerHTML = `
   <section class="entry">
-    <img src="../../assets/icon-holdem.svg" alt="">
+    <img src="../../assets/icon-holdem.png" alt="">
     <h1>德州扑克</h1>
     <p>无限注 · 9 人桌 · 筹码只记分，不涉及真钱</p>
     <label><span>昵称</span><input id="nm" maxlength="10" value="${esc(getName())}"></label>
@@ -51,7 +51,7 @@ function renderHome() {
     <div class="row"><input id="code" maxlength="5" placeholder="房间号" style="text-transform:uppercase"><button id="join" class="ghost">加入</button></div>
   </section>`;
   const need = () => { const v = $('#nm').value.trim(); if (!v) { $('#nm').focus(); toast('先填个昵称'); return null; } localStorage.setItem('sanren-name', v); return v; };
-  $('#create').onclick = () => { if (!need()) return; const c = genCode(); markHost(PREFIX, c); location.search = `?room=${c}`; };
+  $('#create').onclick = () => { if (!need()) return; const c = 'H' + genCode(4); markHost(PREFIX, c); location.search = `?room=${c}`; };
   $('#join').onclick = () => {
     if (!need()) return;
     const c = $('#code').value.trim().toUpperCase();
@@ -500,6 +500,7 @@ function render() {
 
 let pending = false;
 function start() {
+  rememberRoom('holdem', ROOM, !AS && !!localStorage.getItem(`${PREFIX}-host-${ROOM}`));
   app.innerHTML = '<section class="entry"><h1>正在入座…</h1><p>如果一直进不去，确认房主的页面还开着。</p></section>';
   room = runRoom({
     prefix: PREFIX, room: ROOM, me: ME, engine, name: getName(),

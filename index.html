@@ -5,51 +5,140 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>休闲时间</title>
 <link rel="icon" href="assets/icon-site.svg">
-<link rel="stylesheet" href="shared/base.css?v=20261129013628">
+<link rel="stylesheet" href="shared/base.css?v=20261129020948">
 <style>
-  main { max-width: 760px; margin: 0 auto; padding: 36px 16px 60px; }
-  h1 { font-size: 30px; margin: 0 0 6px; }
-  .sub { color: var(--muted); margin: 0 0 26px; line-height: 1.6; }
-  .list { display: flex; flex-direction: column; gap: 12px; }
-  .game { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; text-decoration: none; padding: 14px; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 18px 60px; }
+  .top { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; margin-bottom: 30px; }
+  :root { --hand: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif; }
+  h1 { font-family: var(--hand); font-size: 38px; margin: 8px 0 0; letter-spacing: .04em; }
+  .sub { color: var(--muted); margin: 0; line-height: 1.7; max-width: 30em; }
+  .steps { list-style: none; padding: 0; margin: 18px 0 0; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; margin-right: 6px; }
+
+  .join { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .join h2, .recent h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .join .row { display: flex; gap: 8px; }
+  .join input { flex: 1; letter-spacing: 4px; font-weight: 700; text-align: center; text-transform: uppercase; font-size: 18px; }
+  .join .hint { font-size: 12px; color: var(--muted); margin: 0; }
+  .pick { display: none; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .pick.on { display: flex; }
+  .pick button { padding: .35em .8em; font-size: 13px; }
+
+  .recent { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .recent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .recent a { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-decoration: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+  .recent a:hover { border-color: #bdb3a2; }
+  .recent img { width: 32px; height: 32px; border-radius: 8px; }
+  .recent .t { font-size: 14px; font-weight: 600; }
+  .recent .t small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .recent .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .game { padding: 0; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; transition: border-color .15s; }
   .game:hover { border-color: #bdb3a2; }
-  .game img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; border: 1px solid var(--line); background: var(--paper-2); }
-  .game h2 { margin: 0 0 4px; font-size: 19px; }
-  .game p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
-  .game .n { font-size: 13px; color: var(--muted); white-space: nowrap; }
-  .go { font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
-  @media (max-width: 520px) {
-    .game { grid-template-columns: 64px 1fr; }
-    .game img { width: 64px; height: 64px; }
-    .go { display: none; }
+  .shot { aspect-ratio: 16 / 9; background: var(--paper-2) center top / cover no-repeat; border-bottom: 1px solid var(--line); }
+  .gbody { display: grid; grid-template-columns: 56px 1fr; gap: 14px; padding: 14px 16px 16px; }
+  .gbody img { width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--line); }
+  .gbody h3 { margin: 0 0 4px; font-family: var(--hand); font-size: 22px; }
+  .gbody p { margin: 0 0 8px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .tags { font-size: 12px; color: var(--muted); }
+  footer { margin-top: 36px; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    main { padding: 20px 14px 40px; }
+    .top { grid-template-columns: 1fr; gap: 18px; margin-bottom: 22px; }
+    h1 { font-size: 26px; }
+    .steps { gap: 10px 14px; }
+    .games { grid-template-columns: 1fr; gap: 14px; }
   }
 </style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="./"><img src="assets/icon-site.svg" alt="">休闲时间</a></header>
 <main>
-  <h1>今晚玩点啥</h1>
-  <p class="sub">一个人开房间，把链接发到群里，大家点开就能玩。手机电脑都行，不用注册。</p>
-  <div class="list">
-    <a class="game card" href="games/yaoshan/">
-      <img src="assets/icon-yaoshan.png" alt="">
-      <div>
-        <h2>魔法药膳师</h2>
-        <p>你看得见所有人的食材，唯独看不见自己的。喊中编号就生效，喊错扣血。</p>
-        <span class="n">2–4 人 · 3 人最好玩 · 一局约 20 分钟</span>
+  <section class="top">
+    <div>
+      <h1>今晚玩点啥</h1>
+    </div>
+    <div>
+      <div class="join card">
+        <h2>有房间号</h2>
+        <div class="row"><input id="code" maxlength="5" placeholder="房间号" autocomplete="off"><button id="go" class="green">加入</button></div>
+        <div class="pick" id="pick"><span>这个房间是哪个游戏？</span><button class="ghost" data-g="yaoshan">魔法药膳师</button><button class="ghost" data-g="holdem">德州扑克</button></div>
+        <p class="hint">就是链接最后那 5 个字母。</p>
       </div>
-      <span class="go">进入 →</span>
+      <div class="recent" id="recent"></div>
+    </div>
+  </section>
+
+  <section class="games">
+    <a class="game card" href="games/yaoshan/">
+      <div class="shot" style="background-image:url(assets/shots/yaoshan.jpg)"></div>
+      <div class="gbody">
+        <img src="assets/icon-yaoshan.png" alt="">
+        <div>
+          <h3>魔法药膳师</h3>
+          <p>别人的食材你都看得见，自己的看不见。猜中了出牌，猜错扣血，先到 8 分赢。</p>
+          <div class="tags">推理 · 2–4 人 · 一局 20 分钟左右</div>
+        </div>
+      </div>
     </a>
     <a class="game card" href="games/holdem/">
-      <img src="assets/icon-holdem.svg" alt="">
-      <div>
-        <h2>德州扑克</h2>
-        <p>无限注，牌室风格的 9 人桌。自动算边池，带行动计时和预选，输光可以补码。</p>
-        <span class="n">2–9 人 · 标准 9 人桌 · 随时可以入座</span>
+      <div class="shot" style="background-image:url(assets/shots/holdem.jpg)"></div>
+      <div class="gbody">
+        <img src="assets/icon-holdem.png" alt="">
+        <div>
+          <h3>德州扑克</h3>
+          <p>无限注，9 人桌。边池、计时、预选都有，输光了补码接着打。</p>
+          <div class="tags">2–9 人 · 随时入座</div>
+        </div>
       </div>
-      <span class="go">进入 →</span>
     </a>
-  </div>
+  </section>
+
+  <footer>只记分，不涉及真钱。</footer>
 </main>
+
+<script>
+  const GAMES = {
+    yaoshan: { name: '魔法药膳师', icon: 'assets/icon-yaoshan.png', path: 'games/yaoshan/' },
+    holdem: { name: '德州扑克', icon: 'assets/icon-holdem.png', path: 'games/holdem/' },
+  };
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem('recent-rooms') || '[]'); } catch {}
+  recent = recent.filter((r) => GAMES[r.game] && Date.now() - r.at < 3 * 864e5).slice(0, 3);
+
+  const ago = (t) => {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return '刚刚';
+    if (m < 60) return `${m} 分钟前`;
+    const h = Math.round(m / 60);
+    return h < 24 ? `${h} 小时前` : `${Math.round(h / 24)} 天前`;
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (recent.length) {
+    document.getElementById('recent').innerHTML = `<h2>继续上次的房间</h2><ul>${recent.map((r) => {
+      const g = GAMES[r.game];
+      return `<li><a href="${g.path}?room=${encodeURIComponent(r.room)}"><img src="${g.icon}" alt=""><span class="t">${g.name}<small>房间 ${esc(r.room)}${r.host ? ' · 你是房主' : ''}</small></span><span class="when">${ago(r.at)}</span></a></li>`;
+    }).join('')}</ul>`;
+  }
+
+  const input = document.getElementById('code');
+  const pick = document.getElementById('pick');
+  const enter = (game, code) => { location.href = `${GAMES[game].path}?room=${code}`; };
+  function join() {
+    const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length < 4) { input.focus(); return; }
+    const hit = recent.find((r) => r.room === code);
+    if (hit) return enter(hit.game, code);
+    if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);
+    if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
+    pick.classList.add('on');
+    pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
+  }
+  document.getElementById('go').onclick = join;
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  input.addEventListener('input', () => pick.classList.remove('on'));
+</script>
 </body>
 </html>
