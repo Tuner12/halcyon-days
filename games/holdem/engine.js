@@ -1,8 +1,10 @@
 // 德州扑克（无限注）· 规则引擎，只在房主浏览器里运行
+// 桌子固定 9 个座位：players[座位号] 为玩家或 null，座位号就是下标，有人进出也不会错位。
 
-export const MAX_P = 8, MIN_P = 2;
-export const STACKS = [500, 1000, 2000];
-export const BLINDS = [[5, 10], [10, 20], [25, 50]];
+export const SEATS = 9, MIN_P = 2;
+export const STACKS = [500, 1000, 2000, 5000];
+export const BLINDS = [[5, 10], [10, 20], [25, 50], [50, 100]];
+export const TIMERS = [0, 20, 30, 60];
 const RANKS = '23456789TJQKA';
 const SUITS = 'shdc';
 export const STREETS = ['翻牌前', '翻牌', '转牌', '河牌'];
@@ -60,11 +62,16 @@ function combos(arr, k, from = 0, cur = [], out = []) {
 }
 export function best(cards) {
   let top = null, five = null;
-  for (const c of combos(cards, 5)) {
-    const s = eval5(c);
+  for (const c of combos(cards, Math.min(5, cards.length))) {
+    const s = c.length === 5 ? eval5(c) : partial(c);
     if (!top || cmp(s, top) > 0) { top = s; five = c; }
   }
   return { score: top, cards: five };
+}
+// 不足 5 张（翻牌前）只看对子 / 高牌
+function partial(cs) {
+  const rs = cs.map(rv).sort((a, b) => b - a);
+  return rs[0] === rs[1] ? [1, rs[0]] : [0, ...rs];
 }
 export function handName(s) {
   switch (s[0]) {
@@ -83,24 +90,25 @@ export function handName(s) {
 // ---------- 状态 ----------
 export function newGame(room, hostId) {
   return {
-    room, hostId, phase: 'lobby', stack: 1000, sb: 10, bb: 20,
-    players: [], button: -1, deck: [], board: [], street: 0,
-    turn: -1, currentBet: 0, minRaise: 0, handNo: 0, runout: false,
+    room, hostId, phase: 'lobby', stack: 1000, sb: 10, bb: 20, timer: 30,
+    players: Array(SEATS).fill(null), button: -1, deck: [], board: [], street: 0,
+    turn: -1, currentBet: 0, minRaise: 0, handNo: 0, runout: false, actSeq: 0,
     result: null, log: [], seq: 0,
   };
 }
-const idx = (st, pid) => st.players.findIndex((p) => p.id === pid);
+const seats = (st) => st.players.filter(Boolean);
+const idx = (st, pid) => st.players.findIndex((p) => p && p.id === pid);
 const log = (st, text, kind = '') => {
   st.log.push({ text, kind, k: ++st.seq });
-  if (st.log.length > 120) st.log.splice(0, st.log.length - 120);
+  if (st.log.length > 150) st.log.splice(0, st.log.length - 150);
 };
-const live = (p) => p.inHand && !p.folded;
+const live = (p) => !!p && p.inHand && !p.folded;
 const canAct = (p) => live(p) && !p.allin;
 function nextFrom(st, i, ok) {
-  const N = st.players.length;
-  for (let k = 1; k <= N; k++) {
-    const j = (i + k) % N;
-    if (ok(st.players[j])) return j;
+  for (let k = 1; k <= SEATS; k++) {
+    const j = (i + k + SEATS) % SEATS;
+    const p = st.players[j];
+    if (p && ok(p)) return j;
   }
   return -1;
 }
@@ -110,25 +118,28 @@ function put(st, p, amt) {
   if (p.chips === 0) p.allin = true;
   return amt;
 }
+function setTurn(st, i) { st.turn = i; st.actSeq += 1; }
+
+const ready = (p) => p.chips > 0 && p.online !== false && !p.sitout;
 
 function startHand(st) {
-  const seated = st.players.filter((p) => p.chips > 0 && p.online !== false);
-  if (seated.length < 2) return '至少要 2 个有筹码、在线的玩家';
-  for (const p of st.players) {
-    p.inHand = p.chips > 0 && p.online !== false;
+  const sitting = seats(st).filter(ready);
+  if (sitting.length < MIN_P) return '至少要 2 个有筹码、在座的玩家';
+  for (const p of seats(st)) {
+    p.inHand = ready(p);
     p.hole = []; p.bet = 0; p.total = 0; p.folded = false; p.allin = false; p.acted = false; p.last = '';
   }
   st.handNo += 1;
   st.button = st.button < 0
-    ? st.players.indexOf(seated[Math.floor(Math.random() * seated.length)])
+    ? st.players.indexOf(sitting[Math.floor(Math.random() * sitting.length)])
     : nextFrom(st, st.button, (p) => p.inHand);
   st.deck = newDeck();
   st.board = []; st.street = 0; st.runout = false; st.result = null;
   for (let r = 0; r < 2; r++) {
     let j = st.button;
-    for (let k = 0; k < seated.length; k++) { j = nextFrom(st, j, (p) => p.inHand); st.players[j].hole.push(st.deck.pop()); }
+    for (let k = 0; k < sitting.length; k++) { j = nextFrom(st, j, (p) => p.inHand); st.players[j].hole.push(st.deck.pop()); }
   }
-  const heads = seated.length === 2;
+  const heads = sitting.length === 2;
   const sbI = heads ? st.button : nextFrom(st, st.button, (p) => p.inHand);
   const bbI = nextFrom(st, sbI, (p) => p.inHand);
   put(st, st.players[sbI], st.sb); st.players[sbI].last = '小盲';
@@ -136,21 +147,22 @@ function startHand(st) {
   st.sbI = sbI; st.bbI = bbI;
   st.currentBet = st.bb; st.minRaise = st.bb;
   st.phase = 'hand';
-  log(st, `第 ${st.handNo} 手，庄家 ${st.players[st.button].name}，盲注 ${st.sb}/${st.bb}`, 'sys');
+  log(st, `第 ${st.handNo} 手 · 庄位 ${st.players[st.button].name} · 盲注 ${st.sb}/${st.bb}`, 'sys');
   st.turn = bbI;
-  advance(st, true);
+  advance(st);
   return null;
 }
 
-function award(st, i, amt) { st.players[i].chips += amt; }
-
 function endUncontested(st) {
   const w = st.players.findIndex(live);
-  const pot = st.players.reduce((s, p) => s + p.total, 0);
-  award(st, w, pot);
   const p = st.players[w];
-  st.result = { pots: [{ amount: pot, winners: [w], hand: '' }], shown: [], uncontested: true };
-  log(st, `其他人都弃牌，${p.name} 收下 ${pot}`, 'win');
+  // 没人跟的那部分下注退回
+  const others = Math.max(0, ...seats(st).filter((q) => q !== p && q.inHand).map((q) => q.total));
+  const back = Math.max(0, p.total - others);
+  const pot = seats(st).reduce((s, q) => s + (q.inHand ? q.total : 0), 0) - back;
+  p.chips += pot + back;
+  st.result = { pots: [{ amount: pot, winners: [w], hand: '' }], shown: [], uncontested: true, back };
+  log(st, `${p.name} 收下底池 ${pot}${back ? `（退回未跟注的 ${back}）` : ''}`, 'win');
   finish(st);
 }
 
@@ -159,11 +171,11 @@ function showdown(st) {
   const shown = ps.map((p, i) => (live(p) ? i : -1)).filter((i) => i >= 0);
   const score = {};
   for (const i of shown) score[i] = best([...ps[i].hole, ...st.board]);
-  const levels = [...new Set(ps.filter((p) => p.inHand && p.total > 0).map((p) => p.total))].sort((a, b) => a - b);
+  const levels = [...new Set(seats(st).filter((p) => p.inHand && p.total > 0).map((p) => p.total))].sort((a, b) => a - b);
   const pots = [];
   let prev = 0;
   for (const lv of levels) {
-    const amount = ps.reduce((s, p) => s + Math.max(0, Math.min(p.total, lv) - prev), 0);
+    const amount = seats(st).reduce((s, p) => s + (p.inHand ? Math.max(0, Math.min(p.total, lv) - prev) : 0), 0);
     const elig = shown.filter((i) => ps[i].total >= lv);
     prev = lv;
     if (!amount) continue;
@@ -173,28 +185,29 @@ function showdown(st) {
     pots.push({ amount, elig });
   }
   const out = [];
-  pots.forEach((pt, k) => {
-    if (pt.elig.length === 1) {
-      award(st, pt.elig[0], pt.amount);
+  let k = 0;
+  for (const pt of pots) {
+    if (pt.elig.length === 1 && pt === pots.at(-1) && pots.length > 1) {
+      ps[pt.elig[0]].chips += pt.amount;
       out.push({ amount: pt.amount, winners: pt.elig, hand: '', refund: true });
-      return;
+      continue;
     }
     let top = null, win = [];
     for (const i of pt.elig) {
       const c = top ? cmp(score[i].score, top) : 1;
       if (c > 0) { top = score[i].score; win = [i]; } else if (c === 0) win.push(i);
     }
-    // 平分；零头给庄家左手边第一位赢家
+    // 平分；零头给庄位左手边第一位赢家
     const share = Math.floor(pt.amount / win.length);
     let odd = pt.amount - share * win.length;
     const order = [];
-    let j = st.button;
-    for (let n = 0; n < ps.length; n++) { j = (j + 1) % ps.length; if (win.includes(j)) order.push(j); }
-    for (const i of order) { award(st, i, share + (odd > 0 ? 1 : 0)); odd--; }
+    for (let n = 1; n <= SEATS; n++) { const j = (st.button + n) % SEATS; if (win.includes(j)) order.push(j); }
+    for (const i of order) { ps[i].chips += share + (odd > 0 ? 1 : 0); odd--; }
     const name = handName(top);
     out.push({ amount: pt.amount, winners: win, hand: name, side: k > 0 });
-    log(st, `${win.map((i) => ps[i].name).join('、')} ${win.length > 1 ? '平分' : '赢得'}${k > 0 ? '边池' : '底池'} ${pt.amount}（${name}）`, 'win');
-  });
+    log(st, `${win.map((i) => ps[i].name).join('、')} ${win.length > 1 ? '平分' : '赢下'}${k > 0 ? `边池 ${k}` : '主池'} ${pt.amount}（${name}）`, 'win');
+    k++;
+  }
   st.result = {
     pots: out, shown,
     hands: Object.fromEntries(shown.map((i) => [i, { name: handName(score[i].score), cards: score[i].cards }])),
@@ -205,45 +218,52 @@ function showdown(st) {
 function finish(st) {
   st.phase = 'done';
   st.turn = -1;
-  for (const p of st.players) {
-    if (p.inHand && p.chips === 0) log(st, `${p.name} 输光了，可以补码再来`, 'sys');
-  }
+  st.actSeq += 1;
+  for (const p of seats(st)) if (p.inHand && p.chips === 0) log(st, `${p.name} 筹码输光了`, 'sys');
 }
 
 function dealStreet(st) {
   st.deck.pop(); // 烧一张
   const n = st.street === 1 ? 3 : 1;
   for (let k = 0; k < n; k++) st.board.push(st.deck.pop());
-  log(st, `${STREETS[st.street]}：${st.board.slice(-n).map(pretty).join(' ')}`, 'board');
+  log(st, `${STREETS[st.street]} ${st.board.slice(-n).map(pretty).join(' ')}`, 'board');
 }
 
 // 一个动作之后推进：轮到谁 / 进入下一条街 / 摊牌
-function advance(st, fresh = false) {
+function advance(st) {
   const ps = st.players;
   if (ps.filter(live).length === 1) return endUncontested(st);
+  let from = st.turn;
   for (;;) {
     const actors = ps.filter(canAct);
     const pending = actors.filter((p) => !p.acted || p.bet < st.currentBet);
     const done = !pending.length || (actors.length <= 1 && actors.every((p) => p.bet >= st.currentBet));
     if (!done) {
-      st.turn = nextFrom(st, fresh ? st.turn : st.turn, (p) => canAct(p) && (!p.acted || p.bet < st.currentBet));
+      setTurn(st, nextFrom(st, from, (p) => canAct(p) && (!p.acted || p.bet < st.currentBet)));
       return;
     }
-    // 本街结束
-    for (const p of ps) { p.bet = 0; p.acted = false; }
+    for (const p of seats(st)) { p.bet = 0; p.acted = false; }
     st.currentBet = 0; st.minRaise = st.bb;
     if (st.street === 3) return showdown(st);
     st.street += 1;
     if (actors.length <= 1) st.runout = true;
     dealStreet(st);
-    for (const p of ps) if (live(p) && !p.allin) p.last = '';
-    if (!st.runout) {
-      st.turn = st.button; // 从庄家下一位开始
-      const first = nextFrom(st, st.button, canAct);
-      st.turn = (first - 1 + ps.length) % ps.length;
-      fresh = true;
-    }
+    for (const p of seats(st)) if (live(p) && !p.allin) p.last = '';
+    from = st.button; // 翻牌后从庄位左手边开始
   }
+}
+
+function freeSeat(st, want) {
+  if (want >= 0 && want < SEATS && !st.players[want]) return want;
+  // 默认坐得分散一点：选离最近的人最远的空位
+  let bestSeat = -1, bestGap = -1;
+  for (let s = 0; s < SEATS; s++) {
+    if (st.players[s]) continue;
+    let gap = SEATS;
+    for (let d = 1; d < SEATS; d++) if (st.players[(s + d) % SEATS] || st.players[(s - d + SEATS) % SEATS]) { gap = d; break; }
+    if (gap > bestGap) { bestGap = gap; bestSeat = s; }
+  }
+  return bestSeat;
 }
 
 // ---------- 动作 ----------
@@ -253,26 +273,45 @@ export function act(st, pid, a) {
   switch (a.type) {
     case 'join': {
       if (me) { me.name = (a.name || me.name).slice(0, 10); return null; }
-      if (st.players.length >= MAX_P) return '座位满了';
-      st.players.push({
+      const s = freeSeat(st, a.seat ?? -1);
+      if (s < 0) return '座位满了';
+      st.players[s] = {
         id: pid, name: (a.name || '玩家').slice(0, 10), chips: st.stack, buyin: st.stack,
         hole: [], bet: 0, total: 0, inHand: false, folded: false, allin: false, acted: false, last: '',
-      });
-      log(st, `${st.players.at(-1).name} 坐下了`, 'sys');
+        sitout: false, timeouts: 0,
+      };
+      log(st, `${st.players[s].name} 在 ${s + 1} 号位坐下`, 'sys');
+      return null;
+    }
+    case 'move': {
+      if (!me) return null;
+      if (st.phase === 'hand' && me.inHand) return '这手打完再换座';
+      const s = a.seat | 0;
+      if (s < 0 || s >= SEATS || st.players[s]) return '这个座位有人了';
+      st.players[s] = me; st.players[i] = null;
+      if (st.button === i) st.button = s;
       return null;
     }
     case 'leave': {
-      if (st.phase !== 'lobby' || i < 0) return null;
-      st.players.splice(i, 1);
+      if (!me || st.phase !== 'lobby') return null;
+      st.players[i] = null;
+      return null;
+    }
+    case 'sitout': {
+      if (!me) return null;
+      me.sitout = !!a.on; me.timeouts = 0;
+      log(st, `${me.name} ${me.sitout ? '暂离' : '回来了'}`, 'sys');
       return null;
     }
     case 'config': {
       if (pid !== st.hostId) return '只有房主能改';
-      if (st.phase !== 'lobby') return '开局后不能改';
-      if (STACKS.includes(a.stack)) st.stack = a.stack;
+      if (STACKS.includes(a.stack) && st.phase === 'lobby') {
+        st.stack = a.stack;
+        for (const p of seats(st)) { p.chips = st.stack; p.buyin = st.stack; }
+      }
       const b = BLINDS.find((x) => x[1] === a.bb);
-      if (b) [st.sb, st.bb] = b;
-      for (const p of st.players) { p.chips = st.stack; p.buyin = st.stack; }
+      if (b && st.phase !== 'hand') [st.sb, st.bb] = b;
+      if (TIMERS.includes(a.timer)) st.timer = a.timer;
       return null;
     }
     case 'start': {
@@ -282,30 +321,36 @@ export function act(st, pid, a) {
     }
     case 'rebuy': {
       if (!me) return null;
-      if (me.chips > 0) return '还有筹码，不能补';
+      if (me.chips >= st.stack) return '筹码还多，不用补';
       if (st.phase === 'hand' && me.inHand) return '这手结束后再补';
-      me.chips += st.stack; me.buyin += st.stack;
-      log(st, `${me.name} 补码 ${st.stack}`, 'sys');
+      const add = st.stack - me.chips;
+      me.chips += add; me.buyin += add;
+      log(st, `${me.name} 补码到 ${st.stack}`, 'sys');
       return null;
     }
-    case 'force': {
-      // 房主替掉线玩家操作
-      if (pid !== st.hostId) return '只有房主能代操作';
+    case 'timeout': {
+      // 房主页面计时到点时发出：替当前玩家过牌或弃牌
+      if (pid !== st.hostId) return null;
+      if (st.phase !== 'hand' || a.seq !== st.actSeq) return null;
       const t = st.players[st.turn];
-      if (st.phase !== 'hand' || !t || t.online !== false) return '只能替掉线的人操作';
-      return act(st, t.id, { type: t.bet >= st.currentBet ? 'check' : 'fold' });
+      t.timeouts = (t.timeouts || 0) + 1;
+      const r = act(st, t.id, { type: t.bet >= st.currentBet ? 'check' : 'fold', auto: true });
+      if (t.timeouts >= 2 && !t.sitout) { t.sitout = true; log(st, `${t.name} 连续超时，下一手起暂离`, 'sys'); }
+      return r;
     }
     case 'fold': case 'check': case 'call': case 'raise': case 'allin': {
       if (st.phase !== 'hand') return '现在不能操作';
       if (i !== st.turn) return '还没轮到你';
+      if (!a.auto) me.timeouts = 0;
       const toCall = st.currentBet - me.bet;
+      const tail = a.auto ? '（超时）' : '';
       if (a.type === 'fold') {
         me.folded = true; me.last = '弃牌';
-        log(st, `${me.name} 弃牌`);
+        log(st, `${me.name} 弃牌${tail}`);
       } else if (a.type === 'check') {
         if (toCall > 0) return `需要跟注 ${toCall}`;
         me.last = '过牌';
-        log(st, `${me.name} 过牌`);
+        log(st, `${me.name} 过牌${tail}`);
       } else if (a.type === 'call' || (a.type === 'allin' && (me.chips <= toCall || me.acted))) {
         if (toCall <= 0) { me.last = '过牌'; log(st, `${me.name} 过牌`); }
         else {
@@ -314,8 +359,7 @@ export function act(st, pid, a) {
           log(st, `${me.name} ${me.allin ? '全下跟注' : '跟注'} ${x}`);
         }
       } else {
-        // raise 到 a.to（本街总下注额）；allin = 全部推入
-        if (me.acted) return '前面只有不足额的全下，你只能跟注或弃牌';
+        if (me.acted) return '前面只是不足额的全下，你只能跟注或弃牌';
         const cap = me.bet + me.chips;
         const to = a.type === 'allin' ? cap : Math.floor(+a.to || 0);
         if (to > cap) return '筹码不够';
@@ -323,12 +367,12 @@ export function act(st, pid, a) {
         const minTo = st.currentBet + st.minRaise;
         if (to < minTo && to < cap) return `最少加到 ${minTo}`;
         const inc = to - st.currentBet;
+        const word = st.currentBet === 0 ? '下注' : '加注到';
         put(st, me, to - me.bet);
         if (inc >= st.minRaise) {
           st.minRaise = inc;
-          for (const p of st.players) if (p !== me) p.acted = false;
+          for (const p of seats(st)) if (p !== me) p.acted = false;
         }
-        const word = st.currentBet === 0 ? '下注' : '加注到';
         st.currentBet = to;
         me.last = me.allin ? '全下' : (word === '下注' ? '下注' : '加注');
         log(st, `${me.name} ${me.allin ? '全下' : word} ${to}`);
@@ -342,23 +386,30 @@ export function act(st, pid, a) {
   }
 }
 
-// 每个人能看到的：自己的底牌；摊牌时亮出的牌
+// 每个人能看到的：自己的底牌；摊牌 / 全下后亮出的牌
 export function viewFor(st, pid) {
   const me = idx(st, pid);
   const shown = new Set(st.result?.shown || []);
   const reveal = (j) => j === me || shown.has(j) || (st.runout && st.phase === 'hand' && live(st.players[j]));
   return {
     room: st.room, phase: st.phase, me, isHost: pid === st.hostId,
-    stack: st.stack, sb: st.sb, bb: st.bb, handNo: st.handNo,
-    button: st.button, sbI: st.sbI, bbI: st.bbI, turn: st.turn, street: st.street,
-    board: st.board, currentBet: st.currentBet, minRaise: st.minRaise,
-    pot: st.players.reduce((s, p) => s + (p.total || 0), 0),
-    players: st.players.map((p, j) => ({
+    stack: st.stack, sb: st.sb, bb: st.bb, timer: st.timer, handNo: st.handNo,
+    button: st.button, sbI: st.sbI, bbI: st.bbI, turn: st.turn, street: st.street, actSeq: st.actSeq,
+    board: st.board, currentBet: st.currentBet, minRaise: st.minRaise, runout: st.runout,
+    pot: seats(st).reduce((s, p) => s + (p.inHand ? p.total : 0), 0),
+    players: st.players.map((p, j) => p && ({
       name: p.name, chips: p.chips, bet: p.bet, total: p.total, buyin: p.buyin,
       inHand: p.inHand, folded: p.folded, allin: p.allin, acted: p.acted, last: p.last,
-      online: p.online !== false,
+      online: p.online !== false, sitout: !!p.sitout, host: p.id === st.hostId,
       hole: p.inHand && p.hole.length ? (reveal(j) ? p.hole : null) : [],
     })),
-    result: st.result, log: st.log.slice(-60),
+    result: st.result, log: st.log.slice(-80),
   };
+}
+
+// 旧版存档（座位数组不满 9）补齐
+export function fix(st) {
+  if (st.players.length < SEATS) st.players = [...st.players, ...Array(SEATS - st.players.length).fill(null)];
+  st.timer ??= 30; st.actSeq ??= 0;
+  return st;
 }
