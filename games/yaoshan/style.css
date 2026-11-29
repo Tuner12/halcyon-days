@@ -3,7 +3,7 @@ body {
   --chalk: #f1eee4;
   --chalk-2: rgba(241, 238, 228, .68);
   --chalk-y: #f2d27a;
-  --slate: #2e3b33;
+  --slate: #34463b;
   --wood: #7a5233;
   --wood-2: #4a2f1c;
 }
@@ -111,9 +111,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; }
   box-shadow: 0 2px 0 #b9a47a, 0 6px 14px rgba(0,0,0,.3);
   transition: box-shadow .25s;
 }
-.seat.turn .who { box-shadow: 0 0 0 2px var(--brass-2), 0 2px 0 #b9a47a, 0 0 22px rgba(226, 189, 114, .45); }
-.seat.turn .rack::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: -14px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(226,189,114,.4), transparent); z-index: 0; animation: glowin .5s ease-out; }
-@keyframes glowin { from { opacity: 0; } }
+.seat.turn .who { box-shadow: 0 0 0 2px var(--brass-2), 0 2px 0 #b9a47a; }
 .seat.ko { filter: grayscale(.85); opacity: .55; }
 .seat.off .who { opacity: .6; }
 .av { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px; font-family: var(--hand); }
@@ -133,17 +131,17 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; }
 .bowl .bw { fill: #c8643b; stroke: #2a1a12; stroke-width: 1.2; }
 .bowl .rim { fill: #f3ead8; stroke: #2a1a12; stroke-width: 1; }
 .bowl .st { fill: none; stroke: rgba(243, 234, 216, .55); stroke-width: 1.4; stroke-linecap: round; }
-.bowl.e { opacity: .3; }
-.bowl.e .bw { fill: #6b5a4a; stroke: #2a1a12; }
-.bowl.drop { animation: bowldrop .7s ease-in; }
-@keyframes bowldrop { 0% { opacity: 1; transform: translateY(-6px) scale(1.2); } 40% { opacity: 1; transform: translateY(0) rotate(-8deg); } 100% { opacity: .3; transform: none; } }
+.bowl.e .bw { fill: none; stroke: #8a7a63; stroke-dasharray: 2 2; }
+.bowl.drop { animation: bowldrop .5s ease-in; }
+@keyframes bowldrop { 0% { transform: none; } 30% { transform: translateY(-3px) rotate(-10deg); } 100% { transform: translateY(4px); opacity: .6; } }
 .bowl.fill { animation: bowlfill .5s cubic-bezier(.2,1.4,.4,1); }
 @keyframes bowlfill { from { transform: scale(.3); } }
-.hpn { font-size: 12px; color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.hpn { font-size: 13px; font-weight: 700; color: var(--ink-dark); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .seat > .bowls { display: flex; }
 .mine .who .bowls { margin: 0 4px 0 8px; }
-.mine .who .hpn { color: #8a7a66; }
-.mine .who .bowl .st { stroke: rgba(42, 26, 18, .4); }
+
+.who .bowl .st { stroke: rgba(42, 26, 18, .4); }
+.who .bowls { margin: 0 4px 0 6px; }
 .mine .rack.mini { margin-top: 6px; display: flex; align-items: flex-end; gap: 10px; }
 .mine .rack.mini .tile { --w: 26px; border-width: 1.5px; border-radius: 4px; }
 .mine .rack.mini .tiles { min-height: 34px; gap: 4px; }
@@ -167,7 +165,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; }
 .say { font-family: var(--hand); font-size: 20px; line-height: 1.5; color: var(--chalk); min-height: 1.5em; }
 .say b { color: var(--chalk-y); }
 .say .odds { display: block; font-family: var(--display); font-size: 12px; color: var(--chalk-2); margin-top: 2px; }
-.say.go { text-decoration: underline wavy rgba(242,210,122,.6); text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.say.go { border-left: 3px solid var(--chalk-y); padding-left: 10px; }
 .strip { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13px; color: var(--chalk-2); }
 .strip span:first-child { margin-right: 6px; font-family: var(--hand); font-size: 16px; color: var(--chalk); }
 
@@ -195,7 +193,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; }
 .dish.sel { background: rgba(242,210,122,.08); }
 .dish.sel::after { content: ""; position: absolute; inset: -2px -3px; border: 2px solid var(--chalk-y); border-radius: 46% 54% 50% 48% / 58% 46% 54% 42%; pointer-events: none; animation: circ .28s ease-out; }
 @keyframes circ { from { opacity: 0; transform: scale(.92) rotate(-2deg); } }
-.dish:disabled { opacity: .38; cursor: not-allowed; }
+.dish:disabled { opacity: 1; cursor: not-allowed; }
+.dish:disabled:not(.wait) .txt, .dish:disabled:not(.wait) .no { opacity: .45; }
+.dish:disabled:not(.wait) .plate { opacity: .45; filter: grayscale(.6); }
 .dish.wait:disabled { opacity: 1; cursor: default; }
 
 .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1.5px dashed rgba(241,238,228,.3); padding-top: 12px; }
@@ -204,13 +204,13 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; }
 
 /* ---------- 后厨小票 ---------- */
 .receipt {
-  position: relative; background: #fffdf6; color: #2b2722; padding: 14px 14px 18px;
+  position: relative; background: #e2d7c0; color: #2b2722; padding: 14px 14px 18px;
   font-family: "SF Mono", "Menlo", "Consolas", var(--display); font-size: 12px; line-height: 1.6;
   box-shadow: 0 2px 8px rgba(60, 40, 15, .18);
 }
 .receipt::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
-  background: linear-gradient(-45deg, transparent 5.5px, #fffdf6 0) 0 0 / 11px 8px, linear-gradient(45deg, transparent 5.5px, #fffdf6 0) 0 0 / 11px 8px;
+  background: linear-gradient(-45deg, transparent 5.5px, #e2d7c0 0) 0 0 / 11px 8px, linear-gradient(45deg, transparent 5.5px, #e2d7c0 0) 0 0 / 11px 8px;
 }
 .rc-h { text-align: center; font-family: var(--hand); font-size: 18px; font-weight: 700; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1.5px dashed #bdb3a0; letter-spacing: .1em; }
 .log { max-height: calc(100vh - 100px); overflow: auto; }
@@ -312,4 +312,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; }
   .actions > #skipT { flex-basis: 100%; }
   .brand span { display: none; }
   .bar { padding: 8px 12px; }
+}
+
+/* 对手的体力挂在名牌下面的小纸条上，深底上也看得清 */
+.plate2 { display: inline-flex; position: relative; z-index: 1; margin-left: 12px; background: #e9dec7; border-radius: 0 0 4px 4px; padding: 3px 8px 4px; box-shadow: 0 2px 0 #b9a47a; }
+.plate2 .bowls { margin: 0; }
+@media (max-width: 560px) {
+  .plate2 { margin-left: 6px; padding: 2px 5px 3px; }
+  .opps .plate2 .bowls { margin: 0; }
 }

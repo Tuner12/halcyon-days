@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129022335';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129022335';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129022335';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129022500';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129022500';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129022500';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -263,7 +263,7 @@ function seat(v, p, i) {
   <div class="seat ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''} ${p.online ? '' : 'off'}" data-i="${i}">
     ${turn ? '<span class="turnflag">在出牌</span>' : ''}
     <div class="who">${avatar(p, i)}<span class="nm">${esc(p.name)}</span>${p.online ? '' : '<small class="off-t">掉线</small>'}${relTag(v, i)}<span class="sc"><b>${p.score}</b>分</span></div>
-    ${hearts(p.hp)}
+    <div class="plate2">${hearts(p.hp)}</div>
     <div class="rack"><div class="tiles">${hand || '<span class="rk-note">空了</span>'}</div></div>
     ${owlLine(p)}
   </div>`;
@@ -363,7 +363,7 @@ function renderGame(v) {
       if (d < 0) {
         el.classList.add('hit');
         const bowls = el.querySelectorAll('.bowl');
-        for (let k = p.hp; k < prevHp[i]; k++) bowls[k]?.classList.add('drop');
+        for (let k = p.hp; k < prevHp[i]; k++) { const b = bowls[k]; if (b) { b.classList.add('drop'); b.addEventListener('animationend', () => b.classList.remove('drop'), { once: true }); } }
       } else {
         const bowls = el.querySelectorAll('.bowl');
         for (let k = prevHp[i]; k < p.hp; k++) bowls[k]?.classList.add('fill');
