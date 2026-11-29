@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129022500';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129022500';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129022500';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129024425';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129024425';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129024425';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -49,7 +49,7 @@ $('#btnInvite').onclick = async () => {
 function renderHome() {
   app.innerHTML = `
   <section class="home chalk">
-    <img class="hero" src="../../assets/icon-yaoshan.png" alt="">
+    <img class="hero" src="../../assets/icon-yaoshan.png?v=2" alt="">
     <h1>魔法药膳师</h1>
     <p class="tagline">别人的食材你都看得见，自己的看不见。<br>${MIN_P}–${MAX_P} 人，3 人最好玩。</p>
     <label class="field"><span>名字</span><input id="nm" maxlength="10" value="${esc(getName())}"></label>
@@ -76,7 +76,7 @@ function renderHome() {
 function renderNameGate() {
   app.innerHTML = `
   <section class="home chalk">
-    <img class="hero" src="../../assets/icon-yaoshan.png" alt="">
+    <img class="hero" src="../../assets/icon-yaoshan.png?v=2" alt="">
     <h1>加入房间 ${esc(ROOM)}</h1>
     <label class="field"><span>名字</span><input id="nm" maxlength="10"></label>
     <button id="go" class="ticket">进去</button>
