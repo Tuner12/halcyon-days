@@ -2,14 +2,14 @@
 
 export const SPELLS = [
   null,
-  { n: 1, name: '凤凰羽',   emoji: '🪶', desc: '掷骰 1–3，其他人各扣相应的血；喊错自己扣', color: '#d24f36' },
-  { n: 2, name: '影月菇',   emoji: '🍄', desc: '其他人各 -1 血，你 +1 血', color: '#7d55b8' },
-  { n: 3, name: '安眠莲',   emoji: '🪷', desc: '掷骰 1–3，你回相应的血',   color: '#d77fa3' },
+  { n: 1, name: '凤凰羽',   emoji: '🪶', desc: '掷骰 1–3，其他人各扣相应体力；喊错自己扣', color: '#d24f36' },
+  { n: 2, name: '影月菇',   emoji: '🍄', desc: '其他人各 -1 体力，你 +1 体力', color: '#7d55b8' },
+  { n: 3, name: '安眠莲',   emoji: '🪷', desc: '掷骰 1–3，你回相应体力',   color: '#d77fa3' },
   { n: 4, name: '窥梦露',   emoji: '🔮', desc: '拿走一块秘境食材，轮末活着每块 +1 分', color: '#4f8a63' },
-  { n: 5, name: '雷鸣姜',   emoji: '⚡', desc: '上家和下家各 -1 血',      color: '#c99312' },
-  { n: 6, name: '霜晶薄荷', emoji: '❄️', desc: '下家 -1 血',              color: '#3497bb' },
-  { n: 7, name: '夜鸣果',   emoji: '🫐', desc: '上家 -1 血',              color: '#3f56b0' },
-  { n: 8, name: '回春蜜',   emoji: '🍯', desc: '你 +1 血',                color: '#b9772a' },
+  { n: 5, name: '雷鸣姜',   emoji: '⚡', desc: '上家和下家各 -1 体力',      color: '#c99312' },
+  { n: 6, name: '霜晶薄荷', emoji: '❄️', desc: '下家 -1 体力',              color: '#3497bb' },
+  { n: 7, name: '夜鸣果',   emoji: '🫐', desc: '上家 -1 体力',              color: '#3f56b0' },
+  { n: 8, name: '回春蜜',   emoji: '🍯', desc: '你 +1 体力',                color: '#b9772a' },
 ];
 const die = () => 1 + Math.floor(Math.random() * 3);
 
@@ -109,7 +109,7 @@ function checkRoundEnd(st, caster) {
 
   const top = Math.max(...st.players.map((p) => p.score));
   if (top >= WIN) {
-    // 平分时先比这一轮得分，再比剩余血量，还平就并列
+    // 平分时先比这一轮得分，再比剩余体力，还平就并列
     let cand = st.players.map((p, i) => i).filter((i) => st.players[i].score === top);
     for (const key of [(i) => gain[i], (i) => st.players[i].hp]) {
       const m = Math.max(...cand.map(key));
@@ -117,7 +117,7 @@ function checkRoundEnd(st, caster) {
     }
     st.winners = cand.map((i) => st.players[i].name);
     st.phase = 'over';
-    log(st, `${st.winners.join('、')} 赢了，${top} 分${st.players.filter((p) => p.score === top).length > st.winners.length ? '（同分比本轮得分和剩余血量）' : ''}`, 'win');
+    log(st, `${st.winners.join('、')} 赢了，${top} 分${st.players.filter((p) => p.score === top).length > st.winners.length ? '（同分比本轮得分和剩余体力）' : ''}`, 'win');
   } else {
     st.phase = 'roundEnd';
   }
@@ -175,7 +175,7 @@ export function act(st, pid, a) {
       if (k < 0) {
         const d = n === 1 ? die() : 1;
         hurt(st, i, -d);
-        log(st, `${me.name} 喊 ${n} 号${sp.name}，手里没有${n === 1 ? `，掷出 ${d}` : ''}，-${d} 血`, 'fail');
+        log(st, `${me.name} 喊 ${n} 号${sp.name}，手里没有${n === 1 ? `，掷出 ${d}` : ''}，-${d} 体力`, 'fail');
         if (!checkRoundEnd(st, i)) endTurn(st);
         return null;
       }
@@ -185,24 +185,24 @@ export function act(st, pid, a) {
       const nx = (i + 1) % N, pv = (i - 1 + N) % N;
       let extra = '';
       switch (n) {
-        case 1: { const d = die(); others.forEach((j) => hurt(st, j, -d)); extra = `，掷出 ${d}，其他人各 -${d} 血`; break; }
-        case 2: others.forEach((j) => hurt(st, j, -1)); hurt(st, i, 1); extra = '，其他人各 -1 血，自己 +1 血'; break;
-        case 3: { const d = die(); hurt(st, i, d); extra = `，掷出 ${d}，+${d} 血`; break; }
+        case 1: { const d = die(); others.forEach((j) => hurt(st, j, -d)); extra = `，掷出 ${d}，其他人各 -${d} 体力`; break; }
+        case 2: others.forEach((j) => hurt(st, j, -1)); hurt(st, i, 1); extra = '，其他人各 -1 体力，自己 +1 体力'; break;
+        case 3: { const d = die(); hurt(st, i, d); extra = `，掷出 ${d}，+${d} 体力`; break; }
         case 4:
           if (st.secret.length) { me.owl.push(st.secret.splice(Math.floor(Math.random() * st.secret.length), 1)[0]); extra = '，拿走一块秘境食材'; }
           else extra = '，可秘境已经空了';
           break;
-        case 5: [...new Set([pv, nx])].forEach((j) => hurt(st, j, -1)); extra = `，${[...new Set([pv, nx])].map((j) => st.players[j].name).join('、')} -1 血`; break;
-        case 6: hurt(st, nx, -1); extra = `，${st.players[nx].name} -1 血`; break;
-        case 7: hurt(st, pv, -1); extra = `，${st.players[pv].name} -1 血`; break;
-        case 8: hurt(st, i, 1); extra = '，+1 血'; break;
+        case 5: [...new Set([pv, nx])].forEach((j) => hurt(st, j, -1)); extra = `，${[...new Set([pv, nx])].map((j) => st.players[j].name).join('、')} -1 体力`; break;
+        case 6: hurt(st, nx, -1); extra = `，${st.players[nx].name} -1 体力`; break;
+        case 7: hurt(st, pv, -1); extra = `，${st.players[pv].name} -1 体力`; break;
+        case 8: hurt(st, i, 1); extra = '，+1 体力'; break;
       }
       log(st, `${me.name} 出 ${n} 号${sp.name}${extra}`, 'ok');
       checkRoundEnd(st, i);
       return null;
     }
     case 'skip': {
-      // 房主替掉线的人结束回合（不扣血）
+      // 房主替掉线的人结束回合（不扣体力）
       if (pid !== st.hostId) return '只有房主能操作';
       const t = st.players[st.turn];
       if (st.phase !== 'play' || !t || t.online !== false) return '只能跳过掉线的人';

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>休闲时间</title>
 <link rel="icon" href="assets/icon-site.svg">
-<link rel="stylesheet" href="shared/base.css?v=20261129020948">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
+<link rel="stylesheet" href="shared/base.css?v=20261129022335">
 <style>
   main { max-width: 980px; margin: 0 auto; padding: 32px 18px 60px; }
   .top { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; margin-bottom: 30px; }
-  :root { --hand: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif; }
-  h1 { font-family: var(--hand); font-size: 38px; margin: 8px 0 0; letter-spacing: .04em; }
+  h1 { font-family: var(--hand); font-size: 40px; margin: 8px 0 0; letter-spacing: .04em; color: var(--cream); }
   .sub { color: var(--muted); margin: 0; line-height: 1.7; max-width: 30em; }
   .steps { list-style: none; padding: 0; margin: 18px 0 0; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
   .steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; margin-right: 6px; }
@@ -18,7 +18,7 @@
   .join { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .join h2, .recent h2 { margin: 0; font-size: 15px; font-weight: 600; }
   .join .row { display: flex; gap: 8px; }
-  .join input { flex: 1; letter-spacing: 4px; font-weight: 700; text-align: center; text-transform: uppercase; font-size: 18px; }
+  .join input { flex: 1; letter-spacing: 4px; font-weight: 700; text-align: center; text-transform: uppercase; font-size: 18px; font-family: var(--hand); }
   .join .hint { font-size: 12px; color: var(--muted); margin: 0; }
   .pick { display: none; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
   .pick.on { display: flex; }
@@ -26,20 +26,22 @@
 
   .recent { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
   .recent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .recent a { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-decoration: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
-  .recent a:hover { border-color: #bdb3a2; }
+  .recent a { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-decoration: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); transition: border-color .15s, transform .15s; }
+  .recent a:hover { transform: translateX(2px); }
+  .recent a:hover { border-color: var(--brass); }
   .recent img { width: 32px; height: 32px; border-radius: 8px; }
   .recent .t { font-size: 14px; font-weight: 600; }
   .recent .t small { font-weight: 400; color: var(--muted); margin-left: 6px; }
   .recent .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
   .games { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .game { padding: 0; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; transition: border-color .15s; }
-  .game:hover { border-color: #bdb3a2; }
-  .shot { aspect-ratio: 16 / 9; background: var(--paper-2) center top / cover no-repeat; border-bottom: 1px solid var(--line); }
+  .game { padding: 0; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+  .game:hover { border-color: var(--brass); transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.45); }
+  .game:hover .shot { filter: none; }
+  .shot { aspect-ratio: 16 / 9; background: var(--paper-2) center top / cover no-repeat; border-bottom: 1px solid var(--line); filter: saturate(.85) brightness(.92); transition: filter .25s; }
   .gbody { display: grid; grid-template-columns: 56px 1fr; gap: 14px; padding: 14px 16px 16px; }
-  .gbody img { width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--line); }
-  .gbody h3 { margin: 0 0 4px; font-family: var(--hand); font-size: 22px; }
+  .gbody img { width: 56px; height: 56px; border-radius: 12px; }
+  .gbody h3 { margin: 0 0 4px; font-family: var(--hand); font-size: 23px; color: var(--cream); }
   .gbody p { margin: 0 0 8px; color: var(--muted); font-size: 14px; line-height: 1.55; }
   .tags { font-size: 12px; color: var(--muted); }
   footer { margin-top: 36px; font-size: 12px; color: var(--muted); }

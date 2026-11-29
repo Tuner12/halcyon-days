@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129020948';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129020948';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129020948';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261129022335';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129022335';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129022335';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -202,7 +202,7 @@ const AV_COLORS = ['#b5432e', '#2d7659', '#4b5bb5', '#a5761f'];
 const avatar = (p, i) => `<span class="av" style="background:${AV_COLORS[i % 4]}">${esc([...p.name][0] || '?')}</span>`;
 // 血量：冒热气的饭碗，空了就是空碗
 const bowl = (on) => `<svg class="bowl ${on ? '' : 'e'}" viewBox="0 0 22 18" aria-hidden="true">${on ? '<path class="st" d="M8 6c-1.4-1.4 1.4-2.2 0-4M14 6c-1.4-1.4 1.4-2.2 0-4"/>' : ''}<path class="bw" d="M1.5 8.5h19c0 5-4.2 8.5-9.5 8.5S1.5 13.5 1.5 8.5z"/>${on ? '<path class="rim" d="M3 8.5c2-2.6 14-2.6 16 0"/>' : ''}</svg>`;
-const hearts = (hp) => `<span class="bowls" title="体力 ${hp}/${MAX_HP}">${Array.from({ length: MAX_HP }, (_, k) => bowl(k < hp)).join('')}</span>`;
+const hearts = (hp) => `<span class="bowls" title="体力 ${hp}/${MAX_HP}">${Array.from({ length: MAX_HP }, (_, k) => bowl(k < hp)).join('')}<span class="hpn">${hp}/${MAX_HP}</span></span>`;
 const art = (n) => `<img src="../../assets/ing/${n}.png" alt="" onerror="this.remove()"><em>${SPELLS[n].emoji}</em>`;
 const tile = (n, extra = '') => {
   const s = SPELLS[n];
@@ -290,21 +290,21 @@ function renderGame(v) {
       <span class="no">${s.n}</span>
       <span class="plate">${art(s.n)}</span>
       <span class="txt"><span class="dn">${s.name}</span><span class="dd">${s.desc}</span></span>
-      <span class="cnt" title="共 ${s.n} 块 · 用掉 ${v.used[s.n]} · 别人手里或明牌 ${seen[s.n]} · 可能在你手里 ${unknown}"><span class="tl">${tally(unknown) || '无'}</span><small>${unknown ? `可能 ${unknown}` : '你没有'}</small></span>
+      <span class="cnt"><span class="tl">${tally(unknown) || '无'}</span><small><span class="uj">用 ${v.used[s.n]} · 见 ${seen[s.n]} · </span>${unknown ? `可能 ${unknown}` : '你没有'}</small></span>
     </button>`;
   }).join('');
 
   const say = v.phase === 'play'
     ? (myTurn
       ? (pendingDish
-        ? `喊 <b>${pendingDish} 号${SPELLS[pendingDish].name}</b>：${SPELLS[pendingDish].desc}${pendingDish === 1 ? '' : '。没有就扣 1 碗'}`
+        ? `喊 <b>${pendingDish} 号${SPELLS[pendingDish].name}</b>：${SPELLS[pendingDish].desc}${pendingDish === 1 ? '' : '。没有就扣 1 点体力'}<span class="odds">共 ${pendingDish} 块 · 用掉 ${v.used[pendingDish]} · 见到 ${seen[pendingDish]} · 可能在你手里 ${Math.max(0, pendingDish - v.used[pendingDish] - seen[pendingDish])}</span>`
         : `<b>轮到你了。</b>${v.lastCast ? `刚喊过 ${v.lastCast} 号，再喊只能 ${v.lastCast} 号往上，或者收工。` : '挑一道你觉得自己做得出的菜。'}`)
       : `<b>${esc(cur.name)}</b> 在出牌${v.lastCast ? `，刚喊了 ${v.lastCast} 号` : ''}…`)
     : '';
 
   const dealt = v.round !== prevRound;
   const ps = pendingDish ? SPELLS[pendingDish] : null;
-  const endLabel = !myTurn ? `等 ${esc(cur?.name || '')}` : '收工，下一位';
+  const endLabel = !myTurn ? `等 ${esc(cur?.name || '')}` : '结束回合';
   const castBtn = myTurn ? `<button id="castT" class="ticket" ${ps ? '' : 'disabled'}>${ps ? `喊 ${ps.n} 号 · ${ps.name}` : '先在黑板上挑一道'}</button>` : '';
 
   app.innerHTML = `
@@ -318,7 +318,7 @@ function renderGame(v) {
       ${v.peek.length ? `<div class="strip"><span>你拿走的秘境食材</span>${v.peek.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
       <div class="menu">${dishes}</div>
       <div class="actions">
-        <span class="legend">正字 = 除去别人手里、明牌和用掉的，还可能在你手里的块数</span>
+        <span class="legend">用 = 已打出　见 = 在别人手里或明牌　正字 = 还可能在你手里</span>
         ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="ticket ghostly">替掉线的人收工</button>' : ''}
         <div class="abtn">${myTurn && !v.casted ? '' : `<button id="endT" class="ticket ghostly" ${myTurn && v.casted ? '' : 'disabled'}>${endLabel}</button>`}${castBtn}</div>
       </div>
@@ -360,8 +360,15 @@ function renderGame(v) {
       if (!d) return;
       const el = app.querySelector(`.seat[data-i="${i}"]`);
       if (!el) return;
-      if (d < 0) el.classList.add('hit');
-      el.insertAdjacentHTML('beforeend', `<span class="float ${d < 0 ? 'dmg' : 'heal'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`);
+      if (d < 0) {
+        el.classList.add('hit');
+        const bowls = el.querySelectorAll('.bowl');
+        for (let k = p.hp; k < prevHp[i]; k++) bowls[k]?.classList.add('drop');
+      } else {
+        const bowls = el.querySelectorAll('.bowl');
+        for (let k = prevHp[i]; k < p.hp; k++) bowls[k]?.classList.add('fill');
+      }
+      el.insertAdjacentHTML('beforeend', `<span class="float ${d < 0 ? 'dmg' : 'heal'}">${d > 0 ? '+' : '−'}${Math.abs(d)} 体力</span>`);
     });
   }
   if (myTurn && !wasMyTurn) { document.title = '轮到你 · 魔法药膳师'; navigator.vibrate?.(80); }
@@ -396,7 +403,7 @@ function overlay(v) {
     <div class="rc-h">${over ? '今晚结账' : `第 ${v.round} 轮 · 结账`}</div>
     ${over ? `<div class="champ">${esc((v.winners || []).join('、'))} 赢了</div>` : ''}
     <ul class="why">${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-    <table>${v.players.map((p, i) => `<tr><td class="who2">${esc(p.name)}${i === v.me ? '（你）' : ''}<div class="hands">${p.hand.map((n) => tile(n, 'sm')).join('') || '—'}</div></td><td class="g">+${r.gain[i] || 0}</td><td class="tot">${p.score}</td></tr>`).join('')}
+    <table><tr class="th"><td></td><td>本轮</td><td>总分</td></tr>${v.players.map((p, i) => `<tr><td class="who2">${esc(p.name)}${i === v.me ? '（你）' : ''}<small class="left">剩 ${p.hp} 体力</small><div class="hands">${p.hand.map((n) => tile(n, 'sm')).join('') || '—'}</div></td><td class="g">+${r.gain[i] || 0}</td><td class="tot">${p.score} 分</td></tr>`).join('')}
     <tr class="sec"><td class="who2">秘境食材<div class="hands">${(v.secret || []).map((n) => tile(n, 'sm')).join('')}</div></td><td></td><td></td></tr></table>
     <div class="rc-f">${over ? '谢谢光临' : `先到 ${WIN} 分的人赢`}</div>
     ${v.isHost ? `<button id="nextR" class="ticket">${over ? '再开一桌' : '下一轮'}</button>` : `<p class="rc-wait">等房主开${over ? '新一局' : '下一轮'}</p>`}
