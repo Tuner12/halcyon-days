@@ -2,7 +2,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
 .center { text-align: center; }
 
 /* ---------- 首页 / 大厅 ---------- */
-.home, .lobby { max-width: 440px; margin: 5vh auto; display: flex; flex-direction: column; gap: 14px; text-align: center; padding: 28px 26px; }
+.home, .lobby { max-width: 440px; margin: max(90px, 11vh) auto 40px; display: flex; flex-direction: column; gap: 14px; text-align: center; padding: 28px 26px; }
 .home h1 { margin: 0; font-size: 32px; color: #5a2a1c; }
 .home p { margin: 0; line-height: 1.7; }
 .hero { width: 132px; height: 132px; border-radius: 30px; margin: -78px auto 4px; box-shadow: 0 0 0 4px #fbf4e6, 0 0 0 6px var(--gold), 0 18px 40px rgba(10,4,30,.5); background: #3b2a6b; object-fit: cover; }
