@@ -214,7 +214,9 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
   .dish .dn { font-size: 13px; margin-right: 4px; }
   .dish .dd { font-size: 11px; min-height: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .dish .cnt { grid-column: 3; justify-content: flex-start; margin-top: 0; padding-top: 2px; border-top: 0; }
-  .pip { width: 6px; height: 6px; }
+  .pip { width: 5px; height: 5px; }
+  .dish .cnt { flex-wrap: nowrap; gap: 1.5px; }
+  .pip.used { width: 5px; margin: 2px 0; }
   .seat.mine .mc { display: none; }
   .table { padding: 10px; }
   .brand span { display: none; }
@@ -227,7 +229,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
 }
 
 .table .dish { box-shadow: 0 1px 2px rgba(60,40,10,.12); }
-.openrow { gap: 4px; padding: 6px 10px; }
+.openrow { gap: 4px; padding: 6px 10px; background: var(--paper-2); color: var(--ink); }
 .openrow .ol { margin-right: 6px; }
 .openrow .ol small { color: var(--muted); font-weight: 400; }
 @media (max-width: 520px) {

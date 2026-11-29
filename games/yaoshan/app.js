@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129013543';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129013543';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129013543';
+import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129013628';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129013628';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129013628';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -102,11 +102,12 @@ function broadcast() {
   view = viewFor(st, ME);
   render();
 }
-const kicked = new Set();
+const KICK_KEY = () => `yaoshan-kicked-${ROOM}`;
+const kicked = new Set(JSON.parse(localStorage.getItem(KICK_KEY()) || '[]'));
 function hostDo(pid, a) {
   if (a.type === 'join' && kicked.has(pid)) { net.sendTo(pid, { t: 'err', text: '你被房主移出了房间', fatal: true }); return; }
   const err = act(st, pid, a);
-  if (!err && a.type === 'kick' && a.id) { kicked.add(a.id); net.sendTo(a.id, { t: 'err', text: '你被房主移出了房间', fatal: true }); }
+  if (!err && a.type === 'kick' && a.id) { kicked.add(a.id); localStorage.setItem(KICK_KEY(), JSON.stringify([...kicked])); net.sendTo(a.id, { t: 'err', text: '你被房主移出了房间', fatal: true }); }
   if (err) {
     if (pid === ME) toast(err); else net.sendTo(pid, { t: 'err', text: err });
     if (a.type === 'join') return;
@@ -127,7 +128,7 @@ async function startHost() {
       if (m.t === 'hello') {
         if (!p) hostDo(from, { type: 'join', name: m.name });
         else { if (m.name && m.name !== p.name) p.name = m.name; broadcast(); }
-        if (!st.players.find((x) => x.id === from)) net.sendTo(from, { t: 'err', text: st.phase === 'lobby' ? '房间已满' : '游戏已开始，无法加入', fatal: true });
+        if (!kicked.has(from) && !st.players.find((x) => x.id === from)) net.sendTo(from, { t: 'err', text: st.phase === 'lobby' ? '房间已满' : '游戏已开始，无法加入', fatal: true });
         return;
       }
       if (m.t === 'act') hostDo(from, m.a);
