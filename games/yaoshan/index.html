@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>魔法药膳师 · 三人局</title>
+<link rel="icon" href="../../assets/icon-yaoshan.png">
+<link rel="apple-touch-icon" href="../../assets/icon-yaoshan.png">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../shared/mqtt.min.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../"><img src="../../assets/icon-yaoshan.png" alt=""><span>魔法药膳师</span></a>
+  <div class="bar-right">
+    <span id="roomTag" class="tag hidden"></span>
+    <button id="btnInvite" class="ghost hidden">邀请</button>
+    <button id="btnRules" class="ghost">规则</button>
+  </div>
+</header>
+<div id="status" class="status hidden"></div>
+<main id="app"></main>
+
+<dialog id="rules">
+  <h2>怎么玩</h2>
+  <p>每人面前立着 5 块<b>食材</b>，<b>别人都看得到，只有你自己看不到</b>。共有 8 种食材，编号 n 的食材有 n 块（1 号只有 1 块，8 号有 8 块，共 36 块）。另有 4 块是<b>秘境食材</b>，谁也看不到；剩下的扣在锅底当补给。</p>
+  <p>轮到你时，喊出一道菜（选一个编号）：</p>
+  <ul>
+    <li>如果你手里真有这块食材：成功！它被用掉并生效，你可以<b>继续</b>做下一道，但编号必须<b>≥ 上一道</b>；也可以收手结束回合。</li>
+    <li>如果你没有：翻车，<b>-1❤</b>，回合立即结束。</li>
+    <li>每回合至少做一道。回合结束时从锅底补满 5 块。</li>
+  </ul>
+  <table class="rt"></table>
+  <p><b>一轮结束：</b>有人 ❤ 归零，或有人用光手上全部食材。<br>
+  存活者各 +1 分；放倒对手的人额外 +2；用光食材的人 +3（此时其他存活者各 +1）。<br>
+  先到 <b>8 分</b>的人获胜。</p>
+  <p class="muted">推理小贴士：每张菜卡上会显示「还有几块下落不明」。别人手上能看到的、已经用掉的都排除掉，剩下的就可能在你手里。</p>
+  <form method="dialog"><button>知道了</button></form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
