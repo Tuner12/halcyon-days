@@ -116,6 +116,7 @@ function checkRoundEnd(st, caster) {
 
 // 执行动作。成功返回 null，失败返回错误文字。
 export function act(st, pid, a) {
+  for (const p of st.players) p.owl ||= []; // 兼容旧存档
   const i = idx(st, pid);
   switch (a.type) {
     case 'join': {
@@ -205,6 +206,7 @@ export function act(st, pid, a) {
 
 // 每个玩家能看到的信息：别人的手牌可见、自己的不可见；牌堆与秘境不可见。
 export function viewFor(st, pid) {
+  for (const p of st.players) p.owl ||= [];
   const me = idx(st, pid);
   const reveal = st.phase !== 'play';
   return {
