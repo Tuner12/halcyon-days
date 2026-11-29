@@ -43,6 +43,8 @@ function dealRound(st) {
   for (let n = 1; n <= 8; n++) for (let k = 0; k < n; k++) bag.push(n);
   shuffle(bag);
   st.secret = bag.splice(0, SECRET);
+  // 人少时正面朝上移出一部分，所有人都看得到（2 人 12 块，3 人 6 块）
+  st.open = bag.splice(0, { 2: 12, 3: 6 }[st.players.length] || 0).sort((a, b) => a - b);
   for (const p of st.players) {
     p.hand = bag.splice(0, HAND).sort((a, b) => a - b);
     p.hp = MAX_HP;
@@ -107,9 +109,15 @@ function checkRoundEnd(st, caster) {
 
   const top = Math.max(...st.players.map((p) => p.score));
   if (top >= WIN) {
-    st.winners = st.players.filter((p) => p.score === top).map((p) => p.name);
+    // 平分时先比这一轮得分，再比剩余血量，还平就并列
+    let cand = st.players.map((p, i) => i).filter((i) => st.players[i].score === top);
+    for (const key of [(i) => gain[i], (i) => st.players[i].hp]) {
+      const m = Math.max(...cand.map(key));
+      cand = cand.filter((i) => key(i) === m);
+    }
+    st.winners = cand.map((i) => st.players[i].name);
     st.phase = 'over';
-    log(st, `${st.winners.join('、')} 赢了，${top} 分`, 'win');
+    log(st, `${st.winners.join('、')} 赢了，${top} 分${st.players.filter((p) => p.score === top).length > st.winners.length ? '（同分比本轮得分和剩余血量）' : ''}`, 'win');
   } else {
     st.phase = 'roundEnd';
   }
@@ -235,7 +243,7 @@ export function viewFor(st, pid) {
     room: st.room, phase: st.phase, round: st.round, turn: st.turn, me,
     ids: pid === st.hostId && st.phase === 'lobby' ? st.players.map((p) => p.id) : null,
     isHost: pid === st.hostId, lastCast: st.lastCast, casted: st.casted,
-    used: st.used, poolCount: st.pool.length, secretCount: st.secret.length,
+    used: st.used, open: st.open || [], poolCount: st.pool.length, secretCount: st.secret.length,
     players: st.players.map((p, j) => ({
       name: p.name, hp: p.hp, score: p.score, online: p.online !== false,
       count: p.hand.length, owl: reveal ? p.owl : p.owl.length,

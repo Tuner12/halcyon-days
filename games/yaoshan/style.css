@@ -69,7 +69,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
 .seat.off .who { opacity: .5; }
 .who { display: flex; align-items: center; gap: 10px; }
 .av { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 16px; }
-.av.clickable { cursor: pointer; }
+.av.clickable { cursor: pointer; position: relative; }
+.av.clickable::after { content: ""; position: absolute; inset: -8px; }
 .av.clickable:hover { outline: 2px solid var(--ink); outline-offset: 2px; }
 .who .nm { font-weight: 600; font-size: 16px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who .nm small { font-weight: 500; color: var(--on-night-muted); font-size: 12px; margin-left: 4px; }
@@ -112,7 +113,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
   padding: 10px 8px 8px; font-weight: 400; border-radius: 8px;
 }
 .dish:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 8%, #fff); border-color: var(--c); }
-.dish.sel { outline: 3px solid var(--c); outline-offset: 2px; }
+.dish.sel { outline: 3px solid var(--accent-2); outline-offset: 1px; background: #eef5f0; }
 .dish:disabled { opacity: 1; filter: saturate(.3); background: #f6f1e7; }
 .dish:disabled .art { opacity: .6; }
 .dish.wait:disabled { filter: none; cursor: default; }
@@ -211,7 +212,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
   .dish .txt { grid-column: 3; min-width: 0; line-height: 1.2; }
   .dish .txt br { display: none; }
   .dish .dn { font-size: 13px; margin-right: 4px; }
-  .dish .dd { font-size: 11px; min-height: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dish .dd { font-size: 11px; min-height: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .dish .cnt { grid-column: 3; justify-content: flex-start; margin-top: 0; padding-top: 2px; border-top: 0; }
   .pip { width: 6px; height: 6px; }
   .seat.mine .mc { display: none; }
@@ -223,4 +224,16 @@ main { max-width: 1160px; margin: 0 auto; padding: 18px; }
   .actions button { flex: 1; }
   .abtn { flex: 1; }
   .actions > button#skipT { flex-basis: 100%; }
+}
+
+.table .dish { box-shadow: 0 1px 2px rgba(60,40,10,.12); }
+.openrow { gap: 4px; padding: 6px 10px; }
+.openrow .ol { margin-right: 6px; }
+.openrow .ol small { color: var(--muted); font-weight: 400; }
+@media (max-width: 520px) {
+  .openrow { flex-wrap: nowrap; overflow-x: auto; font-size: 13px; }
+  .openrow .ol small { display: none; }
+  .openrow .tile { --w: 22px; border-width: 1.5px; border-radius: 5px; }
+  .openrow .tile b { font-size: 8px; min-width: 10px; height: 10px; left: 1px; top: 1px; border-radius: 3px; }
+  .banner { font-size: 14px; padding: 8px 12px; }
 }

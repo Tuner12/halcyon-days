@@ -6,9 +6,9 @@
 <title>魔法药膳师 · 休闲时间</title>
 <link rel="icon" href="../../assets/icon-yaoshan.png">
 <link rel="apple-touch-icon" href="../../assets/icon-yaoshan.png">
-<link rel="stylesheet" href="../../shared/base.css?v=20261129013340">
-<link rel="stylesheet" href="style.css?v=20261129013340">
-<script src="../../shared/mqtt.min.js?v=20261129013340"></script>
+<link rel="stylesheet" href="../../shared/base.css?v=20261129013543">
+<link rel="stylesheet" href="style.css?v=20261129013543">
+<script src="../../shared/mqtt.min.js?v=20261129013543"></script>
 </head>
 <body>
 <header class="bar">
@@ -28,15 +28,16 @@
   <p>轮到你时，喊一个编号：</p>
   <ul>
     <li>手里真有：这块打出去并生效。可以接着喊，但编号不能比上一个小；也可以结束回合。</li>
-    <li>手里没有：扣 1❤，回合结束。喊错 1 号要掷骰，扣 1–3❤。</li>
+    <li>手里没有：扣 1 血，回合结束。喊错 1 号要掷骰，扣 1–3 血。</li>
     <li>每回合至少喊一次。回合结束从牌堆补满 5 块。生命上限 6。</li>
   </ul>
   <table class="rt"></table>
-  <p>有人 ❤ 归零，或有人出完手上的食材，这一轮就结束：活着的人各 +1 分；放倒别人的出牌者再 +2；出完食材的人 +3；用 4 号拿到的秘境食材，活着的话每块 +1。先到 8 分的人赢。</p>
+  <p>有人血量归零，或有人出完手上的食材，这一轮就结束。计分：<b>结束这一轮的出牌者（放倒了人或出完了食材，且自己还活着）拿 3 分，其他活着的人各 1 分</b>；用 4 号拿到的秘境食材，活到轮末每块再 +1。先到 8 分的人赢；同分时先比最后一轮得分，再比剩余血量。</p>
+  <p>2 人局正面移出 12 块、3 人局移出 6 块作为明牌，大家都看得到。</p>
   <p class="muted">点别人的头像可以扔道具：倒茶、泼水、送花、扔鸡蛋……</p>
   <form method="dialog"><button>知道了</button></form>
 </dialog>
 
-<script type="module" src="app.js?v=20261129013340"></script>
+<script type="module" src="app.js?v=20261129013543"></script>
 </body>
 </html>

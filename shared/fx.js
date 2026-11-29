@@ -10,8 +10,8 @@ export const PROPS = [
 ];
 
 const css = `
-.fx-menu { position: fixed; z-index: 60; background: #fff; border: 1px solid #d8d0c2; border-radius: 10px; padding: 6px; display: grid; grid-template-columns: repeat(3, 64px); gap: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
-.fx-menu button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 8px; font-size: 12px; color: #3a332b; }
+.fx-menu { position: fixed; z-index: 60; background: #fff; border: 1px solid #d8d0c2; border-radius: 10px; padding: 6px; display: grid; grid-template-columns: repeat(3, 72px); gap: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.fx-menu button { all: unset; cursor: pointer; display: grid; place-items: center; height: 44px; border-radius: 8px; font-size: 14px; color: #3a332b; }
 .fx-menu button span { font-size: 24px; line-height: 1; }
 .fx-menu button:hover { background: #f1ece3; }
 .fx-fly { position: fixed; z-index: 61; font-size: 34px; line-height: 1; pointer-events: none; left: 0; top: 0; }
@@ -37,7 +37,7 @@ export function openPropMenu(anchor, onPick) {
   closePropMenu();
   menu = document.createElement('div');
   menu.className = 'fx-menu';
-  menu.innerHTML = PROPS.map((p) => `<button data-k="${p.k}"><span>${p.icon}</span>${p.label}</button>`).join('');
+  menu.innerHTML = PROPS.map((p) => `<button data-k="${p.k}">${p.label}</button>`).join('');
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
   const w = menu.offsetWidth, h = menu.offsetHeight;

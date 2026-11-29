@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129013340';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129013340';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129013340';
+import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129013543';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129013543';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129013543';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -102,8 +102,11 @@ function broadcast() {
   view = viewFor(st, ME);
   render();
 }
+const kicked = new Set();
 function hostDo(pid, a) {
+  if (a.type === 'join' && kicked.has(pid)) { net.sendTo(pid, { t: 'err', text: '你被房主移出了房间', fatal: true }); return; }
   const err = act(st, pid, a);
+  if (!err && a.type === 'kick' && a.id) { kicked.add(a.id); net.sendTo(a.id, { t: 'err', text: '你被房主移出了房间', fatal: true }); }
   if (err) {
     if (pid === ME) toast(err); else net.sendTo(pid, { t: 'err', text: err });
     if (a.type === 'join') return;
@@ -267,6 +270,7 @@ function renderGame(v) {
   const seen = Array(9).fill(0);
   v.players.forEach((p, i) => { if (i !== me && p.hand) p.hand.forEach((n) => seen[n]++); });
   v.peek.forEach((n) => seen[n]++);
+  (v.open || []).forEach((n) => seen[n]++);
   const order = v.players.map((_, i) => (me + i) % v.players.length);
   const opp = order.slice(1);
   const cur = v.players[v.turn];
@@ -285,14 +289,16 @@ function renderGame(v) {
       <span class="num">${s.n}</span>
       <span class="art">${art(s.n)}</span>
       <span class="txt"><span class="dn">${s.name}</span><br><span class="dd">${s.desc}</span></span>
-      <span class="cnt" title="共 ${s.n} 块 · 已用 ${v.used[s.n]} · 你看到 ${seen[s.n]} · 下落不明 ${unknown}">${pips}<em class="unk ${unknown ? '' : 'zero'}">${unknown ? `? ${unknown}` : '全知'}</em></span>
+      <span class="cnt" title="共 ${s.n} 块 · 已用 ${v.used[s.n]} · 你看到 ${seen[s.n]} · 下落不明 ${unknown}">${pips}<em class="unk ${unknown ? '' : 'zero'}">${unknown ? `可能 ${unknown}` : '已知'}</em></span>
     </button>`;
   }).join('');
 
 
   const banner = v.phase === 'play'
     ? (myTurn
-      ? `<b>轮到你。</b>${v.lastCast ? `刚喊了 ${v.lastCast} 号，接着喊要 ≥ ${v.lastCast}，也可以结束回合。` : '选一个你觉得自己手里有的编号，再点确认。'}`
+      ? (pendingDish
+        ? `<b>喊 ${pendingDish} 号 ${SPELLS[pendingDish].name}：</b>${SPELLS[pendingDish].desc}${pendingDish === 1 ? '' : '。手里没有的话扣 1 血'}。`
+        : `<b>轮到你。</b>${v.lastCast ? `刚喊了 ${v.lastCast} 号，接着喊要 ≥ ${v.lastCast}，也可以结束回合。` : '选一个你觉得自己手里有的编号，再点确认。'}`)
       : `等 <b>${esc(cur.name)}</b> 出牌${v.lastCast ? `（刚喊了 ${v.lastCast} 号）` : ''}`)
     : '';
 
@@ -308,23 +314,24 @@ function renderGame(v) {
     <div class="table card">
       <div class="meta">第 ${v.round} 轮 · 牌堆 ${v.poolCount} · 秘境 ${v.secretCount} · ${WIN} 分获胜</div>
       <div class="banner ${myTurn ? 'go' : ''}">${banner}</div>
+      ${v.open?.length ? `<div class="peek openrow"><span class="ol">明牌<small>（人少时正面移出）</small></span>${v.open.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
       ${v.peek.length ? `<div class="peek">你拿走的秘境食材（不在你手里）：${v.peek.map((n) => tile(n, 'sm')).join('')}</div>` : ''}
       <div class="dishes">${dishes}</div>
       <div class="actions">
-        <div class="legend"><span><i class="pip"></i>下落不明</span><span><i class="pip seen"></i>在别人手里</span><span><i class="pip used"></i>已用掉</span><span>? n = 可能在你手里的块数</span></div>
+        <div class="legend"><span><i class="pip"></i>下落不明</span><span><i class="pip seen"></i>在别人手里或明牌</span><span><i class="pip used"></i>已用掉</span><span>可能 n = 可能在你手里的块数</span></div>
         ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="ghost">替掉线的人结束回合</button>' : ''}
-        <div class="abtn"><button id="endT" class="ghost" ${myTurn && v.casted ? '' : 'disabled'}>${endLabel}</button>${castBtn}</div>
+        <div class="abtn">${myTurn && !v.casted ? '' : `<button id="endT" class="ghost" ${myTurn && v.casted ? '' : 'disabled'}>${endLabel}</button>`}${castBtn}</div>
       </div>
     </div>
     <div class="log card"><h3>记录</h3><ol>${v.log.slice().reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ol></div>
   </div>
-  ${v.phase === 'roundEnd' || v.phase === 'over' ? overlay(v, prevPhase === 'play') : ''}`;
+  ${v.phase === 'roundEnd' || v.phase === 'over' ? overlay(v) : ''}`;
 
   // 两步：先选，再确认（再点同一张也算确认），防止误触扣血
   app.querySelectorAll('.dish').forEach((b) => b.onclick = () => {
     const n = +b.dataset.n;
-    if (pendingDish === n) { pendingDish = 0; send({ type: 'cast', n }); return; }
-    pendingDish = n; render();
+    pendingDish = pendingDish === n ? 0 : n; // 再点一次取消选择；只有确认按钮会真的喊出去
+    render();
   });
   $('#castT')?.addEventListener('click', () => { const n = pendingDish; pendingDish = 0; if (n) send({ type: 'cast', n }); });
   // 道具：点别人的头像
@@ -335,7 +342,7 @@ function renderGame(v) {
     av.classList.add('clickable');
     av.onclick = (e) => { e.stopPropagation(); openPropMenu(av, (k) => sendFx(i, k)); };
   });
-  $('#endT').onclick = () => send({ type: 'end' });
+  $('#endT')?.addEventListener('click', () => send({ type: 'end' }));
   $('#skipT')?.addEventListener('click', () => send({ type: 'skip' }));
   $('#nextR')?.addEventListener('click', () => send({ type: 'start' }));
 
@@ -377,11 +384,17 @@ function castPop(n, fail, cap) {
   setTimeout(() => d.remove(), 1700);
 }
 
-function overlay(v, late) {
+let resultShownAt = 0, resultKey = '';
+function overlay(v) {
   const r = v.result || { lines: [], gain: [] };
   const over = v.phase === 'over';
+  // 结算弹窗等扣血动画播完再出；中途重画也只等剩下的时间，不重复播放
+  const key = `${v.round}-${v.phase}`;
+  if (key !== resultKey) { resultKey = key; resultShownAt = prevPhase === 'play' ? Date.now() + 1300 : Date.now(); }
+  const wait = Math.max(0, resultShownAt - Date.now());
+  const anim = wait ? `animation: fade .3s ${wait}ms backwards` : 'animation: none';
   return `
-  <div class="overlay ${late ? 'late' : ''}"><div class="card res">
+  <div class="overlay" style="${anim}"><div class="card res" style="${wait ? '' : 'animation: none'}">
     <h2>${over ? `${esc((v.winners || []).join('、'))} 赢了` : `第 ${v.round} 轮结束`}</h2>
     <ul>${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
     <table>${v.players.map((p, i) => `<tr><td>${avatar(p, i)}</td><td>${esc(p.name)}${i === v.me ? '（你）' : ''}<div class="hands">${p.hand.map((n) => tile(n, 'sm')).join('') || '—'}</div></td><td class="g">+${r.gain[i] || 0}</td><td class="tot"><b>${p.score}</b> 分</td></tr>`).join('')}
