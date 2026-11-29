@@ -4,7 +4,7 @@
 
 - `index.html` 首页
 - `games/yaoshan/` 魔法药膳师（看别人的食材、猜自己的，2–4 人）
-- `games/holdem/` 德州扑克（无限注，2–8 人，自动边池，可补码）
+- `games/holdem/` 德州扑克（无限注，标准 9 人桌，自动边池、计时、预选、补码）
 - `shared/net.js` 联机层；`shared/room.js` 通用房间逻辑（房主做裁判、心跳、掉线检测）
 - `shared/fx.js` 互动道具：倒茶、泼水、送花、扔鸡蛋、点赞、炸弹
 - `assets/` 图标与食材插画

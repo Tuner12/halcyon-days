@@ -2,14 +2,14 @@
 
 export const SPELLS = [
   null,
-  { n: 1, name: '凤凰羽',   emoji: '🪶', desc: '掷骰 1–3，其他人各扣相应❤；喊错自己扣', color: '#d24f36' },
-  { n: 2, name: '影月菇',   emoji: '🍄', desc: '其他人各 -1❤，你 +1❤', color: '#7d55b8' },
-  { n: 3, name: '安眠莲',   emoji: '🪷', desc: '掷骰 1–3，你回相应❤',   color: '#d77fa3' },
+  { n: 1, name: '凤凰羽',   emoji: '🪶', desc: '掷骰 1–3，其他人各扣相应的血；喊错自己扣', color: '#d24f36' },
+  { n: 2, name: '影月菇',   emoji: '🍄', desc: '其他人各 -1 血，你 +1 血', color: '#7d55b8' },
+  { n: 3, name: '安眠莲',   emoji: '🪷', desc: '掷骰 1–3，你回相应的血',   color: '#d77fa3' },
   { n: 4, name: '窥梦露',   emoji: '🔮', desc: '拿走一块秘境食材，轮末活着每块 +1 分', color: '#4f8a63' },
-  { n: 5, name: '雷鸣姜',   emoji: '⚡', desc: '上家和下家各 -1❤',      color: '#c99312' },
-  { n: 6, name: '霜晶薄荷', emoji: '❄️', desc: '下家 -1❤',              color: '#3497bb' },
-  { n: 7, name: '夜鸣果',   emoji: '🫐', desc: '上家 -1❤',              color: '#3f56b0' },
-  { n: 8, name: '回春蜜',   emoji: '🍯', desc: '你 +1❤',                color: '#b9772a' },
+  { n: 5, name: '雷鸣姜',   emoji: '⚡', desc: '上家和下家各 -1 血',      color: '#c99312' },
+  { n: 6, name: '霜晶薄荷', emoji: '❄️', desc: '下家 -1 血',              color: '#3497bb' },
+  { n: 7, name: '夜鸣果',   emoji: '🫐', desc: '上家 -1 血',              color: '#3f56b0' },
+  { n: 8, name: '回春蜜',   emoji: '🍯', desc: '你 +1 血',                color: '#b9772a' },
 ];
 const die = () => 1 + Math.floor(Math.random() * 3);
 
@@ -51,7 +51,8 @@ function dealRound(st) {
   st.pool = bag;
   st.used = Array(9).fill(0);
   st.round += 1;
-  st.starter = st.starter < 0 ? Math.floor(Math.random() * st.players.length) : (st.starter + 1) % st.players.length;
+  // 第一轮随机；之后由上一轮最后出手的人的下家先出
+  st.starter = st.lastActor == null ? Math.floor(Math.random() * st.players.length) : (st.lastActor + 1) % st.players.length;
   st.turn = st.starter;
   st.lastCast = 0;
   st.casted = false;
@@ -76,6 +77,7 @@ function endTurn(st) {
 
 // 检查本轮是否结束；结束则结算。返回 true 表示已结束。
 function checkRoundEnd(st, caster) {
+  st.lastActor = caster;
   const ko = st.players.map((p, i) => (p.hp <= 0 ? i : -1)).filter((i) => i >= 0);
   const emptied = st.players[caster].hand.length === 0 && st.players[caster].hp > 0;
   if (!ko.length && !emptied) return false;
@@ -84,18 +86,18 @@ function checkRoundEnd(st, caster) {
   const lines = [];
   if (emptied) {
     gain[caster] += 3;
-    lines.push(`${st.players[caster].name} 出完了手上的食材，+3 分`);
+    lines.push(`${st.players[caster].name} 出完了手上的食材，拿 3 分`);
     st.players.forEach((p, i) => { if (i !== caster && p.hp > 0) gain[i] += 1; });
   } else {
     st.players.forEach((p, i) => { if (p.hp > 0) gain[i] += 1; });
     const cp = st.players[caster];
     if (cp.hp > 0 && ko.some((i) => i !== caster)) {
       gain[caster] += 2;
-      lines.push(`${cp.name} 放倒了人，再 +2 分`);
+      lines.push(`${cp.name} 放倒了人，拿 3 分`);
     }
   }
   if (ko.length) lines.unshift(`${ko.map((i) => st.players[i].name).join('、')} 倒下了`);
-  lines.push('活着的人各 +1 分');
+  lines.push(emptied || gain[caster] >= 3 ? '其他活着的人各 1 分' : '活着的人各 1 分');
   st.players.forEach((p, i) => {
     if (p.hp > 0 && p.owl.length) { gain[i] += p.owl.length; lines.push(`${p.name} 拿了 ${p.owl.length} 块秘境食材，+${p.owl.length} 分`); }
   });
@@ -144,7 +146,7 @@ export function act(st, pid, a) {
       if (st.phase === 'roundEnd') { dealRound(st); return null; }
       if (st.phase === 'over') {
         st.players.forEach((p) => { p.score = 0; });
-        st.round = 0; st.winners = null; st.log = [];
+        st.round = 0; st.winners = null; st.log = []; st.lastActor = null;
         dealRound(st);
         return null;
       }
@@ -165,7 +167,7 @@ export function act(st, pid, a) {
       if (k < 0) {
         const d = n === 1 ? die() : 1;
         hurt(st, i, -d);
-        log(st, `${me.name} 喊 ${n} 号${sp.name}，手里没有${n === 1 ? `，掷出 ${d}` : ''}，-${d}❤`, 'fail');
+        log(st, `${me.name} 喊 ${n} 号${sp.name}，手里没有${n === 1 ? `，掷出 ${d}` : ''}，-${d} 血`, 'fail');
         if (!checkRoundEnd(st, i)) endTurn(st);
         return null;
       }
@@ -175,20 +177,39 @@ export function act(st, pid, a) {
       const nx = (i + 1) % N, pv = (i - 1 + N) % N;
       let extra = '';
       switch (n) {
-        case 1: { const d = die(); others.forEach((j) => hurt(st, j, -d)); extra = `，掷出 ${d}，其他人各 -${d}❤`; break; }
-        case 2: others.forEach((j) => hurt(st, j, -1)); hurt(st, i, 1); extra = '，其他人各 -1❤，自己 +1❤'; break;
-        case 3: { const d = die(); hurt(st, i, d); extra = `，掷出 ${d}，+${d}❤`; break; }
+        case 1: { const d = die(); others.forEach((j) => hurt(st, j, -d)); extra = `，掷出 ${d}，其他人各 -${d} 血`; break; }
+        case 2: others.forEach((j) => hurt(st, j, -1)); hurt(st, i, 1); extra = '，其他人各 -1 血，自己 +1 血'; break;
+        case 3: { const d = die(); hurt(st, i, d); extra = `，掷出 ${d}，+${d} 血`; break; }
         case 4:
           if (st.secret.length) { me.owl.push(st.secret.splice(Math.floor(Math.random() * st.secret.length), 1)[0]); extra = '，拿走一块秘境食材'; }
           else extra = '，可秘境已经空了';
           break;
-        case 5: [...new Set([pv, nx])].forEach((j) => hurt(st, j, -1)); extra = `，${[...new Set([pv, nx])].map((j) => st.players[j].name).join('、')} -1❤`; break;
-        case 6: hurt(st, nx, -1); extra = `，${st.players[nx].name} -1❤`; break;
-        case 7: hurt(st, pv, -1); extra = `，${st.players[pv].name} -1❤`; break;
-        case 8: hurt(st, i, 1); extra = '，+1❤'; break;
+        case 5: [...new Set([pv, nx])].forEach((j) => hurt(st, j, -1)); extra = `，${[...new Set([pv, nx])].map((j) => st.players[j].name).join('、')} -1 血`; break;
+        case 6: hurt(st, nx, -1); extra = `，${st.players[nx].name} -1 血`; break;
+        case 7: hurt(st, pv, -1); extra = `，${st.players[pv].name} -1 血`; break;
+        case 8: hurt(st, i, 1); extra = '，+1 血'; break;
       }
       log(st, `${me.name} 出 ${n} 号${sp.name}${extra}`, 'ok');
       checkRoundEnd(st, i);
+      return null;
+    }
+    case 'skip': {
+      // 房主替掉线的人结束回合（不扣血）
+      if (pid !== st.hostId) return '只有房主能操作';
+      const t = st.players[st.turn];
+      if (st.phase !== 'play' || !t || t.online !== false) return '只能跳过掉线的人';
+      log(st, `${t.name} 掉线，房主替他结束回合`, 'sys');
+      st.lastActor = st.turn;
+      endTurn(st);
+      return null;
+    }
+    case 'kick': {
+      if (pid !== st.hostId) return '只有房主能操作';
+      if (st.phase !== 'lobby') return '开局后不能移除';
+      const k = st.players.findIndex((p) => p.id === a.id);
+      if (k <= 0) return null;
+      log(st, `${st.players[k].name} 被移出房间`, 'sys');
+      st.players.splice(k, 1);
       return null;
     }
     case 'end': {
@@ -196,6 +217,7 @@ export function act(st, pid, a) {
       if (i !== st.turn) return '还没轮到你';
       if (!st.casted) return '每回合至少要喊一次';
       log(st, `${st.players[i].name} 结束回合`, '');
+      st.lastActor = i;
       endTurn(st);
       return null;
     }
@@ -211,6 +233,7 @@ export function viewFor(st, pid) {
   const reveal = st.phase !== 'play';
   return {
     room: st.room, phase: st.phase, round: st.round, turn: st.turn, me,
+    ids: pid === st.hostId && st.phase === 'lobby' ? st.players.map((p) => p.id) : null,
     isHost: pid === st.hostId, lastCast: st.lastCast, casted: st.casted,
     used: st.used, poolCount: st.pool.length, secretCount: st.secret.length,
     players: st.players.map((p, j) => ({
