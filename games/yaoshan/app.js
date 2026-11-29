@@ -1,6 +1,6 @@
-import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129011013';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129011013';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129011013';
+import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261129011146';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261129011146';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261129011146';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');

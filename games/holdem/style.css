@@ -108,7 +108,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; }
   main { padding: 8px; }
   .pgame { grid-template-columns: 1fr; }
   .side { position: static; max-height: 300px; }
-  .felt { aspect-ratio: 3 / 4; margin: 44px 34px 30px; border-width: 8px; }
+  .felt { aspect-ratio: 3 / 4; max-height: max(380px, calc(100dvh - 330px)); margin: 44px 34px 34px; border-width: 8px; }
   .pseat { width: 92px; }
   .plate { padding-right: 6px; gap: 5px; }
   .av { width: 28px; height: 28px; font-size: 13px; }
