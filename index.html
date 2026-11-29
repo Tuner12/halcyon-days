@@ -2,39 +2,53 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>三人局 · 朋友联机小游戏</title>
-<link rel="icon" href="assets/icon-yaoshan.png">
-<link rel="stylesheet" href="shared/base.css?v=20261128231812">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>休闲时间</title>
+<link rel="icon" href="assets/icon-holdem.svg">
+<link rel="stylesheet" href="shared/base.css?v=20261129011002">
 <style>
-  main { max-width: 900px; margin: 0 auto; padding: 28px 16px 60px; }
-  h1 { font-size: 40px; margin: 18px 0 6px; color: var(--gold); text-shadow: 0 0 24px rgba(242,190,90,.35); }
-  .sub { color: var(--on-night-muted); margin: 0 0 30px; line-height: 1.7; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
-  .game { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--ink); transition: transform .15s, box-shadow .2s; }
-  .game:hover { transform: translateY(-3px); }
-  .game img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #3b2a6b; }
-  .game:hover { box-shadow: 0 0 0 2px var(--gold), 0 20px 40px rgba(6,2,18,.5); }
-  .game h2 { margin: 0; font-size: 22px; color: #5a2a1c; }
-  .game p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  .pill { align-self: flex-start; font-size: 12px; background: #e5f4ee; color: var(--accent-2); padding: 2px 8px; border-radius: 99px; font-weight: 700; }
-  .soon { display: grid; place-items: center; min-height: 240px; text-align: center; border: 2px dashed rgba(226,183,94,.35); box-shadow: none; background: rgba(255,255,255,.03); color: var(--on-night-muted); }
-  .soon::after { display: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 36px 16px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 26px; line-height: 1.6; }
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .game { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; text-decoration: none; padding: 14px; }
+  .game:hover { border-color: #bdb3a2; }
+  .game img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; }
+  .game h2 { margin: 0 0 4px; font-size: 19px; }
+  .game p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .game .n { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .go { font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  @media (max-width: 520px) {
+    .game { grid-template-columns: 64px 1fr; }
+    .game img { width: 64px; height: 64px; }
+    .go { display: none; }
+  }
 </style>
 </head>
 <body>
-<header class="bar"><a class="brand" href="./"><span>✦ 三人局</span></a></header>
+<header class="bar"><a class="brand" href="./">休闲时间</a></header>
 <main>
-  <h1>今晚玩点啥？</h1>
-  <p class="sub">打开网页就能玩：一人建房，把链接发给另外两位朋友。不用下载、不用注册。</p>
-  <div class="grid">
+  <h1>今晚玩点啥</h1>
+  <p class="sub">一个人开房间，把链接发到群里，大家点开就能玩。手机电脑都行，不用注册。</p>
+  <div class="list">
     <a class="game card" href="games/yaoshan/">
-      <img src="assets/icon-yaoshan.png" alt="魔法药膳师">
-      <span class="pill">3 人推荐 · 2–4 人</span>
-      <h2>魔法药膳师</h2>
-      <p>看得见别人的食材，看不见自己的。靠推理做菜，把对手呛晕。约 15–25 分钟。</p>
+      <img src="assets/icon-yaoshan.png" alt="">
+      <div>
+        <h2>魔法药膳师</h2>
+        <p>你看得见所有人的食材，唯独看不见自己的。喊中编号就生效，喊错扣血。</p>
+        <span class="n">2–4 人 · 3 人最好玩 · 一局约 20 分钟</span>
+      </div>
+      <span class="go">进入 →</span>
     </a>
-    <div class="card soon"><div>更多游戏<br><span class="muted">敬请期待</span></div></div>
+    <a class="game card" href="games/holdem/">
+      <img src="assets/icon-holdem.svg" alt="">
+      <div>
+        <h2>德州扑克</h2>
+        <p>无限注，自动算边池。输光了可以补码，右边一直记着每个人的输赢。</p>
+        <span class="n">2–8 人 · 随时可以中途坐下</span>
+      </div>
+      <span class="go">进入 →</span>
+    </a>
   </div>
 </main>
 </body>
