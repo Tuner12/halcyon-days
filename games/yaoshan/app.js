@@ -1,5 +1,5 @@
-import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js';
-import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js';
+import { genCode, myId, hostRoom, joinRoom } from '../../shared/net.js?v=20261128231812';
+import { SPELLS, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261128231812';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -239,7 +239,7 @@ function renderGame(v) {
       ...Array(unknown).fill(''),
     ].map((c) => `<i class="pip ${c}"></i>`).join('');
     return `
-    <button class="dish ${pendingDish === s.n ? 'sel' : ''}" data-n="${s.n}" ${can ? '' : 'disabled'} style="--c:${s.color}">
+    <button class="dish ${pendingDish === s.n ? 'sel' : ''} ${myTurn ? '' : 'wait'}" data-n="${s.n}" ${can ? '' : 'disabled'} style="--c:${s.color}">
       <span class="num">${s.n}</span>
       <span class="art">${art(s.n)}</span>
       <span class="txt"><span class="dn">${s.name}</span><br><span class="dd">${s.desc}</span></span>

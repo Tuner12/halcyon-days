@@ -1,5 +1,7 @@
 // 三人局 · 联机层
-// 通过公共 MQTT 中继（WebSocket）通信：不需要服务器，国内网络也能连。
+// 通过公共 MQTT 中继（WebSocket）通信：不需要服务器。
+// 同时连接多个中继、每条消息在所有已连上的中继上各发一份、收到时按消息 id 去重——
+// 只要还有一个中继活着，房间就不会断。
 // 房主的浏览器保存完整游戏状态并做裁判，其他人只收到“自己能看到的那部分”。
 /* global mqtt */
 
@@ -27,68 +29,81 @@ export function myId() {
   return id;
 }
 
-function tryBroker(url) {
-  return new Promise((resolve, reject) => {
+// 多中继连接：topics 为要订阅的主题；onMsg(obj) 收到去重后的消息
+function multiConnect(topics, onMsg, onStatus) {
+  const seen = new Map(); // mid -> 时间
+  const clients = BROKERS.map((url) => {
     const c = mqtt.connect(url, {
       clientId: 'sr_' + genCode(12),
-      connectTimeout: 7000,
-      reconnectPeriod: 2000,
+      connectTimeout: 8000,
+      reconnectPeriod: 3000,
       clean: true,
-      keepalive: 30,
+      keepalive: 20,
     });
-    const t = setTimeout(() => { c.end(true); reject(new Error('timeout')); }, 8000);
-    c.once('connect', () => { clearTimeout(t); resolve(c); });
-    c.once('error', (e) => { clearTimeout(t); c.end(true); reject(e); });
+    c.on('connect', () => { topics.forEach((t) => c.subscribe(t, { qos: 1 })); report(); });
+    c.on('close', report);
+    c.on('offline', report);
+    c.on('error', () => {});
+    c.on('message', (topic, buf) => {
+      let m;
+      try { m = JSON.parse(buf.toString()); } catch { return; }
+      if (!m || !m.mid || seen.has(m.mid)) return;
+      seen.set(m.mid, Date.now());
+      if (seen.size > 500) {
+        const cut = Date.now() - 60000;
+        for (const [k, t] of seen) if (t < cut) seen.delete(k);
+      }
+      onMsg(m);
+    });
+    return c;
   });
-}
-
-async function connectAny(onStatus) {
-  let last;
-  for (const url of BROKERS) {
-    onStatus?.(`正在连接中继 ${new URL(url).hostname} …`);
-    try { return await tryBroker(url); } catch (e) { last = e; }
+  let wasUp = false;
+  function report() {
+    const up = clients.filter((c) => c.connected).length;
+    if (up) { wasUp = true; onStatus?.(''); }
+    else onStatus?.(wasUp ? '网络断开，正在重连…' : '正在连接联机中继…');
   }
-  throw last || new Error('无法连接任何中继');
-}
+  // 手机切回前台时立刻尝试重连
+  const kick = () => clients.forEach((c) => { if (!c.connected && !c.reconnecting) c.reconnect(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+  window.addEventListener('online', kick);
 
-function pack(o) { return JSON.stringify(o); }
-function unpack(b) { try { return JSON.parse(b.toString()); } catch { return null; } }
+  const ready = new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('所有中继都连不上')), 15000);
+    clients.forEach((c) => c.once('connect', () => { clearTimeout(t); resolve(); }));
+  });
+  return {
+    ready,
+    publish(topic, obj) {
+      const s = JSON.stringify({ ...obj, mid: genCode(10) });
+      clients.forEach((c) => { if (c.connected) c.publish(topic, s, { qos: 1 }); });
+    },
+    close() { clients.forEach((c) => c.end(true)); },
+  };
+}
 
 // ---- 房主 ----
-// onMessage(fromId, msg)
 export async function hostRoom(code, { onMessage, onStatus }) {
-  const c = await connectAny(onStatus);
   const base = `${NS}/${code}`;
-  const sub = () => c.subscribe(`${base}/up`, { qos: 1 });
-  sub();
-  c.on('connect', () => { onStatus?.('已重新连接'); sub(); });
-  c.on('offline', () => onStatus?.('中继断开，正在重连…'));
-  c.on('message', (topic, buf) => {
-    const m = unpack(buf);
-    if (m && m.from) onMessage(m.from, m);
-  });
+  onStatus?.('正在连接联机中继…');
+  const mc = multiConnect([`${base}/up`], (m) => { if (m.from) onMessage(m.from, m); }, onStatus);
+  await mc.ready;
   onStatus?.('');
   return {
-    sendTo(id, msg) { c.publish(`${base}/p/${id}`, pack(msg), { qos: 1 }); },
-    close() { c.end(true); },
+    sendTo(id, msg) { mc.publish(`${base}/p/${id}`, msg); },
+    close() { mc.close(); },
   };
 }
 
 // ---- 加入者 ----
 export async function joinRoom(code, id, { onMessage, onStatus }) {
-  const c = await connectAny(onStatus);
   const base = `${NS}/${code}`;
-  const sub = () => c.subscribe(`${base}/p/${id}`, { qos: 1 });
-  sub();
-  c.on('connect', () => { onStatus?.('已重新连接'); sub(); });
-  c.on('offline', () => onStatus?.('中继断开，正在重连…'));
-  c.on('message', (topic, buf) => {
-    const m = unpack(buf);
-    if (m) onMessage(m);
-  });
+  onStatus?.('正在连接联机中继…');
+  const mc = multiConnect([`${base}/p/${id}`], onMessage, onStatus);
+  await mc.ready;
   onStatus?.('');
   return {
-    send(msg) { c.publish(`${base}/up`, pack({ ...msg, from: id }), { qos: 1 }); },
-    close() { c.end(true); },
+    send(msg) { mc.publish(`${base}/up`, { ...msg, from: id }); },
+    close() { mc.close(); },
   };
 }

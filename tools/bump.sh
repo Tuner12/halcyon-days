@@ -1,0 +1,8 @@
+#!/bin/zsh
+# 给 css/js 引用加版本号，避免浏览器/GitHub Pages 缓存旧文件
+cd "${0:A:h}/.."
+V=$(date +%Y%m%d%H%M%S)
+for f in index.html games/*/index.html games/*/*.js; do
+  perl -pi -e "s/((?:style\.css|base\.css|app\.js|engine\.js|net\.js|mqtt\.min\.js))(\?v=\d+)?(['\"])/\1?v=$V\3/g" "$f"
+done
+echo "version $V"
