@@ -18,12 +18,11 @@ main { position: relative; z-index: 1; }
   background: linear-gradient(rgba(38, 46, 50, .86), rgba(24, 30, 33, .92)), #2a3236 url(../../assets/magic/slate.jpg) center / 300px;
   box-shadow: 0 2px 0 #0d1113, 0 6px 14px rgba(0,0,0,.5); color: var(--cream);
 }
-.tb-name { display: flex; align-items: center; gap: 9px; text-decoration: none; white-space: nowrap; }
-.tb-name img { width: 32px; height: 32px; border-radius: 30% 24% 28% 22% / 24% 28% 22% 26%; box-shadow: 0 0 0 2px #0b0e10, 0 0 0 3.5px #b8924e, 0 2px 4px rgba(0,0,0,.6); transition: transform .2s cubic-bezier(.2,1.6,.4,1); }
-.tb-name:hover img { transform: rotate(-8deg) scale(1.12); }
-.tb-name span { display: flex; flex-direction: column; line-height: 1; gap: 2px; }
-.tb-name b { font: 900 19px/1 var(--title); letter-spacing: .14em; color: #f3c64e; -webkit-text-stroke: 3.5px #3a1d0a; paint-order: stroke fill; text-shadow: 0 2px 0 #3a1d0a; }
-.tb-name small { font: 700 9px/1 var(--num); letter-spacing: .32em; color: rgba(243, 230, 207, .6); padding-left: 1px; }
+.tb-name { display: flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
+/* 图标不加框：圆形裁切，边缘渐隐进石板 */
+.tb-name img { width: 36px; height: 36px; border-radius: 50%; -webkit-mask: radial-gradient(circle, #000 52%, transparent 72%); mask: radial-gradient(circle, #000 52%, transparent 72%); transition: transform .25s cubic-bezier(.2,1.6,.4,1); }
+.tb-name:hover img { transform: rotate(-10deg) scale(1.15); }
+.tb-name b { font: 400 22px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); }
 .tb-stat { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--num); text-shadow: 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; }
 .tb-stat svg { width: 24px; height: 24px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
 .tb-stat.hp { color: #ff6b5c; } .tb-stat.hp svg { fill: #e2463a; stroke: #5c120d; stroke-width: 1.5; }
@@ -412,8 +411,8 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 @media (max-width: 700px) {
   body { --top: 40px; }
   .topbar { gap: 12px; padding: 0 8px; }
-  .tb-name span { display: none; }
-  .tb-name img { width: 28px; height: 28px; }
+  .tb-name b { display: none; }
+  .tb-name img { width: 30px; height: 30px; }
   .tb-stat { font-size: 18px; } .tb-stat svg { width: 21px; height: 21px; }
   .tb-mid { position: static; transform: none; font-size: 14px; }
   .tb-room { display: none; }
