@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130144338';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130144338';
-import { openPropMenu, playProp } from './props.js?v=20261130144338';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130144338';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130144338';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130144338';
-import { scoped } from '../../shared/account.js?v=20261130144338';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130144338';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130144831';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130144831';
+import { openPropMenu, playProp } from './props.js?v=20261130144831';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130144831';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130144831';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130144831';
+import { scoped } from '../../shared/account.js?v=20261130144831';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130144831';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -88,10 +88,15 @@ $('#btnInvite').onclick = async () => {
   try { await navigator.clipboard.writeText(url); toast('链接已复制'); }
   catch { prompt('复制这个链接发给朋友：', url); }
 };
-const sndBtn = $('#btnSound');
-const paintSnd = () => { sndBtn.classList.toggle('off', !soundOn()); sndBtn.title = soundOn() ? '音效：开' : '音效：关'; };
-paintSnd();
-sndBtn.onclick = () => { toggleSound(); paintSnd(); };
+// 设置：音效开关、音量、回小镇
+$('#btnSet').onclick = () => {
+  const d = $('#setd'), snd = $('#setSnd'), vol = $('#setVol');
+  snd.checked = soundOn(); vol.value = Math.round(getVolume() * 100); vol.disabled = !soundOn();
+  snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.tick(); };
+  vol.oninput = () => setVolume(vol.value / 100);
+  vol.onchange = () => sfx.stone();
+  d.showModal();
+};
 $('#btnLog').onclick = () => $('#logd').showModal();
 
 // ---------- 进门 ----------

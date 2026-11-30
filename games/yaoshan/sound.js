@@ -3,10 +3,16 @@ let ctx = null;
 let on = localStorage.getItem('yaoshan-sound') !== '0';
 export const soundOn = () => on;
 export function toggleSound() { on = !on; localStorage.setItem('yaoshan-sound', on ? '1' : '0'); return on; }
+// 总音量：0–1，所有声音都先过这一个增益
+let vol = Math.min(1, Math.max(0, +(localStorage.getItem('yaoshan-vol') ?? .8)));
+let master = null;
+export const getVolume = () => vol;
+export function setVolume(v) { vol = Math.min(1, Math.max(0, v)); localStorage.setItem('yaoshan-vol', String(vol)); if (master) master.gain.value = vol; }
 function ac() {
   if (!on) return null;
   try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
   if (ctx.state === 'suspended') ctx.resume();
+  if (!master) { master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination); }
   return ctx;
 }
 addEventListener('pointerdown', () => { if (on) ac(); }, { once: true });
@@ -20,7 +26,7 @@ function noise(c, t, dur, freq, q, gain, type = 'bandpass', sweep = 0) {
   const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
   if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * sweep), t + dur);
   const g = c.createGain(); g.gain.value = gain;
-  src.connect(f).connect(g).connect(c.destination);
+  src.connect(f).connect(g).connect(master);
   src.start(t);
 }
 function tone(c, t, freq, dur, gain, type = 'sine', to = 0) {
@@ -28,7 +34,7 @@ function tone(c, t, freq, dur, gain, type = 'sine', to = 0) {
   if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
   const g = c.createGain();
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + .02);
 }
 const run = (fn) => { const c = ac(); if (c) fn(c, c.currentTime); };
 export const sfx = {

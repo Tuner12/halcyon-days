@@ -1,5 +1,5 @@
 // 盲咒 · 施法特效：法术牌飞到桌子中央、掷骰、弹道、命中、回复
-import { sfx } from './sound.js?v=20261130144338';
+import { sfx } from './sound.js?v=20261130144831';
 
 function layer() {
   let l = document.getElementById('vfx');

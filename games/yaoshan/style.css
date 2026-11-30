@@ -27,7 +27,7 @@ html.door-opening .topbar { animation: fade .5s ease-out .45s both; }
 .tb-name { display: flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
 /* 图标不加框：圆形裁切，边缘渐隐进石板 */
 .tb-name img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255, 170, 60, .45)); transition: transform .25s cubic-bezier(.2,1.6,.4,1); }
-.tb-name:hover img { transform: rotate(-10deg) scale(1.15); }
+
 .tb-name b { font: 400 22px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); }
 .tb-stat { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--num); text-shadow: 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; }
 .tb-stat svg { width: 24px; height: 24px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
@@ -594,9 +594,9 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 }
 
 /* ---------- 弹窗：石板 + 黄铜边 ---------- */
-dialog#rules, dialog#logd { border: 3px solid; border-image: linear-gradient(160deg, #e3c47c, #8a6628 45%, #c9a55a 70%, #6b4d1c) 1; border-radius: 0; color: var(--cream);
+dialog#rules, dialog#logd, dialog#setd { border: 3px solid; border-image: linear-gradient(160deg, #e3c47c, #8a6628 45%, #c9a55a 70%, #6b4d1c) 1; border-radius: 0; color: var(--cream);
   background: linear-gradient(rgba(44, 50, 54, .96), rgba(18, 22, 25, .98)), #2a3236 url(../../assets/magic/slate.jpg) center / 260px; box-shadow: 0 0 0 2px #0b0e10, 0 24px 60px rgba(0,0,0,.7); }
-dialog#rules h2, dialog#logd h2 { margin: 0 0 14px; padding-bottom: 16px; text-align: center; font: 900 24px var(--title); letter-spacing: .2em; color: #f3c64e; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 12%22%3E%3Cpath d=%22M4 6H70M110 6H176%22 stroke=%22%23c9a55a%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M90 0l9 6-9 6-9-6z%22 fill=%22%23f6cf5a%22/%3E%3Ccircle cx=%2276%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3Ccircle cx=%22104%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3C/svg%3E") center bottom / 180px 12px no-repeat; }
+dialog#rules h2, dialog#logd h2, dialog#setd h2 { margin: 0 0 14px; padding-bottom: 16px; text-align: center; font: 900 24px var(--title); letter-spacing: .2em; color: #f3c64e; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 12%22%3E%3Cpath d=%22M4 6H70M110 6H176%22 stroke=%22%23c9a55a%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M90 0l9 6-9 6-9-6z%22 fill=%22%23f6cf5a%22/%3E%3Ccircle cx=%2276%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3Ccircle cx=%22104%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3C/svg%3E") center bottom / 180px 12px no-repeat; }
 dialog#rules p, dialog#rules li { font: 700 15px/1.75 var(--hand); }
 dialog#rules b { color: #f6cf5a; }
 dialog form { display: flex; justify-content: center; margin-top: 8px; }
@@ -612,16 +612,15 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .crew .addbot, .crew .kick { margin-left: auto; background: none; box-shadow: none; color: #8a2f1e; font: 700 13px var(--hand); padding: 0 4px; text-decoration: underline; }
 .crew .addbot:hover:not(:disabled), .crew .kick:hover:not(:disabled) { background: none; color: #5a1a0e; }
 
-/* 入口两侧飘着的符石（入口本体在 shared/gate.css） */
-.g-drift { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; animation: g-bob 5s ease-in-out infinite; transition: filter .2s; }
+/* 入口场景两侧飘着的符石（入口本体在 shared/gate.css），点一下会翻成下一种法术 */
+.g-drift { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; font-size: max(1em, 11px); animation: g-bob 5s ease-in-out infinite; transition: filter .2s; }
 .g-drift:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .8)); } .g-drift:active:not(:disabled) { transform: none; box-shadow: none; }
 .g-drift .stone { display: block; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1); }
 .g-drift:hover .stone { transform: scale(1.14) rotate(-6deg); }
-.g-drift.a { left: -7.5em; top: 5em; } .g-drift.b { right: -8.5em; top: 9em; animation-duration: 6.2s; animation-delay: -2s; }
-.g-drift.c { left: -10.5em; top: 20em; animation-duration: 5.6s; animation-delay: -1s; } .g-drift.d { right: -6.5em; top: 25em; animation-duration: 6.8s; animation-delay: -3s; }
-.g-drift.e { left: -5em; top: 33em; animation-duration: 4.8s; animation-delay: -2.5s; }
-@keyframes g-bob { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -.9em; rotate: 3deg; } }
-@media (max-width: 760px) { .g-drift.b, .g-drift.c, .g-drift.e { display: none; } .g-drift.a { left: -.5em; top: 1em; } .g-drift.d { right: -.5em; top: 30em; } }
+.g-drift.a { left: 22%; top: 30%; } .g-drift.b { left: 78%; top: 36%; animation-duration: 6.2s; animation-delay: -2s; }
+.g-drift.c { left: 17%; top: 62%; animation-duration: 5.6s; animation-delay: -1s; } .g-drift.d { left: 83%; top: 66%; animation-duration: 6.8s; animation-delay: -3s; }
+.g-drift.e { left: 26%; top: 86%; animation-duration: 4.8s; animation-delay: -2.5s; }
+@keyframes g-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-.9em) rotate(3deg); } }
 
 /* 选肖像：上面是当前的一张，下面十六张小的挑 */
 .aved { flex-direction: column; align-items: center; gap: 12px; }
@@ -632,3 +631,18 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .aved-grid button:hover:not(:disabled) { background: #12161a; transform: scale(1.1) rotate(-2deg); z-index: 1; }
 .aved-grid button:hover img, .aved-grid button.on img { filter: none; }
 .aved-grid button.on { box-shadow: 0 0 0 2px #1a0f06, 0 0 0 4px #f0c96a, 0 0 12px rgba(240, 201, 106, .7); }
+
+/* 设置 */
+dialog#setd { max-width: 340px; }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 4px; border-bottom: 1px solid rgba(214, 180, 106, .18); font: 700 17px var(--hand); position: relative; }
+.setrow input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; }
+.setrow .rune { position: relative; width: 30px; height: 30px; flex: none; border-radius: 6px; background: linear-gradient(#3b4146, #1c2023); box-shadow: 0 0 0 2px #6e4f26, inset 0 2px 4px rgba(0,0,0,.6); transition: box-shadow .2s; }
+.setrow .rune::after { content: ""; position: absolute; inset: 8px; transform: rotate(45deg) scale(.2); border-radius: 2px; background: #f6cf5a; opacity: 0; transition: all .22s cubic-bezier(.2,1.6,.4,1); }
+.setrow input:checked + .rune { box-shadow: 0 0 0 2px #c9a55a, 0 0 10px rgba(246, 207, 90, .7), inset 0 2px 4px rgba(0,0,0,.6); }
+.setrow input:checked + .rune::after { transform: rotate(45deg) scale(1); opacity: 1; box-shadow: 0 0 8px #f6cf5a; }
+.setrow input[type=range] { -webkit-appearance: none; appearance: none; width: 170px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: linear-gradient(#15181b, #2a3034); box-shadow: 0 0 0 2px #6e4f26, inset 0 2px 3px rgba(0,0,0,.7); }
+.setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 5px; transform: rotate(45deg); background: linear-gradient(135deg, #ffe9a8, #c9962f); border: 2px solid #5a3a10; box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.setrow input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 5px; transform: rotate(45deg); background: linear-gradient(135deg, #ffe9a8, #c9962f); border: 2px solid #5a3a10; }
+.setrow input[type=range]:disabled { opacity: .35; }
+.setleave { display: block; margin: 16px 0 4px; text-align: center; font: 700 15px var(--hand); color: #d9b98a; text-decoration: underline; text-underline-offset: 4px; }
+.setleave:hover { color: #ffd9a0; }
