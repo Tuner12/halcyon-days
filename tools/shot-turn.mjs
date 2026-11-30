@@ -8,7 +8,7 @@ try {
   await b.js("localStorage.setItem('yaoshan-rules-seen2','1'); document.querySelector('dialog[open]')?.close(); document.querySelector('.g-go').click()"); await sleep(3200);
   await clickText('机器人'); await sleep(700); await clickText('机器人'); await sleep(700);
   await b.js("(() => { const a = document.querySelector('#adv'); if (a && a.checked) a.click(); })()"); await sleep(400);
-  await clickText('开始对局'); await sleep(3000);
+  await b.js("document.querySelector('#go').click()"); await sleep(3000);
   for (let i = 0; i < 80; i++) { if (await b.js("document.querySelectorAll('.slot.playable').length > 0 && !document.querySelector('#vfx .fx-card')")) break; await sleep(500); }
   await sleep(600);
   await b.shot(`${out}/turn-a-${W}.jpg`);

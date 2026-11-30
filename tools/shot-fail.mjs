@@ -8,7 +8,7 @@ try {
   await b.js("localStorage.setItem('yaoshan-rules-seen2','1'); document.querySelector('dialog[open]')?.close()");
   await clickText('开一桌'); await sleep(3000);
   await clickText('机器人'); await sleep(700); await clickText('机器人'); await sleep(700);
-  await clickText('开始对局'); await sleep(2500);
+  await b.js("document.querySelector('#go').click()"); await sleep(2500);
   await b.js("[...document.querySelectorAll('button')].find(e => /先知|贪婪|坚韧|护符|幸运|猎手/.test(e.textContent))?.click()"); await sleep(4500);
   // 用页面上真实的座位和舞台，喂一个“失败”的事件给演出函数
   const ok = await b.js(`(async () => {

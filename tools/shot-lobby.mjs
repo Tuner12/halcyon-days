@@ -11,6 +11,6 @@ try {
   for (let k = 0; k < bots; k++) { await clickText('机器人'); await sleep(700); }
   console.log(await b.shot(`${out}/lobby-${W}.jpg`));
   await b.js("(() => { const a = document.querySelector('#adv'); if (a && a.checked) a.click(); })()"); await sleep(500);
-  await clickText('开始对局'); await sleep(4500);
+  await b.js("document.querySelector('#go').click()"); await sleep(4500);
   console.log(await b.shot(`${out}/table-${W}.jpg`));
 } finally { await b.close(); }
