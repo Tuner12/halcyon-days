@@ -1,18 +1,18 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130160115';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130160115';
-import { openPropMenu, playProp } from './props.js?v=20261130160115';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130160115';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130160115';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130160115';
-import { scoped } from '../../shared/account.js?v=20261130160115';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130160115';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130165104';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130165104';
+import { openPropMenu, playProp } from './props.js?v=20261130165104';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130165104';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130165104';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130165104';
+import { scoped } from '../../shared/account.js?v=20261130165104';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130165104';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const params = new URLSearchParams(location.search);
 const AS = params.get('as'); // 调试：同一浏览器里扮演不同玩家
 const ME = AS ? 'dbg_' + AS : myId();
-const ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const HOST_KEY = (c) => `yaoshan-host-${c}`;
 const STATE_KEY = (c) => `yaoshan-state-${c}`;
 const GAME = '盲咒';
@@ -125,15 +125,15 @@ function renderHome() {
   bindGate(app, {
     onFail: () => sfx.fail(),
     normalize: (v) => { let c = codeFromInput(v); if (c.length === 4) c = 'Y' + c; return c.length === 5 ? c : ''; },
-    onAction: (n) => { keepName(n); const code = 'Y' + genCode(4); localStorage.setItem(HOST_KEY(code), '1'); location.search = `?room=${code}`; },
-    onJoin: (c, n) => { keepName(n); location.search = `?room=${c}`; },
+    onAction: (n) => { keepName(n); const code = 'Y' + genCode(4); (AS ? sessionStorage : localStorage).setItem(HOST_KEY(code), '1'); enterRoom(code); },
+    onJoin: (c, n) => { keepName(n); enterRoom(c); },
   });
 }
 
 function renderNameGate() {
   app.innerHTML = gateHtml({ ...GATE, extra: drift(), action: '入座', lock: false });
   bindDrift();
-  bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); start(); } });
+  bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); sceneSwap(() => { start(); }); } });
 }
 
 // ---------- 房主 ----------
@@ -144,7 +144,7 @@ function broadcast() {
   saveState();
   for (const p of st.players) {
     if (p.id === ME || p.bot) continue;
-    net.sendTo(p.id, { t: 'view', v: viewFor(st, p.id) });
+    net?.sendTo(p.id, { t: 'view', v: viewFor(st, p.id) });
   }
   view = viewFor(st, ME);
   render();
@@ -218,6 +218,10 @@ async function startHost() {
   isHost = true;
   const saved = localStorage.getItem(STATE_KEY(ROOM));
   st = saved ? JSON.parse(saved) : newGame(ROOM, ME);
+  // 大厅用本机的状态立刻画出来，联机在后台连；连上以后再把视图发给别人
+  act(st, ME, { type: 'join', ...ident() });
+  view = viewFor(st, ME);
+  render();
   net = await hostRoom(ROOM, {
     onStatus: setStatus,
     onMessage(from, m) {
@@ -235,7 +239,6 @@ async function startHost() {
       if (m.t === 'fx') relayFx(from, m.to | 0, String(m.kind));
     },
   });
-  act(st, ME, { type: 'join', ...ident() });
   broadcast();
   // 心跳：定期重发视图，顺便检测掉线
   setInterval(() => {
@@ -255,6 +258,8 @@ async function startHost() {
 let lastHostMsg = 0;
 let lastViewJson = '';
 async function startGuest() {
+  // 先摆出大厅场景（空画框和房间号），等房主的数据到了再填人
+  renderLobby({ room: ROOM, players: [], me: -1, isHost: false, adv: false, ids: [], waiting: true });
   net = await joinRoom(ROOM, ME, {
     onStatus: setStatus,
     onMessage(m) {
@@ -267,7 +272,7 @@ async function startGuest() {
       }
     },
   });
-  app.innerHTML = `<section class="panel"><h1>正在连接…</h1><p class="muted">房间 ${esc(ROOM)}。如果一直进不去，确认房主的页面还开着。</p></section>`;
+  setTimeout(() => { if (!view) setStatus('还没连上房主：确认房主的页面还开着'); }, 9000);
   const hello = () => net.send({ t: 'hello', ...ident() });
   hello();
   setInterval(() => {
@@ -645,19 +650,23 @@ function bindHand(v, playable) {
 }
 
 // 进阶规则：开局二选一天赋
+// 选天赋：两张天赋牌浮在塔里，各带一块刻着首字的符石；谁还在选，用一排肖像表示（还在选的会暗着呼吸）
 function renderDraft(v) {
   const mine = v.players[v.me];
-  const waiting = v.players.filter((p) => !p.talent).map((p) => esc(p.name));
+  const card = (id, picked = false) => `<button type="button" class="t-card ${picked ? 'picked' : ''}" data-id="${id}" ${picked ? 'disabled' : ''}>
+      <span class="t-rune">${TALENTS[id].name[0]}</span><b>${TALENTS[id].name}</b><span class="t-desc">${TALENTS[id].desc}</span></button>`;
+  const waitingN = v.players.filter((p) => !p.talent).length;
   app.innerHTML = `
-  <section class="panel draft">
-    <h1>选一个天赋</h1>
-    <p class="sub">整局有效</p>
-    ${v.offer ? `<div class="offers">${v.offer.map((id) => `<button class="offer" data-id="${id}"><b>${TALENTS[id].name}</b><span>${TALENTS[id].desc}</span></button>`).join('')}</div>`
-      : `<div class="picked">你选了「${TALENTS[mine.talent].name}」<small>${TALENTS[mine.talent].desc}</small></div>`}
-    <p class="sub">${waiting.length ? `还在选：${waiting.join('、')}` : '发符石中…'}</p>
-    ${v.isHost && !v.offer && waiting.length ? '<button id="pickall" class="btn">不等了，替他们随机选</button>' : ''}
+  <section class="t-stage">
+    <h1 class="t-title">${v.offer ? '选一个天赋' : '你的天赋'}</h1>
+    <div class="t-offers">${v.offer ? v.offer.map((id) => card(id)).join('') : card(mine.talent, true)}</div>
+    <div class="t-who">${v.players.map((p, i) => `<span class="t-face ${p.talent ? 'done' : ''}" title="${esc(p.name)}"><img src="${avatarUrl(p.av || p.name)}" alt=""></span>`).join('')}</div>
+    ${v.isHost && !v.offer && waitingN ? '<button id="pickall" class="t-skip">替还在选的人随机选</button>' : ''}
   </section>`;
-  app.querySelectorAll('.offer').forEach((b) => b.onclick = () => { sfx.pick(); send({ type: 'pick', id: b.dataset.id }); });
+  app.querySelectorAll('.t-card:not(.picked)').forEach((b) => {
+    b.onpointerenter = (e) => { if (e.pointerType === 'mouse') sfx.tick(); };
+    b.onclick = () => { sfx.pick(); send({ type: 'pick', id: b.dataset.id }); };
+  });
   $('#pickall')?.addEventListener('click', () => send({ type: 'pickall' }));
 }
 
@@ -694,6 +703,17 @@ let topHpLock = false;
 function render() {
   if (!view) return;
   if (dragging) { pendingRender = true; return; }
+  const scene = view.me < 0 ? 'out' : view.phase === 'roundEnd' ? 'play' : view.phase;
+  if (lastScene && scene !== lastScene && !render.inSwap) {
+    lastScene = scene;
+    render.inSwap = true;
+    sceneSwap(() => { try { paint(); } finally { render.inSwap = false; } });
+    return;
+  }
+  lastScene = scene;
+  paint();
+}
+function paint() {
   $('#roomTag').textContent = view.room;
   $('#roomTag').title = '房间号';
   paintTop(view);
@@ -708,10 +728,30 @@ function render() {
 }
 
 // ---------- 启动 ----------
+// 进房间不整页重载：只改地址栏，在页面里换场景（浏览器后退时再整页回去）
+function enterRoom(code) {
+  history.pushState(null, '', `?room=${encodeURIComponent(code)}${AS ? `&as=${encodeURIComponent(AS)}` : ''}`);
+  ROOM = code;
+  // 回调里不能等联机（视图过渡会一直冻在旧画面上）：start() 在第一次等待之前就已经把大厅画好了
+  sceneSwap(() => { if (getName()) start(); else renderNameGate(); });
+}
+addEventListener('popstate', () => location.reload());
+
+// 换场景时用浏览器原生的视图过渡：旧画面推远淡出，新画面迎上来（两张截图在合成层里动，不卡）
+let lastScene = '';
+function sceneSwap(update) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduced || document.documentElement.classList.contains('door-shut')) { update(); return; }
+  document.documentElement.classList.add('vt-scene');
+  const t = document.startViewTransition(update);
+  t.finished.finally(() => document.documentElement.classList.remove('vt-scene'));
+}
+
 async function start() {
-  rememberRoom('yaoshan', ROOM, !AS && !!localStorage.getItem(HOST_KEY(ROOM)));
+  const hosting = AS ? !!sessionStorage.getItem(HOST_KEY(ROOM)) : !!localStorage.getItem(HOST_KEY(ROOM));
+  rememberRoom('yaoshan', ROOM, !AS && hosting);
   try {
-    if (!AS && localStorage.getItem(HOST_KEY(ROOM))) await startHost();
+    if (hosting) await startHost();
     else await startGuest();
   } catch (e) {
     setStatus('连不上联机中继：' + (e.message || e) + '。请检查网络后刷新。');

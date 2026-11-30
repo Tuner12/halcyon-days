@@ -7,3 +7,5 @@ for f in index.html games/*/index.html games/*/*.js shared/*.js(N); do
   perl -pi -e "s/((?:style\.css|base\.css|app\.js|engine\.js|net\.js|room\.js|fx\.js|sound\.js|vfx\.js|props\.js|avatar\.js|account\.js|door\.js|gate\.js|gate\.css|fonts\.css|host\.js|bots\.js|mqtt\.min\.js))(\?v=\d+)?(['\"])/\1?v=$V\3/g" "$f"
 done
 echo "version $V"
+# 离线缓存的内容指纹（sw.js）
+python3 tools/sw-manifest.py

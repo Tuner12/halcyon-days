@@ -55,6 +55,8 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER });
   // THROTTLE=1：模拟一条普通的家用网络（每个请求多 120ms 往返、下行 4Mbps），并且每次都清缓存
   const THROTTLE = !!process.env.THROTTLE;
+  // CPU=4：把 CPU 降速 4 倍，模拟普通笔记本或手机
+  if (process.env.CPU) await send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU });
   if (THROTTLE) { await send('Network.enable'); await send('Network.emulateNetworkConditions', { offline: false, latency: 120, downloadThroughput: 4e6 / 8, uploadThroughput: 1e6 / 8 }); }
   const runs = [];
   for (let run = 0; run < 3; run++) {

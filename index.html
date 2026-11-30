@@ -8,8 +8,8 @@
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261130160115">
-<link rel="stylesheet" href="shared/base.css?v=20261130160115">
+<link rel="stylesheet" href="shared/fonts.css?v=20261130165104">
+<link rel="stylesheet" href="shared/base.css?v=20261130165104">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -197,7 +197,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261130160115', 'shared/gate.css?v=20261130160115', 'shared/door.js?v=20261130160115', 'games/yaoshan/style.css?v=20261130160115', 'games/yaoshan/app.js?v=20261130160115', 'games/yaoshan/engine.js?v=20261130160115', 'games/yaoshan/vfx.js?v=20261130160115', 'games/yaoshan/props.js?v=20261130160115', 'games/yaoshan/sound.js?v=20261130160115', 'shared/net.js?v=20261130160115', 'shared/gate.js?v=20261130160115', 'shared/avatar.js?v=20261130160115', 'shared/account.js?v=20261130160115',
+  const WARM = ['shared/base.css?v=20261130165104', 'shared/gate.css?v=20261130165104', 'shared/door.js?v=20261130165104', 'games/yaoshan/style.css?v=20261130165104', 'games/yaoshan/app.js?v=20261130165104', 'games/yaoshan/engine.js?v=20261130165104', 'games/yaoshan/vfx.js?v=20261130165104', 'games/yaoshan/props.js?v=20261130165104', 'games/yaoshan/sound.js?v=20261130165104', 'shared/net.js?v=20261130165104', 'shared/gate.js?v=20261130165104', 'shared/avatar.js?v=20261130165104', 'shared/account.js?v=20261130165104',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -256,9 +256,14 @@
   };
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
+<script>
+  // 离线缓存（sw.js）：本地开发时默认不装；要试就 localStorage.setItem('sw-dev', 1)
+  if ('serviceWorker' in navigator && !(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !localStorage.getItem('sw-dev')))
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
+</script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130160115';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130160115';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130165104';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130165104';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';
