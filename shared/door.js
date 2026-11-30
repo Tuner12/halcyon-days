@@ -1,5 +1,5 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261130152318" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
+//   <script src="../../shared/door.js?v=20261130152606" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
 // 这一行放在自己的样式表之后、外站字体样式表之前（同步脚本会等它前面的样式表下完才执行）。
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
@@ -34,13 +34,12 @@
   // 页面内容渲染出来（data-ready 给的选择器命中，没给就等 DOMContentLoaded）、字体样式表到齐
   const until = (test) => new Promise((r) => { const t = () => (test() ? r() : setTimeout(t, 40)); t(); });
   const sel = me.dataset.ready;
-  const loaded = Promise.all([
-    sel ? until(() => document.querySelector(sel)) : new Promise((r) => (document.readyState !== 'loading' ? r() : addEventListener('DOMContentLoaded', r, { once: true }))),
-    until(() => document.readyState !== 'loading' && ![...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet || l.media === 'print')),
-  ]);
+  const loaded = sel ? until(() => document.querySelector(sel)) : new Promise((r) => (document.readyState !== 'loading' ? r() : addEventListener('DOMContentLoaded', r, { once: true })));
   const active = new Promise((r) => (document.prerendering ? document.addEventListener('prerenderingchange', r, { once: true }) : r()));
-  // 字体样式表是不挡渲染地加载的：等它们都到了、内容也渲染了，再过一帧才问字体好了没有
-  const fonts = loaded.then(() => new Promise((r) => requestAnimationFrame(() => (document.fonts ? document.fonts.ready.then(r) : r()))));
+  // 字体：样式表到齐、内容也渲染了，再过一帧才问字体好了没有。字体只多等一小会儿——
+  // 网慢时宁可先开门、字体随后换上，也不让人对着关着的门干等
+  const fonts = Promise.all([loaded, until(() => document.readyState !== 'loading' && ![...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet || l.media === 'print'))])
+    .then(() => new Promise((r) => requestAnimationFrame(() => (document.fonts ? document.fonts.ready.then(r) : r()))));
 
   // 门轴的吱呀声和推到底的一声闷响；浏览器不让出声就算了
   function sound() {
@@ -90,6 +89,10 @@
     };
   }
 
-  // 最少关 420ms（让跨页过渡先落到门上），最多等 2.6 秒
-  active.then(() => Promise.all([wait(420), Promise.race([Promise.all([loaded, fonts, hero, decoded('l'), decoded('r')]), wait(2600)])])).then(() => requestAnimationFrame(open));
+  // 最少关 420ms（让跨页过渡先落到门上）；内容和大图最多等 2.6 秒，字体最多等 1.4 秒
+  active.then(() => Promise.all([
+    wait(420),
+    Promise.race([Promise.all([loaded, hero, decoded('l'), decoded('r')]), wait(2600)]),
+    Promise.race([fonts, wait(1400)]),
+  ])).then(() => requestAnimationFrame(open));
 })();
