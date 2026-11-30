@@ -198,7 +198,7 @@
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
   const WARM = ['shared/base.css?v=20261130155551', 'shared/gate.css?v=20261130155551', 'shared/door.js?v=20261130155551', 'games/yaoshan/style.css?v=20261130155551', 'games/yaoshan/app.js?v=20261130155551', 'games/yaoshan/engine.js?v=20261130155551', 'games/yaoshan/vfx.js?v=20261130155551', 'games/yaoshan/props.js?v=20261130155551', 'games/yaoshan/sound.js?v=20261130155551', 'shared/net.js?v=20261130155551', 'shared/gate.js?v=20261130155551', 'shared/avatar.js?v=20261130155551', 'shared/account.js?v=20261130155551',
-    'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp', 'assets/fonts/wenkai-700.woff2'];
+    'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
   // 提前把游戏页准备好：支持的浏览器在鼠标靠近时直接预渲染，其余的至少先把文件取回来
