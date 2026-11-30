@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130145707';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130145707';
-import { openPropMenu, playProp } from './props.js?v=20261130145707';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130145707';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130145707';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130145707';
-import { scoped } from '../../shared/account.js?v=20261130145707';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130145707';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130145741';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130145741';
+import { openPropMenu, playProp } from './props.js?v=20261130145741';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130145741';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130145741';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130145741';
+import { scoped } from '../../shared/account.js?v=20261130145741';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130145741';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
