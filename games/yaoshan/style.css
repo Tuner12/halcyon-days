@@ -12,6 +12,11 @@ body {
 body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(0,0,0,.05) 20%, rgba(0,0,0,.5) 100%), linear-gradient(rgba(0,0,0,.1) 45%, rgba(0,0,0,.6)); pointer-events: none; z-index: 0; }
 body.ingame { overflow: hidden; overscroll-behavior: none; }
 main { position: relative; z-index: 1; }
+/* 门推开时，里面的东西从稍远处迎上来 */
+html.door-shut main, html.door-shut .topbar { opacity: 0; }
+html.door-opening main { animation: stepin .95s cubic-bezier(.2, .7, .2, 1) .12s both; }
+html.door-opening .topbar { animation: fade .5s ease-out .45s both; }
+@keyframes stepin { from { opacity: 0; transform: scale(.9) translateY(14px); } }
 /* ---------- 顶栏：一条窄石板 ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 8; height: var(--top); display: flex; align-items: center; gap: 22px; padding: 0 14px;
@@ -332,10 +337,13 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 #vfx > * { position: absolute; }
 .fx-card .card { position: relative; left: auto; bottom: auto; margin: 0; transform: none; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 50%, #fff)) drop-shadow(0 0 22px color-mix(in srgb, var(--c) 80%, transparent)) drop-shadow(0 18px 16px rgba(0,0,0,.6)); }
 .fx-card.miss .card { filter: grayscale(.85) brightness(.75) drop-shadow(0 18px 16px rgba(0,0,0,.6)); }
-.fx-card.broken::before, .fx-card.broken::after { content: ""; position: absolute; left: -8%; right: -8%; top: 50%; height: 12px; margin-top: -6px; border-radius: 6px; background: #d63a2c; box-shadow: 0 0 14px #ff5a4a; z-index: 2; animation: slash .22s ease-out backwards; }
-.fx-card.broken::before { transform: rotate(38deg); }
-.fx-card.broken::after { transform: rotate(-38deg); animation-delay: .1s; }
-@keyframes slash { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* 施放失败：牌面裂开，血色叉痕盖上去，再沿着叉痕碎成四片 */
+.fx-card .crack, .fx-card .xmark { position: absolute; left: 50%; top: 50%; pointer-events: none; background: center / contain no-repeat; z-index: 3; }
+.fx-card .crack { width: 118%; aspect-ratio: 1; background-image: url(../../assets/magic/fx-crack.png); mix-blend-mode: screen; }
+.fx-card .xmark { width: 150%; aspect-ratio: 1; background-image: url(../../assets/magic/fx-x.png); filter: drop-shadow(0 0 10px rgba(255, 60, 40, .7)); }
+.fx-card .shard { position: absolute; inset: 0; }
+.fx-card .shard .card { filter: grayscale(.85) brightness(.7); }
+.fx-card.split > .card { visibility: hidden; }
 .fx-ring { width: 72px; height: 72px; border-radius: 50%; border: 5px solid color-mix(in srgb, var(--c) 60%, #fff); box-shadow: 0 0 18px var(--c), inset 0 0 12px var(--c); }
 .fx-ring.soft { border-width: 3px; }
 .fx-flash { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--c) 70%, #fff) 40%, transparent 72%); }
@@ -349,9 +357,10 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 .fx-bolt.rock { width: 32px; height: 28px; border-radius: 30% 42% 35% 46%; background: linear-gradient(135deg, #e3b56a, #7a5326); box-shadow: 0 0 16px 4px rgba(227, 181, 106, .6); }
 .fx-bolt.raven { width: 54px; height: 26px; border-radius: 0; background: #12151c; clip-path: polygon(0 55%, 28% 0, 50% 42%, 72% 0, 100% 55%, 62% 70%, 50% 100%, 38% 70%); box-shadow: none; filter: drop-shadow(0 0 7px #8aa0ff); }
 .fx-stone { width: 44px; height: 44px; background: url(../../assets/magic/stone-b.png) center / contain no-repeat; filter: drop-shadow(0 0 8px rgba(246, 207, 90, .8)); }
-.fx-num span { display: grid; place-items: center; width: 84px; height: 84px; font: 700 38px/1 var(--num); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.55); }
-.fx-num.dmg span { background: radial-gradient(#f0584a, #9c1f18); clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 84% 54%, 96% 74%, 73% 74%, 68% 97%, 50% 82%, 32% 97%, 27% 74%, 4% 74%, 16% 54%, 0 38%, 20% 31%, 18% 8%, 39% 18%); }
-.fx-num.heal span { background: radial-gradient(#8fd97a, #2f7a3a); border-radius: 50%; width: 70px; height: 70px; box-shadow: 0 0 0 3px rgba(255,255,255,.5); }
+.fx-num span { position: relative; display: block; font: 700 68px/1 var(--num); letter-spacing: -.02em; white-space: nowrap; color: #1c0705; -webkit-text-stroke: 10px #1c0705; filter: drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255, 50, 30, .6)); }
+.fx-num span::after { content: attr(data-t); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0; background: linear-gradient(#ffd0bd 16%, #ff4a36 54%, #b3160f 90%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.fx-num.heal span { font-size: 54px; color: #0d2410; -webkit-text-stroke-color: #0d2410; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(120, 230, 110, .6)); }
+.fx-num.heal span::after { background-image: linear-gradient(#f0ffe2 18%, #8fe37a 55%, #3a9a45 90%); }
 .fx-die { width: 66px; height: 66px; border-radius: 15px; background: linear-gradient(145deg, #fffaf0, #e0cfac); border: 2px solid #6e4f26; box-shadow: 0 6px 0 #4f3718, 0 14px 22px rgba(0,0,0,.55); }
 .fx-die i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
 .fx-die .p3 { transform: rotate(-45deg); gap: 6px; }
@@ -446,8 +455,9 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 }
 
 /* 施放失败：斩击与溅血 */
-.fx-slash { height: 26px; transform: translate(-50%, -50%) rotate(var(--a)); }
-.fx-slash i { position: absolute; inset: 0; clip-path: polygon(0 50%, 12% 30%, 55% 0, 100% 46%, 100% 54%, 55% 100%, 12% 70%); background: linear-gradient(90deg, rgba(160,20,14,0), #c8281e 18%, #ff5a4a 45%, #fff 52%, #ff5a4a 60%, #a8160f 90%, rgba(160,20,14,0)); filter: drop-shadow(0 0 10px #ff3a2a); }
+.fx-slash { aspect-ratio: 720 / 184; transform: translate(-50%, -50%) rotate(var(--a)); }
+.fx-slash i { position: absolute; inset: 0; background: url(../../assets/magic/fx-slash.png) center / 100% 100% no-repeat; filter: drop-shadow(0 0 12px rgba(255, 58, 42, .8)); }
+.fx-splat { width: 190px; aspect-ratio: 1; background: url(../../assets/magic/fx-splat.png) center / contain no-repeat; }
 .fx-blood { border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: radial-gradient(circle at 35% 30%, #e8483a, #8f120c); }
 .fx-hurt { left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; background: radial-gradient(ellipse at center, transparent 45%, rgba(190, 22, 14, .55) 100%); }
 

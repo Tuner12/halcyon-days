@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130140927">
+<link rel="stylesheet" href="shared/base.css?v=20261130142956">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -61,6 +61,11 @@
   .map { transition: transform .36s cubic-bezier(.4,0,.2,1); will-change: transform; }
   .map.zoom { transform: scale(2.4); }
   .map.zoom .smoke, .map.zoom .glint { display: none; }
+  /* 从游戏回到小镇：镜头往后拉 */
+  ::view-transition-old(root) { animation-name: vt-back-out; }
+  ::view-transition-new(root) { animation-name: vt-back-in; }
+  @keyframes vt-back-out { to { transform: scale(.94); opacity: 0; } }
+  @keyframes vt-back-in { from { transform: scale(1.16); opacity: 0; } }
   .veil { position: fixed; inset: 0; z-index: 30; background: #120d09; opacity: 0; pointer-events: none; transition: opacity .3s ease-in; }
   .veil.on { opacity: 1; }
   .spot { position: absolute; z-index: 2; display: block; text-decoration: none; outline: none; -webkit-tap-highlight-color: transparent; }
@@ -159,8 +164,8 @@
 <script>
   // 地图上的地点：x/y/w/h 是建筑在画面里占的范围（百分比），sx/sy 是招牌在这个范围里的位置
   const SPOTS = [
-    { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
-    { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
+    { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', door: 'tower', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
+    { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', door: 'council', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
     { id: 'tavern', sign: 'barrel', name: '酒馆', sub: '待开发', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
     { id: 'site', sign: 'plank', name: '工地', sub: '待开发', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
   ];
@@ -181,17 +186,30 @@
     + SMOKE.map(([x, y]) => `<span class="smoke" style="left:${x}%;top:${y}%"><i></i><i></i><i></i></span>`).join('')
     + GLINT.map(([x, y], k) => `<span class="glint" style="left:${x}%;top:${y}%;animation-delay:${k * .9}s"></span>`).join('');
   // 点进一个地点：镜头先推近，再进去
+  // 浏览器自己会做跨页面过渡时就让它来，这里只给不支持的浏览器兜底
+  const nativeVT = 'CSSViewTransitionRule' in window;
   map.querySelectorAll('a.spot').forEach((a) => a.addEventListener('click', (e) => {
-    if (e.metaKey || e.ctrlKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (nativeVT || e.metaKey || e.ctrlKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     e.preventDefault();
     const s = SPOTS.find((x) => x.id === a.dataset.id);
     map.style.transformOrigin = `${s.x + s.w / 2}% ${s.y + s.h / 2}%`;
     map.classList.add('zoom'); veil.classList.add('on');
     setTimeout(() => { location.href = a.href; }, 380);
   }));
-  // 鼠标一靠近就先把那一页取回来，点进去时不用干等
+  // 提前把游戏页准备好：支持的浏览器在鼠标靠近时直接预渲染，其余的至少先把文件取回来
+  const hrefs = SPOTS.filter((x) => x.href).map((x) => x.href);
+  if (HTMLScriptElement.supports?.('speculationrules')) {
+    const sr = document.createElement('script');
+    sr.type = 'speculationrules';
+    sr.textContent = JSON.stringify({ prefetch: [{ urls: hrefs, eagerness: 'eager' }], prerender: [{ urls: hrefs, eagerness: 'moderate' }] });
+    document.head.append(sr);
+  } else {
+    for (const h of hrefs) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.append(l); }
+  }
+  // 鼠标靠近时把那扇门的图先取回来，进去的第一帧就是完整的门
   map.querySelectorAll('a.spot').forEach((a) => a.addEventListener('pointerenter', () => {
-    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l);
+    const s = SPOTS.find((x) => x.id === a.dataset.id);
+    if (s.door) for (const side of ['l', 'r']) new Image().src = `assets/doors/${s.door}-${side}.jpg`;
   }, { once: true }));
   const veil = document.getElementById('veil');
   addEventListener('pageshow', () => { map.classList.remove('zoom'); veil.classList.remove('on'); });
@@ -233,8 +251,8 @@
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130140927';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130140927';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130142956';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130142956';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

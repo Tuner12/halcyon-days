@@ -11,13 +11,16 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
-<link rel="stylesheet" href="../../shared/base.css?v=20261130140927">
-<link rel="stylesheet" href="style.css?v=20261130140927">
-<script src="../../shared/mqtt.min.js?v=20261130140927"></script>
+<link rel="preload" as="image" href="../../assets/magic/bg2.jpg">
+<link rel="preload" as="image" href="../../assets/magic/parch.jpg">
+<link rel="stylesheet" href="../../shared/base.css?v=20261130142956">
+<script src="../../shared/door.js?v=20261130142956" data-door="tower" data-sound="yaoshan-sound"></script>
+<link rel="stylesheet" href="style.css?v=20261130142956">
+<script defer src="../../shared/mqtt.min.js?v=20261130142956"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="tb-name" href="../../" title="回到休闲时间"><img src="../../assets/magic/logo.png" alt=""><b>Blind Spell</b></a>
+  <a class="tb-name" href="../../" aria-label="Halcyon Days"><img src="../../assets/magic/logo.png" alt=""><b>Blind Spell</b></a>
   <span class="tb-stat hp hidden" id="tbHp" title="你的生命"><svg viewBox="0 0 32 32"><path d="M16 27C9 21 4 17 4 11.500A6.500 6.500 0 0116 8a6.500 6.500 0 0112 3.500C28 17 23 21 16 27z"/></svg><b></b></span>
   <span class="tb-stat pts hidden" id="tbPts" title="你的得分，先到 8 分获胜"><svg viewBox="0 0 32 32"><path d="M16 4l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300L16 23.100 8.600 27l1.400-8.300-6-5.900 8.300-1.200z"/></svg><b></b></span>
   <span class="tb-mid" id="tbMid"></span>
@@ -58,6 +61,6 @@
   <form method="dialog"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="app.js?v=20261130140927"></script>
+<script type="module" src="app.js?v=20261130142956"></script>
 </body>
 </html>

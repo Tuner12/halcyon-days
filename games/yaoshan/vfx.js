@@ -1,5 +1,5 @@
 // 盲咒 · 施法特效：法术牌飞到桌子中央、掷骰、弹道、命中、回复
-import { sfx } from './sound.js?v=20261130140927';
+import { sfx } from './sound.js?v=20261130142956';
 
 function layer() {
   let l = document.getElementById('vfx');
@@ -72,22 +72,77 @@ export function slash(at, len = 260) {
   const glow = node('fx-slash', at, '<i></i>', `width:${len}px;--a:${ang}deg`);
   glow.animate([
     { clipPath: 'inset(0 100% 0 0)', opacity: 1 },
-    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .28 },
-    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .5 },
-    { clipPath: 'inset(0 0 0 60%)', opacity: 0 },
-  ], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => glow.remove();
+    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .22 },
+    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .55 },
+    { clipPath: 'inset(0 0 0 0)', opacity: 0 },
+  ], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => glow.remove();
+  // 血迹先炸开贴在原地，再慢慢淡掉
+  const splat = node('fx-splat', at);
+  const r0 = rand(0, 360);
+  splat.animate([
+    { transform: T(0, 0, `rotate(${r0}deg) scale(.25)`), opacity: 0 },
+    { transform: T(0, 0, `rotate(${r0}deg) scale(1.12)`), opacity: 1, offset: .12 },
+    { transform: T(0, 0, `rotate(${r0}deg) scale(1)`), opacity: .95, offset: .2 },
+    { transform: T(0, 6, `rotate(${r0}deg) scale(1.03)`), opacity: .8, offset: .7 },
+    { transform: T(0, 14, `rotate(${r0}deg) scale(1.05)`), opacity: 0 },
+  ], { duration: 1150, delay: 90, easing: 'ease-out', fill: 'backwards' }).onfinish = () => splat.remove();
   const rad = ang * Math.PI / 180;
-  for (let i = 0; i < 18; i++) {
-    const t = rand(-.45, .5) * len, s = rand(5, 13);
+  for (let i = 0; i < 14; i++) {
+    const t = rand(-.4, .45) * len, s = rand(5, 12);
     const ox = Math.cos(rad) * t, oy = Math.sin(rad) * t;
     const d = node('fx-blood', { x: at.x + ox, y: at.y + oy }, '', `width:${s}px;height:${s * rand(1, 1.6)}px`);
-    const vx = Math.cos(rad) * rand(20, 90) + rand(-20, 20), vy = rand(-50, 10);
+    const vx = Math.cos(rad) * rand(20, 90) + rand(-20, 20), vy = rand(-60, 0);
     d.animate([
       { transform: T(0, 0, 'scale(.4)'), opacity: 0 },
       { transform: T(vx * .5, vy, 'scale(1)'), opacity: 1, offset: .3 },
-      { transform: T(vx, vy + rand(70, 140), 'scale(.7)'), opacity: 0 },
+      { transform: T(vx, vy + rand(80, 150), 'scale(.7)'), opacity: 0 },
     ], { duration: rand(520, 820), delay: 90 + i * 8, easing: 'cubic-bezier(.3,0,.8,.6)' }).onfinish = () => d.remove();
   }
+}
+// 失败的牌：裂纹爬开 → 血色叉痕盖下来 → 沿叉痕碎成四片飞散
+function breakCard(card) {
+  const face = card.querySelector('.card');
+  if (!face) return;
+  const crack = document.createElement('i'); crack.className = 'crack';
+  const mark = document.createElement('i'); mark.className = 'xmark';
+  card.append(crack, mark);
+  const C = 'translate(-50%, -50%)';
+  crack.animate([{ transform: `${C} scale(.3)`, opacity: 0 }, { transform: `${C} scale(1)`, opacity: .9 }], { duration: 170, easing: 'ease-out', fill: 'both' });
+  mark.animate([
+    { transform: `${C} scale(2.3) rotate(-10deg)`, opacity: 0 },
+    { transform: `${C} scale(.92) rotate(0deg)`, opacity: 1, offset: .6 },
+    { transform: `${C} scale(1) rotate(0deg)`, opacity: 1 },
+  ], { duration: 190, delay: 110, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'both' });
+  later(110 + 120, () => {
+    sfx.fail();
+    const f = [];
+    for (let i = 0; i < 6; i++) f.push({ transform: T(rand(-9, 9), rand(-7, 7)) });
+    f.push({ transform: T(0, 0) });
+    card.animate(f, { duration: 260, easing: 'ease-out' });
+  });
+  // 四片：上、右、下、左，各自朝外飞并带着重力落下
+  later(520, () => {
+    const parts = [
+      ['polygon(0 0, 100% 0, 50% 50%)', 0, -1], ['polygon(100% 0, 100% 100%, 50% 50%)', 1, 0],
+      ['polygon(0 100%, 100% 100%, 50% 50%)', 0, 1], ['polygon(0 0, 0 100%, 50% 50%)', -1, 0],
+    ];
+    for (const [clip, dx, dy] of parts) {
+      const s = document.createElement('div');
+      s.className = 'shard';
+      s.style.clipPath = clip;
+      s.appendChild(face.cloneNode(true));
+      card.insertBefore(s, crack);
+      const x = dx * rand(46, 70) + rand(-10, 10), y = dy * rand(30, 50), r = (dx || rand(-1, 1)) * rand(10, 24);
+      s.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${x * .55}px, ${y * .6 - 14}px) rotate(${r * .5}deg)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.4,0,.9,.5)' },
+        { transform: `translate(${x}px, ${y + 150}px) rotate(${r * 1.6}deg)`, opacity: 0 },
+      ], { duration: 760, easing: 'cubic-bezier(.1,.6,.3,1)', fill: 'forwards' });
+    }
+    card.classList.add('split');
+    crack.remove();
+    mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' });
+  });
 }
 // 自己挨刀时，屏幕边缘闪一下红
 export function hurtFlash() {
@@ -102,15 +157,27 @@ export function shake(el, power = 8, dur = 340) {
   f.push({ transform: 'none' });
   el.animate(f, { duration: dur, easing: 'ease-out' });
 }
+// 伤害数字：砸出来，弹向一侧，再带着重力掉下去；回复数字只是往上飘
 export function number(at, d) {
-  const el = node(`fx-num ${d < 0 ? 'dmg' : 'heal'}`, at, `<span>${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`);
+  const el = node(`fx-num ${d < 0 ? 'dmg' : 'heal'}`, at, `<span data-t="${d > 0 ? '+' : '−'}${Math.abs(d)}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`);
+  if (d > 0) {
+    el.animate([
+      { transform: T(0, 6, 'scale(.4)'), opacity: 0 },
+      { transform: T(0, -14, 'scale(1.15)'), opacity: 1, offset: .2 },
+      { transform: T(0, -26, 'scale(1)'), opacity: 1, offset: .7 },
+      { transform: T(0, -58, 'scale(.95)'), opacity: 0 },
+    ], { duration: 1200, easing: 'ease-out' }).onfinish = () => el.remove();
+    return;
+  }
+  const side = (Math.random() < .5 ? -1 : 1) * rand(34, 58), tilt = side > 0 ? 8 : -8;
   el.animate([
-    { transform: T(0, 0, 'scale(.2) rotate(-12deg)'), opacity: 0 },
-    { transform: T(0, -6, 'scale(1.25) rotate(4deg)'), opacity: 1, offset: .18 },
-    { transform: T(0, -10, 'scale(1) rotate(0deg)'), opacity: 1, offset: .32 },
-    { transform: T(0, -14, 'scale(1)'), opacity: 1, offset: .8 },
-    { transform: T(0, -40, 'scale(.9)'), opacity: 0 },
-  ], { duration: 1300, easing: 'ease-out' }).onfinish = () => el.remove();
+    { transform: T(0, 0, 'scale(2.6) rotate(0deg)'), opacity: 0 },
+    { transform: T(0, 0, 'scale(.9) rotate(0deg)'), opacity: 1, offset: .09 },
+    { transform: T(0, -4, 'scale(1.12) rotate(0deg)'), opacity: 1, offset: .16 },
+    { transform: T(side * .35, -46, `scale(1.05) rotate(${tilt * .5}deg)`), opacity: 1, offset: .38, easing: 'cubic-bezier(.3,0,.7,.4)' },
+    { transform: T(side * .7, -52, `scale(1) rotate(${tilt}deg)`), opacity: 1, offset: .55, easing: 'cubic-bezier(.5,0,.9,.5)' },
+    { transform: T(side, 64, `scale(.86) rotate(${tilt * 1.8}deg)`), opacity: 0 },
+  ], { duration: 1250, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => el.remove();
 }
 function die(at, value, dur = 800) {
   const face = (v) => `<i class="p${v}">${'<b></b>'.repeat(v)}</i>`;
@@ -153,7 +220,7 @@ export function playCast(o) {
   ], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
   sfx.cast();
 
-  let tFx = ev.ok ? 620 : 760;
+  let tFx = ev.ok ? 620 : 1040;
   let dieEl = null;
   if (ev.dice) {
     later(430, () => { dieEl = die({ x: center.x + (innerWidth < 600 ? 0 : 150), y: center.y + (innerWidth < 600 ? 150 : 10) }, ev.dice); });
@@ -172,13 +239,7 @@ export function playCast(o) {
 
   if (!ev.ok) {
     // 施放失败：牌裂开，反噬自己
-    later(400, () => {
-      card.classList.add('broken'); sfx.fail();
-      const f = [];
-      for (let i = 0; i < 6; i++) f.push({ transform: T(rand(-8, 8), rand(-6, 6)) });
-      f.push({ transform: T(0, 0) });
-      card.animate(f, { duration: 320, easing: 'ease-out' });
-    });
+    later(400, () => breakCard(card));
     later(tFx, () => hits.forEach((h) => {
       const el = o.seatEl(h.i);
       const at = mid(el);
