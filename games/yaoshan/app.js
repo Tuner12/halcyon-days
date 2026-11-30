@@ -1,9 +1,9 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130132410';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130132410';
-import { openPropMenu, playProp } from './props.js?v=20261130132410';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130132410';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130132410';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130132410';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130135915';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130135915';
+import { openPropMenu, playProp } from './props.js?v=20261130135915';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130135915';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130135915';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130135915';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -98,7 +98,6 @@ function renderHome() {
   <section class="panel">
     <img class="hero" src="../../assets/icon-yaoshan.png?v=3" alt="">
     <h1>${GAME}</h1>
-    <p class="sub">别人的符石你都看得见，自己的看不见。<br>${MIN_P}–${MAX_P} 人，3 人最好玩。</p>
     <label class="field"><span>名字</span><input id="nm" maxlength="10" value="${esc(getName())}"></label>
     <button id="create" class="btn primary">开一桌</button>
     <div class="or"><span>或者输入房间号</span></div>
@@ -144,11 +143,60 @@ function saveState() { try { localStorage.setItem(STATE_KEY(ROOM), JSON.stringif
 function broadcast() {
   saveState();
   for (const p of st.players) {
-    if (p.id === ME) continue;
+    if (p.id === ME || p.bot) continue;
     net.sendTo(p.id, { t: 'view', v: viewFor(st, p.id) });
   }
   view = viewFor(st, ME);
   render();
+  botStep();
+}
+
+// ---------- 机器人（只在房主页面里跑，只用它自己座位能看到的信息） ----------
+const BOT_NAMES = ['学徒阿土', '老药婆', '铁匠约恩', '吟游诗人', '守塔人', '灰袍客'];
+function addBot() {
+  const used = new Set(st.players.map((p) => p.name));
+  const name = BOT_NAMES.find((n) => !used.has(n)) || `机器人${st.players.length}`;
+  hostDo('bot_' + genCode(5), { type: 'join', name, stars: 0, av: randomAvatar() });
+}
+let botTimer = null;
+function botStep() {
+  if (!isHost || !st || botTimer) return;
+  let job = null;
+  if (st.phase === 'draft') {
+    const b = st.players.find((p) => p.bot && !p.talent);
+    if (b) job = () => hostDo(b.id, { type: 'pick', id: b.offer[Math.floor(Math.random() * b.offer.length)] });
+  } else if (st.phase === 'play') {
+    const b = st.players[st.turn];
+    if (b?.bot) job = () => hostDo(b.id, botMove(viewFor(st, b.id)));
+  }
+  if (!job) return;
+  const wait = Math.max(0, fxUntil - Date.now()) + (st.phase === 'draft' ? 500 : 1100 + Math.random() * 800);
+  botTimer = setTimeout(() => { botTimer = null; try { job(); } catch (e) { console.error(e); } botStep(); }, wait);
+}
+// 估算每个编号在自己手里的概率，挑把握最大的；把握不够就收手
+function botMove(v) {
+  const me = v.players[v.me];
+  const seen = Array(9).fill(0);
+  v.players.forEach((p, i) => { if (i !== v.me && p.hand) p.hand.forEach((n) => seen[n]++); });
+  v.peek.forEach((n) => seen[n]++);
+  (v.open || []).forEach((n) => seen[n]++);
+  const unk = Array(9).fill(0);
+  for (let n = 1; n <= 8; n++) unk[n] = Math.max(0, n - v.used[n] - seen[n]);
+  const U = unk.reduce((a, b) => a + b, 0), h = me.count;
+  const hurtMe = me.hp < me.maxHp;
+  const W = [0, 1.25, 1.15, hurtMe ? 1.1 : .8, 1.1, 1.1, 1.05, 1.05, hurtMe ? 1 : .85];
+  let best = null;
+  for (let n = Math.max(1, v.lastCast); n <= 8; n++) {
+    let miss = 1;
+    for (let k = 0; k < h; k++) miss *= Math.max(0, U - unk[n] - k) / Math.max(1, U - k);
+    let p = unk[n] ? 1 - miss : 0;
+    if ((v.known || []).includes(n)) p = 1;
+    if (n === 1 && p < .9) p *= .7; // 1 号失败要掷骰，谨慎点
+    if (!best || p * W[n] > best.s) best = { n, p, s: p * W[n] };
+  }
+  if (!v.casted) return { type: 'cast', n: best ? best.n : 8 };
+  const need = me.hp <= 1 ? .86 : me.hp <= 3 ? .68 : .58;
+  return best && best.p >= need ? { type: 'cast', n: best.n } : { type: 'end' };
 }
 const KICK_KEY = () => `yaoshan-kicked-${ROOM}`;
 const kicked = new Set(JSON.parse(localStorage.getItem(KICK_KEY()) || '[]'));
@@ -189,12 +237,13 @@ async function startHost() {
   setInterval(() => {
     let changed = false;
     for (const p of st.players) {
-      if (p.id === ME) continue;
+      if (p.id === ME || p.bot) continue;
       const on = Date.now() - (lastSeen.get(p.id) || 0) < 15000;
       if ((p.online !== false) !== on) { p.online = on; changed = true; }
     }
     if (changed) broadcast();
-    else for (const p of st.players) if (p.id !== ME) net.sendTo(p.id, { t: 'view', v: viewFor(st, p.id) });
+    else for (const p of st.players) if (p.id !== ME && !p.bot) net.sendTo(p.id, { t: 'view', v: viewFor(st, p.id) });
+    botStep();
   }, 4000);
 }
 
@@ -228,7 +277,7 @@ function relayFx(from, to, kind) {
   const fi = st.players.findIndex((p) => p.id === from);
   if (fi < 0 || (to !== -1 && !st.players[to])) return;
   const msg = { t: 'fx', from: fi, to, kind };
-  for (const p of st.players) if (p.id !== ME) net.sendTo(p.id, msg);
+  for (const p of st.players) if (p.id !== ME && !p.bot) net.sendTo(p.id, msg);
   showFx(msg);
 }
 function showFx(m) {
@@ -275,8 +324,9 @@ function renderLobby(v) {
       <h1>${GAME}</h1>
       <button id="cp" class="btn invite"><svg viewBox="0 0 32 32"><path d="M13 19l6-6M11.500 14.500l-3 3a4.600 4.600 0 006.500 6.500l3-3M20.500 17.500l3-3A4.600 4.600 0 0017 8l-3 3"/></svg><span>复制邀请链接</span></button>
       <div class="roomno">房间号 <b>${esc(v.room)}</b></div>
-      <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span class="cnm">${esc(p.name)}<small>${i === v.me ? '你' : ''}${i === 0 ? `${i === v.me ? ' · ' : ''}房主` : ''}${p.online ? '' : ' · 掉线'}</small></span>${tierHtml(p.stars)}${v.isHost && i > 0 ? `<button class="kick" data-k="${i}">移出</button>` : ''}</li>`).join('')}
-        ${Array.from({ length: Math.max(0, Math.min(MAX_P, 3) - n) }, () => '<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">等一位法师入座<em>.</em><em>.</em><em>.</em></span></li>').join('')}</ol>
+      <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span class="cnm">${esc(p.name)}<small>${i === v.me ? '你' : ''}${i === 0 ? `${i === v.me ? ' · ' : ''}房主` : ''}${p.bot ? '机器人' : ''}${p.online ? '' : ' · 掉线'}</small></span>${tierHtml(p.stars)}${v.isHost && i > 0 ? `<button class="kick" data-k="${i}">移出</button>` : ''}</li>`).join('')}
+        ${Array.from({ length: Math.max(0, Math.min(MAX_P, 3) - n) }, (_, k) => `<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">等一位法师入座<em>.</em><em>.</em><em>.</em></span>${v.isHost && k === 0 ? '<button class="addbot">加个机器人</button>' : ''}</li>`).join('')}
+        ${v.isHost && n >= 3 && n < MAX_P ? '<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">还能再坐一位</span><button class="addbot">加个机器人</button></li>' : ''}</ol>
       <label class="advrow"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><i class="rune"></i><span><b>进阶规则</b>开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分</span></label>
       ${v.isHost
         ? `<button id="go" class="btn primary big" ${n < MIN_P ? 'disabled' : ''}>${n < MIN_P ? `至少 ${MIN_P} 人才能开始` : `开始对局（${n} 人）`}</button>`
@@ -299,6 +349,7 @@ function renderLobby(v) {
   if (v.isHost) $('#adv').onchange = (e) => { sfx.tick(); send({ type: 'config', adv: e.target.checked }); };
   bindEditor(app, code, (c) => { saveAvatar(c); sfx.tick(); pushIdent(); if (view) render(); });
   app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
+  app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
   const showTip = () => { const t = $('#tip'); if (t) { t.textContent = TIPS[Math.floor(Date.now() / 5000) % TIPS.length]; t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); } };
   showTip();
   clearInterval(tipTimer);
@@ -320,7 +371,7 @@ function seatHtml(v, i, hp) {
   const turn = v.phase === 'play' && v.turn === i;
   const known = mine ? (v.known || []) : [];
   const tiles = p.hand ? p.hand.map((n) => stone(n)).join('') : known.map((n) => stone(n, 'known')).join('') + stoneBack().repeat(Math.max(0, p.count - known.length));
-  const rel = mine ? '你' : relOf(v, i);
+  const rel = mine ? '你' : relOf(v, i) + (p.bot ? ' · 机器人' : '');
   const tal = p.talent ? TALENTS[p.talent] : null;
   return `
   <div class="seat ${mine ? 'mine' : ''} ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''} ${p.online ? '' : 'off'}" data-i="${i}">

@@ -1,8 +1,8 @@
-import { genCode, myId, rememberRoom } from '../../shared/net.js?v=20261130132410';
-import { runRoom, markHost } from '../../shared/room.js?v=20261130132410';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261130132410';
-import * as engine from './engine.js?v=20261130132410';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130132410';
+import { genCode, myId, rememberRoom } from '../../shared/net.js?v=20261130135915';
+import { runRoom, markHost } from '../../shared/room.js?v=20261130135915';
+import { openPropMenu, playProp } from '../../shared/fx.js?v=20261130135915';
+import * as engine from './engine.js?v=20261130135915';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130135915';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, STREETS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -44,7 +44,6 @@ function renderHome() {
   <section class="entry">
     <img src="../../assets/icon-holdem.png" alt="">
     <h1>德州扑克</h1>
-    <p>无限注 · 9 人桌 · 筹码只记分，不涉及真钱</p>
     <label><span>昵称</span><input id="nm" maxlength="10" value="${esc(getName())}"></label>
     <button id="create" class="big">开一桌</button>
     <div class="or"><span>或者输入房间号</span></div>

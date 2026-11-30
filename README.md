@@ -1,8 +1,8 @@
-# 休闲时间 · 朋友联机小游戏
+# Vibe Gaming · 朋友联机小游戏
 
 纯静态网页，托管在 GitHub Pages。联机走公共 MQTT 中继（WebSocket），同时连三家，不需要自己的服务器。
 
-- `index.html` 首页
+- `index.html` 首页：一张中世纪小镇地图（`assets/town.jpg`），每个游戏是镇上的一处地点，位置写在页内的 `SPOTS` 里
 - `games/yaoshan/` 盲咒（原魔法药膳师）：看别人的符石、猜自己的，2–4 人；带天赋、连击、段位
   - `engine.js` 规则；`app.js` 界面；`vfx.js` 施法特效；`sound.js` 合成音效
   - 美术在 `assets/magic/`，原图在 `art-src/magic/`（codex 画的），`tools/magic-art.py` 负责压缩

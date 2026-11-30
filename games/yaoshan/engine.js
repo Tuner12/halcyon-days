@@ -151,7 +151,7 @@ export function act(st, pid, a) {
       if (i >= 0) { st.players[i].name = a.name || st.players[i].name; if (a.stars != null) st.players[i].stars = Math.max(0, Math.min(99, a.stars | 0)); if (/^\d{6}$/.test(a.av || '')) st.players[i].av = a.av; return null; }
       if (st.phase !== 'lobby') return '游戏已开始，无法加入';
       if (st.players.length >= MAX_P) return '房间已满';
-      st.players.push({ id: pid, name: (a.name || '玩家').slice(0, 10), hp: MAX_HP, score: 0, hand: [], owl: [], stars: Math.max(0, Math.min(99, a.stars | 0)), av: /^\d{6}$/.test(a.av || '') ? a.av : '' });
+      st.players.push({ id: pid, name: (a.name || '玩家').slice(0, 10), hp: MAX_HP, score: 0, hand: [], owl: [], stars: Math.max(0, Math.min(99, a.stars | 0)), av: /^\d{6}$/.test(a.av || '') ? a.av : '', bot: String(pid).startsWith('bot_') });
       log(st, `${st.players.at(-1).name} 进来了`, 'sys');
       return null;
     }
@@ -304,7 +304,7 @@ export function viewFor(st, pid) {
     known: me >= 0 ? st.players[me].known || [] : [],
     used: st.used, open: st.open || [], poolCount: st.pool.length, secretCount: st.secret.length,
     players: st.players.map((p, j) => ({
-      name: p.name, hp: p.hp, maxHp: p.maxHp || MAX_HP, score: p.score, online: p.online !== false, talent: p.talent || null, stars: p.stars || 0, av: p.av || '',
+      name: p.name, hp: p.hp, maxHp: p.maxHp || MAX_HP, score: p.score, online: p.online !== false, talent: p.talent || null, stars: p.stars || 0, av: p.av || '', bot: !!p.bot,
       count: p.hand.length, owl: reveal ? p.owl : p.owl.length,
       hand: st.phase === 'draft' ? [] : (j === me && !reveal ? null : p.hand),
     })),

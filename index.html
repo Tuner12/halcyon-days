@@ -3,114 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>休闲时间</title>
-<link rel="icon" href="assets/icon-site.svg">
+<title>Vibe Gaming</title>
+<link rel="icon" href="assets/logo-site.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130132410">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
+<link rel="stylesheet" href="shared/base.css?v=20261130135915">
 <style>
-  main { max-width: 980px; margin: 0 auto; padding: 32px 18px 60px; }
-  .top { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; margin-bottom: 30px; }
-  h1 { font-family: var(--hand); font-size: 40px; margin: 8px 0 0; letter-spacing: .04em; color: var(--cream); }
-  .sub { color: var(--muted); margin: 0; line-height: 1.7; max-width: 30em; }
-  .steps { list-style: none; padding: 0; margin: 18px 0 0; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
-  .steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; margin-right: 6px; }
+  :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
+  html, body { height: 100%; overflow: hidden; background: #1b1512; }
 
-  .join { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .join h2, .recent h2 { margin: 0; font-size: 15px; font-weight: 600; }
-  .join .row { display: flex; gap: 8px; }
-  .join input { flex: 1; letter-spacing: 4px; font-weight: 700; text-align: center; text-transform: uppercase; font-size: 18px; font-family: var(--hand); }
-  .join .hint { font-size: 12px; color: var(--muted); margin: 0; }
-  .pick { display: none; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  /* 顶栏：标志 + 输入房间号 */
+  .hbar { position: fixed; inset: 0 0 auto 0; height: var(--bar); z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px;
+    background: linear-gradient(rgba(24, 18, 13, .92), rgba(24, 18, 13, .78)); box-shadow: 0 2px 0 #0b0806, 0 8px 18px rgba(0,0,0,.45); }
+  .hlogo { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+  .hlogo img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); transform-origin: 50% 8%; transition: transform .3s; }
+  .hlogo:hover img { animation: swing 1.1s ease-in-out; }
+  @keyframes swing { 20% { transform: rotate(9deg); } 45% { transform: rotate(-7deg); } 70% { transform: rotate(4deg); } 100% { transform: none; } }
+  .hlogo b { font: 400 23px/1 "Uncial Antiqua", serif; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); white-space: nowrap; }
+  .hjoin { display: flex; gap: 6px; align-items: center; position: relative; }
+  .hjoin input { width: 132px; padding: .42em .6em; text-align: center; text-transform: uppercase; font: 700 16px "Kreon", Georgia, serif; letter-spacing: .14em; background: rgba(0,0,0,.4); border: 2px solid #6e4f26; border-radius: 8px; color: #f3e6cf; }
+  .hjoin input::placeholder { font: 700 14px var(--hand); letter-spacing: .1em; color: #8a7a62; text-transform: none; }
+  .hjoin button, .pick button { white-space: nowrap; flex: none; font: 900 15px var(--title); letter-spacing: .08em; padding: .42em 1em; border-radius: 8px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #4f3718; }
+  .hjoin button:hover:not(:disabled), .pick button:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); }
+  .hjoin button:active:not(:disabled), .pick button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+  .pick { display: none; position: absolute; right: 0; top: calc(100% + 10px); padding: 12px; gap: 8px; flex-direction: column; white-space: nowrap; background: #e6d8ba url(assets/magic/parch.jpg) center / cover; border: 3px solid #3a2616; border-radius: 10px; box-shadow: 0 14px 30px rgba(0,0,0,.6); color: #2a1a08; font: 700 14px var(--hand); z-index: 12; }
   .pick.on { display: flex; }
-  .pick button { padding: .35em .8em; font-size: 13px; }
 
-  .recent { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-  .recent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .recent a { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-decoration: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); transition: border-color .15s, transform .15s; }
-  .recent a:hover { transform: translateX(2px); }
-  .recent a:hover { border-color: var(--brass); }
-  .recent img { width: 32px; height: 32px; border-radius: 8px; }
-  .recent .t { font-size: 14px; font-weight: 600; }
-  .recent .t small { font-weight: 400; color: var(--muted); margin-left: 6px; }
-  .recent .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  /* 小镇地图：手机上可以像卷轴一样左右拖 */
+  .scrollmap { position: fixed; inset: var(--bar) 0 0 0; overflow-x: auto; overflow-y: hidden; display: grid; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .scrollmap::-webkit-scrollbar { display: none; }
+  .map { position: relative; width: max(100vw, calc((100dvh - var(--bar)) * 1.5)); aspect-ratio: 3 / 2; background: #2a211a url(assets/town.jpg) center / cover; }
+  .map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(12, 8, 5, .55) 100%); }
 
-  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .game { padding: 0; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
-  .game:hover { border-color: var(--brass); transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.45); }
-  .game:hover .shot { filter: none; }
-  .shot { aspect-ratio: 16 / 9; background: var(--paper-2) center top / cover no-repeat; border-bottom: 1px solid var(--line); filter: saturate(.85) brightness(.92); transition: filter .25s; }
-  .gbody { display: grid; grid-template-columns: 56px 1fr; gap: 14px; padding: 14px 16px 16px; }
-  .gbody img { width: 56px; height: 56px; border-radius: 12px; }
-  .gbody h3 { margin: 0 0 4px; font-family: var(--hand); font-size: 23px; color: var(--cream); }
-  .gbody p { margin: 0 0 8px; color: var(--muted); font-size: 14px; line-height: 1.55; }
-  .tags { font-size: 12px; color: var(--muted); }
-  footer { margin-top: 36px; font-size: 12px; color: var(--muted); }
+  /* 每个地点是盖在建筑上的一块可点区域，招牌挂在里面 */
+  .map { transition: transform .5s cubic-bezier(.3,0,.2,1), filter .5s; will-change: transform; }
+  .map.zoom { transform: scale(2.6); filter: brightness(.25) blur(2px); }
+  .spot { position: absolute; z-index: 2; display: block; text-decoration: none; }
+  .spot::before { content: ""; position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 226, 150, .55), rgba(255, 226, 150, 0)); mix-blend-mode: soft-light; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  a.spot:hover::before, a.spot:focus-visible::before { opacity: 1; }
+  .sign { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
+  .plaque { position: relative; display: block; padding: 7px 18px 8px; text-align: center; color: #f6d98a; white-space: nowrap;
+    background: linear-gradient(#6b4527, #4a2e18 60%, #3a2312), #4a2e18; border: 2px solid #2a180b; border-radius: 6px 8px 7px 5px;
+    box-shadow: inset 0 1px 0 rgba(255, 220, 170, .28), inset 0 0 0 1px rgba(0,0,0,.25), 0 4px 0 #1d1108, 0 10px 16px rgba(0,0,0,.55);
+    transform-origin: 50% -14px; transition: filter .2s; }
+  .plaque::before, .plaque::after { content: ""; position: absolute; top: -14px; width: 3px; height: 14px; background: linear-gradient(#8d939a, #4b5157); box-shadow: 0 0 0 1px #17130f; }
+  .plaque::before { left: 18%; } .plaque::after { right: 18%; }
+  .plaque b { display: block; font: 900 22px/1.15 var(--title); letter-spacing: .12em; text-shadow: 0 2px 0 #1d1108; }
+  .plaque small { display: block; margin-top: 2px; font: 700 12px var(--hand); color: #d9c7a6; letter-spacing: .08em; }
+  a.spot:hover .plaque, a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: brightness(1.18); }
+  @keyframes sway { 20% { transform: rotate(7deg); } 45% { transform: rotate(-5deg); } 70% { transform: rotate(3deg); } 100% { transform: none; } }
+  a.spot:active .plaque { transform: scale(.96); }
+  .spot.soon .plaque { color: #cfc5b3; background: linear-gradient(#5d554b, #3f3933); }
+  .spot.soon .plaque b { font-size: 18px; }
+  .spot.soon:hover .plaque { animation: nope .4s; }
+  @keyframes nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
-  @media (max-width: 760px) {
-    main { padding: 20px 14px 40px; }
-    .top { grid-template-columns: 1fr; gap: 18px; margin-bottom: 22px; }
-    h1 { font-size: 26px; }
-    .steps { gap: 10px 14px; }
-    .games { grid-template-columns: 1fr; gap: 14px; }
+  /* 小镇里的活气：炊烟和亮着的窗 */
+  .smoke { position: absolute; width: 0; height: 0; pointer-events: none; }
+  .smoke i { position: absolute; left: -9px; bottom: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(240, 236, 226, .5); filter: blur(4px); opacity: 0; animation: puff 5s linear infinite; }
+  .smoke i:nth-child(2) { animation-delay: 1.7s; } .smoke i:nth-child(3) { animation-delay: 3.3s; }
+  @keyframes puff { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 15% { opacity: .7; } 100% { transform: translate(26px, -70px) scale(2.2); opacity: 0; } }
+  .glint { position: absolute; width: 4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 120, .75), rgba(255, 214, 120, 0)); mix-blend-mode: screen; pointer-events: none; animation: glint 3.2s ease-in-out infinite; }
+  @keyframes glint { 50% { opacity: .35; transform: translate(-50%, -50%) scale(.8); } }
+  @media (prefers-reduced-motion: reduce) { .smoke, .glint { display: none; } }
+
+  /* 上次的房间：钉在左下角的一张纸条 */
+  .recent { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 9; min-width: 230px; max-width: 300px; padding: 12px 14px 10px; color: #2a1a08;
+    background: #e6d8ba url(assets/magic/parch.jpg) center / cover; border-radius: 3px 6px 4px 7px; box-shadow: 0 0 0 1px rgba(60, 40, 15, .5), 0 12px 24px rgba(0,0,0,.55); transform: rotate(-1.2deg); }
+  .recent::before { content: ""; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f0d99a, #8a6628); box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+  .recent:empty { display: none; }
+  .recent h2 { margin: 0 0 6px; font: 900 15px var(--title); letter-spacing: .1em; }
+  .recent ul { list-style: none; margin: 0; padding: 0; }
+  .recent a { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1.5px dashed rgba(90, 63, 30, .35); text-decoration: none; font: 700 15px var(--hand); }
+  .recent a:hover { color: #8a2f1e; }
+  .recent .when { font-size: 12px; color: #8a744f; }
+  .recent .code { font: 700 13px "Kreon", Georgia, serif; letter-spacing: .1em; color: #8a744f; margin-left: 6px; }
+
+  .swipe { position: fixed; left: 50%; top: calc(var(--bar) + 12px); transform: translateX(-50%); z-index: 8; padding: 4px 14px; border-radius: 99px; background: rgba(20, 14, 9, .78); color: #f3e6cf; font: 700 13px var(--hand); letter-spacing: .1em; pointer-events: none; transition: opacity .4s; display: none; }
+  .swipe.off { opacity: 0; }
+  @media (max-width: 700px) {
+    .swipe { display: block; }
+    :root { --bar: 46px; }
+    .hlogo b { font-size: 19px; } .hlogo img { width: 34px; height: 34px; }
+    .hjoin input { width: 92px; font-size: 14px; }
+    .plaque { padding: 5px 13px 6px; }
+    .plaque b { font-size: 17px; }
+    .spot.soon .plaque b { font-size: 14px; }
+    .recent { left: 10px; right: 10px; max-width: none; transform: none; }
   }
 </style>
 </head>
 <body>
-<header class="bar"><a class="brand" href="./"><img src="assets/icon-site.svg" alt="">休闲时间</a></header>
-<main>
-  <section class="top">
-    <div>
-      <h1>今晚玩点啥</h1>
-    </div>
-    <div>
-      <div class="join card">
-        <h2>有房间号</h2>
-        <div class="row"><input id="code" maxlength="5" placeholder="房间号" autocomplete="off"><button id="go" class="green">加入</button></div>
-        <div class="pick" id="pick"><span>这个房间是哪个游戏？</span><button class="ghost" data-g="yaoshan">盲咒</button><button class="ghost" data-g="holdem">德州扑克</button></div>
-        <p class="hint">房主那边显示的 5 位房间号。</p>
-      </div>
-      <div class="recent" id="recent"></div>
-    </div>
-  </section>
+<header class="hbar">
+  <a class="hlogo" href="./"><img src="assets/logo-site.png" alt=""><b>Vibe Gaming</b></a>
+  <form class="hjoin" id="join">
+    <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
+    <button>加入</button>
+    <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button></div>
+  </form>
+</header>
 
-  <section class="games">
-    <a class="game card" href="games/yaoshan/">
-      <div class="shot" style="background-image:url(assets/shots/yaoshan.jpg)"></div>
-      <div class="gbody">
-        <img src="assets/icon-yaoshan.png?v=3" alt="">
-        <div>
-          <h3>盲咒</h3>
-          <p>别人的符石你都看得见，自己的看不见。猜中了施法，猜错掉生命，先到 8 分赢。</p>
-          <div class="tags">推理卡牌 · 2–4 人 · 带天赋、连击和段位</div>
-        </div>
-      </div>
-    </a>
-    <a class="game card" href="games/holdem/">
-      <div class="shot" style="background-image:url(assets/shots/holdem.jpg)"></div>
-      <div class="gbody">
-        <img src="assets/icon-holdem.png" alt="">
-        <div>
-          <h3>德州扑克</h3>
-          <p>无限注，9 人桌。边池、计时、预选都有，输光了补码接着打。</p>
-          <div class="tags">2–9 人 · 随时入座</div>
-        </div>
-      </div>
-    </a>
-  </section>
-
-  <footer>只记分，不涉及真钱。</footer>
+<main class="scrollmap" id="sm">
+  <div class="map" id="map"></div>
 </main>
+<aside class="recent" id="recent"></aside>
+<div class="swipe" id="swipe">左右滑动逛逛小镇</div>
 
 <script>
-  const GAMES = {
-    yaoshan: { name: '盲咒', icon: 'assets/icon-yaoshan.png?v=3', path: 'games/yaoshan/' },
-    holdem: { name: '德州扑克', icon: 'assets/icon-holdem.png', path: 'games/holdem/' },
-  };
+  // 地图上的地点：x/y/w/h 是建筑在画面里占的范围（百分比），sx/sy 是招牌在这个范围里的位置
+  const SPOTS = [
+    { id: 'yaoshan', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', x: 4, y: 0, w: 15, h: 30, sx: 62, sy: 104 },
+    { id: 'holdem', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 112 },
+    { id: 'tavern', name: '酒馆', sub: '待开发', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 26 },
+    { id: 'site', name: '工地', sub: '待开发', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 108 },
+  ];
+  const SMOKE = [[90, 38.5], [45, 30.5], [69.5, 36], [47.5, 4.5 + 26]];
+  const GLINT = [[11.8, 10.5], [85, 61], [93, 52.5]];
+  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/' }, holdem: { name: '德州扑克', path: 'games/holdem/' } };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const map = document.getElementById('map');
+  map.innerHTML = SPOTS.map((s) => {
+    const inner = `<span class="sign" style="left:${s.sx}%;top:${s.sy}%"><span class="plaque"><b>${s.name}</b><small>${s.sub}</small></span></span>`;
+    const pos = `left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%`;
+    return s.href ? `<a class="spot" href="${s.href}" data-id="${s.id}" style="${pos}" aria-label="${s.name}">${inner}</a>` : `<div class="spot soon" style="${pos}" title="还没开张">${inner}</div>`;
+  }).join('')
+    + SMOKE.map(([x, y]) => `<span class="smoke" style="left:${x}%;top:${y}%"><i></i><i></i><i></i></span>`).join('')
+    + GLINT.map(([x, y], k) => `<span class="glint" style="left:${x}%;top:${y}%;animation-delay:${k * .9}s"></span>`).join('');
+  // 点进一个地点：镜头先推近，再进去
+  map.querySelectorAll('a.spot').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    const s = SPOTS.find((x) => x.id === a.dataset.id);
+    map.style.transformOrigin = `${s.x + s.w / 2}% ${s.y + s.h / 2}%`;
+    map.classList.add('zoom');
+    setTimeout(() => { location.href = a.href; }, 430);
+  }));
+  addEventListener('pageshow', () => map.classList.remove('zoom'));
+  // 手机上先把第一个游戏滚到中间
+  const sm = document.getElementById('sm');
+  sm.addEventListener('scroll', () => document.getElementById('swipe').classList.add('off'), { once: true, passive: true });
+  requestAnimationFrame(() => { const w = sm.scrollWidth; if (w > sm.clientWidth) sm.scrollLeft = Math.max(0, w * (SPOTS[0].x + SPOTS[0].w / 2) / 100 - sm.clientWidth / 2); });
+
+  // 上次的房间
   let recent = [];
   try { recent = JSON.parse(localStorage.getItem('recent-rooms') || '[]'); } catch {}
   recent = recent.filter((r) => GAMES[r.game] && Date.now() - r.at < 3 * 864e5).slice(0, 3);
-
-  const nameOf = (code) => { const N = '火水风雷山泽天地日月星辰金木土石龙虎鹤鹿松竹梅兰琴棋书画剑盾弓杖', C = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = code.length === 5 && 'YH'.includes(code[0]) ? code.slice(1) : code; return [...b].map((c) => N[C.indexOf(c)] || c).join(''); };
   const ago = (t) => {
     const m = Math.round((Date.now() - t) / 60000);
     if (m < 1) return '刚刚';
@@ -118,32 +158,25 @@
     const h = Math.round(m / 60);
     return h < 24 ? `${h} 小时前` : `${Math.round(h / 24)} 天前`;
   };
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   if (recent.length) {
-    document.getElementById('recent').innerHTML = `<h2>继续上次的房间</h2><ul>${recent.map((r) => {
-      const g = GAMES[r.game];
-      return `<li><a href="${g.path}?room=${encodeURIComponent(r.room)}"><img src="${g.icon}" alt=""><span class="t">${g.name}<small>${esc(r.room)}${r.host ? ' · 你是房主' : ''}</small></span><span class="when">${ago(r.at)}</span></a></li>`;
-    }).join('')}</ul>`;
+    document.getElementById('recent').innerHTML = `<h2>回到上次的牌桌</h2><ul>${recent.map((r) =>
+      `<li><a href="${GAMES[r.game].path}?room=${encodeURIComponent(r.room)}"><span>${GAMES[r.game].name}<span class="code">${esc(r.room)}</span></span><span class="when">${ago(r.at)}</span></a></li>`).join('')}</ul>`;
   }
 
-  const input = document.getElementById('code');
-  const pick = document.getElementById('pick');
+  // 输入房间号直接进
+  const input = document.getElementById('code'), pick = document.getElementById('pick');
   const enter = (game, code) => { location.href = `${GAMES[game].path}?room=${code}`; };
-  function join() {
-    const NAME = '火水风雷山泽天地日月星辰金木土石龙虎鹤鹿松竹梅兰琴棋书画剑盾弓杖', CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (const ch of input.value.trim().toUpperCase()) { const k = NAME.indexOf(ch); code += k >= 0 ? CODE[k] : /[A-Z0-9]/.test(ch) ? ch : ''; }
+  document.getElementById('join').onsubmit = (e) => {
+    e.preventDefault();
+    const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length < 4) { input.focus(); return; }
-    if (code.length === 4) { pick.classList.add('on'); pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, (b.dataset.g === 'holdem' ? 'H' : 'Y') + code)); return; }
     const hit = recent.find((r) => r.room === code);
     if (hit) return enter(hit.game, code);
     if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);
     if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
     pick.classList.add('on');
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
-  }
-  document.getElementById('go').onclick = join;
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  };
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 </body>

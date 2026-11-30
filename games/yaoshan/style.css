@@ -90,7 +90,7 @@ button.btn.big { font-size: 19px; padding: .55em 1.4em; }
 .stone .rock { position: absolute; inset: 0; background: url(../../assets/magic/stone-f.png) center / contain no-repeat; }
 .stone:nth-child(2n) .rock { transform: rotate(90deg); }
 .stone:nth-child(3n) .rock { transform: rotate(-90deg); }
-.stone i { position: absolute; inset: 22%; border-radius: 50%; background: #222 center / cover; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.75), inset 0 3px 6px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.25); }
+.stone i { position: absolute; inset: 11.5%; border-radius: 50%; background: #222 center / cover; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.75), inset 0 3px 6px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.25); }
 .stone b {
   position: absolute; left: calc(var(--w) * -.06); top: calc(var(--w) * -.1); width: calc(var(--w) * .38); height: calc(var(--w) * .44); z-index: 1;
   display: grid; place-items: center; padding-top: 7%; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
@@ -597,3 +597,6 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .roomno { align-self: center; margin-top: -6px; font: 700 13px var(--hand); color: #8a744f; }
 .roomno b { font: 700 16px var(--num); letter-spacing: .16em; color: #5a4326; margin-left: 4px; }
 .panel input#code { font-family: var(--num); letter-spacing: .2em; }
+
+.crew .addbot, .crew .kick { margin-left: auto; background: none; box-shadow: none; color: #8a2f1e; font: 700 13px var(--hand); padding: 0 4px; text-decoration: underline; }
+.crew .addbot:hover:not(:disabled), .crew .kick:hover:not(:disabled) { background: none; color: #5a1a0e; }
