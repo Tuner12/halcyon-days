@@ -58,15 +58,18 @@
   .map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(12, 8, 5, .55) 100%); }
 
   /* 每个地点是盖在建筑上的一块可点区域，招牌挂在里面 */
-  .map { transition: transform .5s cubic-bezier(.3,0,.2,1), filter .5s; will-change: transform; }
-  .map.zoom { transform: scale(2.6); filter: brightness(.25) blur(2px); }
-  .spot { position: absolute; z-index: 2; display: block; text-decoration: none; }
+  .map { transition: transform .36s cubic-bezier(.4,0,.2,1); will-change: transform; }
+  .map.zoom { transform: scale(2.4); }
+  .map.zoom .smoke, .map.zoom .glint { display: none; }
+  .veil { position: fixed; inset: 0; z-index: 30; background: #120d09; opacity: 0; pointer-events: none; transition: opacity .3s ease-in; }
+  .veil.on { opacity: 1; }
+  .spot { position: absolute; z-index: 2; display: block; text-decoration: none; outline: none; -webkit-tap-highlight-color: transparent; }
   /* 建筑本身的悬停：把这一块画面单独叠一层，悬停时变亮、放大一点浮起来，边缘用蒙版渐隐 */
-  .bld { position: absolute; inset: -6%; background: url(assets/town.jpg) no-repeat; opacity: 0; pointer-events: none;
+  .bld { position: absolute; inset: -6%; background: linear-gradient(rgba(255, 226, 160, .3), rgba(255, 226, 160, .3)), url(assets/town.jpg); background-repeat: no-repeat; background-blend-mode: screen; opacity: 0; pointer-events: none;
     -webkit-mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%); mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%);
-    transform-origin: 50% 85%; transition: opacity .2s, transform .28s cubic-bezier(.2,1.4,.4,1), filter .2s; }
-  .spot:hover .bld, .spot:focus-visible .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); filter: brightness(1.28) saturate(1.2) drop-shadow(0 0 14px rgba(255, 226, 150, .55)); }
-  .spot.soon:hover .bld { filter: brightness(1.12) saturate(.75); transform: scale(1.03); }
+    transform-origin: 50% 85%; transition: opacity .2s, transform .28s cubic-bezier(.2,1.4,.4,1); }
+  .spot:hover .bld, .spot:focus-visible .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); }
+  .spot.soon:hover .bld { opacity: .55; transform: scale(1.03); }
   .sign { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
   /* 牌匾：每个地点一块画出来的招牌，字叠在中间的空白处 */
   .plaque { position: relative; display: block; width: var(--pw, 168px); aspect-ratio: var(--ar); background: center / contain no-repeat; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)); transform-origin: 50% 10%; transition: filter .2s; }
@@ -90,10 +93,10 @@
 
   /* 小镇里的活气：炊烟和亮着的窗 */
   .smoke { position: absolute; width: 0; height: 0; pointer-events: none; }
-  .smoke i { position: absolute; left: -9px; bottom: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(240, 236, 226, .5); filter: blur(4px); opacity: 0; animation: puff 5s linear infinite; }
+  .smoke i { position: absolute; left: -13px; bottom: 0; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(240, 236, 226, .55), rgba(240, 236, 226, 0)); opacity: 0; animation: puff 5s linear infinite; }
   .smoke i:nth-child(2) { animation-delay: 1.7s; } .smoke i:nth-child(3) { animation-delay: 3.3s; }
   @keyframes puff { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 15% { opacity: .7; } 100% { transform: translate(26px, -70px) scale(2.2); opacity: 0; } }
-  .glint { position: absolute; width: 4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 120, .75), rgba(255, 214, 120, 0)); mix-blend-mode: screen; pointer-events: none; animation: glint 3.2s ease-in-out infinite; }
+  .glint { position: absolute; width: 4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 120, .75), rgba(255, 214, 120, 0)); pointer-events: none; animation: glint 3.2s ease-in-out infinite; }
   @keyframes glint { 50% { opacity: .35; transform: translate(-50%, -50%) scale(.8); } }
   @media (prefers-reduced-motion: reduce) { .smoke, .glint { display: none; } }
 
@@ -151,6 +154,7 @@
 </main>
 <aside class="recent" id="recent"></aside>
 <div class="swipe" id="swipe" aria-hidden="true"></div>
+<div class="veil" id="veil"></div>
 
 <script>
   // 地图上的地点：x/y/w/h 是建筑在画面里占的范围（百分比），sx/sy 是招牌在这个范围里的位置
@@ -182,10 +186,15 @@
     e.preventDefault();
     const s = SPOTS.find((x) => x.id === a.dataset.id);
     map.style.transformOrigin = `${s.x + s.w / 2}% ${s.y + s.h / 2}%`;
-    map.classList.add('zoom');
-    setTimeout(() => { location.href = a.href; }, 430);
+    map.classList.add('zoom'); veil.classList.add('on');
+    setTimeout(() => { location.href = a.href; }, 380);
   }));
-  addEventListener('pageshow', () => map.classList.remove('zoom'));
+  // 鼠标一靠近就先把那一页取回来，点进去时不用干等
+  map.querySelectorAll('a.spot').forEach((a) => a.addEventListener('pointerenter', () => {
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.append(l);
+  }, { once: true }));
+  const veil = document.getElementById('veil');
+  addEventListener('pageshow', () => { map.classList.remove('zoom'); veil.classList.remove('on'); });
   // 手机上先把第一个游戏滚到中间
   const sm = document.getElementById('sm');
   sm.addEventListener('scroll', () => document.getElementById('swipe').classList.add('off'), { once: true, passive: true });
