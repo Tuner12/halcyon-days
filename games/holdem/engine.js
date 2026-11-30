@@ -272,15 +272,36 @@ export function act(st, pid, a) {
   const me = st.players[i];
   switch (a.type) {
     case 'join': {
-      if (me) { me.name = (a.name || me.name).slice(0, 10); return null; }
+      const av = /^\d{6}$/.test(a.av || '') ? a.av : '';
+      if (me) { me.name = (a.name || me.name).slice(0, 10); if (av) me.av = av; return null; }
       const s = freeSeat(st, a.seat ?? -1);
       if (s < 0) return '座位满了';
       st.players[s] = {
-        id: pid, name: (a.name || '玩家').slice(0, 10), chips: st.stack, buyin: st.stack,
+        id: pid, name: (a.name || '玩家').slice(0, 10), av, chips: st.stack, buyin: st.stack,
         hole: [], bet: 0, total: 0, inHand: false, folded: false, allin: false, acted: false, last: '',
         sitout: false, timeouts: 0,
       };
-      log(st, `${st.players[s].name} 在 ${s + 1} 号位坐下`, 'sys');
+      log(st, `${st.players[s].name} 入座`, 'sys');
+      return null;
+    }
+    case 'addbot': {
+      // 房主往空座上请一位机器人
+      if (pid !== st.hostId) return '只有房主能加机器人';
+      if (!/^bot_/.test(a.id || '') || idx(st, a.id) >= 0) return null;
+      const s = freeSeat(st, a.seat ?? -1);
+      if (s < 0) return '座位满了';
+      const r = act(st, a.id, { type: 'join', name: a.name, av: a.av, seat: s });
+      if (!r) st.players[s].bot = true;
+      return r;
+    }
+    case 'kickbot': {
+      if (pid !== st.hostId) return '只有房主能请机器人离席';
+      const j = idx(st, a.id);
+      const b = st.players[j];
+      if (!b || !b.bot) return null;
+      if (st.phase === 'hand' && b.inHand) return '这手打完再请它离席';
+      st.players[j] = null;
+      log(st, `${b.name} 离席`, 'sys');
       return null;
     }
     case 'move': {
@@ -398,7 +419,7 @@ export function viewFor(st, pid) {
     board: st.board, currentBet: st.currentBet, minRaise: st.minRaise, runout: st.runout,
     pot: seats(st).reduce((s, p) => s + (p.inHand ? p.total : 0), 0),
     players: st.players.map((p, j) => p && ({
-      name: p.name, chips: p.chips, bet: p.bet, total: p.total, buyin: p.buyin,
+      name: p.name, av: p.av || '', bot: !!p.bot, chips: p.chips, bet: p.bet, total: p.total, buyin: p.buyin,
       inHand: p.inHand, folded: p.folded, allin: p.allin, acted: p.acted, last: p.last,
       online: p.online !== false, sitout: !!p.sitout, host: p.id === st.hostId,
       hole: p.inHand && p.hole.length ? (reveal(j) ? p.hole : null) : [],

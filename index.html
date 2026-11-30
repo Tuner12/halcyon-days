@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130153552">
+<link rel="stylesheet" href="shared/base.css?v=20261130154420">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -148,7 +148,7 @@
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
     <button>加入</button>
-    <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button></div>
+    <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button><button type="button" data-g="tavern">大话酒馆</button></div>
   </form>
   <button class="acct guest" id="acct" type="button">登录</button>
   </div>
@@ -167,12 +167,12 @@
   const SPOTS = [
     { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', door: 'tower', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
     { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', door: 'council', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
-    { id: 'tavern', sign: 'barrel', name: '酒馆', sub: '待开发', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
+    { id: 'tavern', sign: 'barrel', name: '大话酒馆', sub: '酒馆', href: 'games/tavern/', door: 'tavern', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
     { id: 'site', sign: 'plank', name: '工地', sub: '待开发', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
   ];
   const SMOKE = [[90, 38.5], [45, 30.5], [69.5, 36], [47.5, 4.5 + 26]];
   const GLINT = [[11.8, 10.5], [85, 61], [93, 52.5]];
-  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/' }, holdem: { name: '德州扑克', path: 'games/holdem/' } };
+  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/' }, holdem: { name: '德州扑克', path: 'games/holdem/' }, tavern: { name: '大话酒馆', path: 'games/tavern/' } };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const map = document.getElementById('map');
@@ -198,7 +198,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261130153552', 'shared/gate.css?v=20261130153552', 'shared/door.js?v=20261130153552', 'games/yaoshan/style.css?v=20261130153552', 'games/yaoshan/app.js?v=20261130153552', 'games/yaoshan/engine.js?v=20261130153552', 'games/yaoshan/vfx.js?v=20261130153552', 'games/yaoshan/props.js?v=20261130153552', 'games/yaoshan/sound.js?v=20261130153552', 'shared/net.js?v=20261130153552', 'shared/gate.js?v=20261130153552', 'shared/avatar.js?v=20261130153552', 'shared/account.js?v=20261130153552',
+  const WARM = ['shared/base.css?v=20261130154420', 'shared/gate.css?v=20261130154420', 'shared/door.js?v=20261130154420', 'games/yaoshan/style.css?v=20261130154420', 'games/yaoshan/app.js?v=20261130154420', 'games/yaoshan/engine.js?v=20261130154420', 'games/yaoshan/vfx.js?v=20261130154420', 'games/yaoshan/props.js?v=20261130154420', 'games/yaoshan/sound.js?v=20261130154420', 'shared/net.js?v=20261130154420', 'shared/gate.js?v=20261130154420', 'shared/avatar.js?v=20261130154420', 'shared/account.js?v=20261130154420',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -251,14 +251,15 @@
     if (hit) return enter(hit.game, code);
     if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);
     if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
+    if (code.length === 5 && code[0] === 'T') return enter('tavern', code);
     pick.classList.add('on');
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
   };
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130153552';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130153552';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130154420';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130154420';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

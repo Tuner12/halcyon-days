@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>大话酒馆 · Halcyon Days</title>
+<link rel="icon" href="../../assets/tavern/logo-64.png">
+<link rel="apple-touch-icon" href="../../assets/tavern/logo.png">
+<link rel="preload" as="image" href="../../assets/doors/tavern-l.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/doors/tavern-r.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/gate/tavern-scene.webp" fetchpriority="high">
+<link rel="stylesheet" href="../../shared/base.css?v=20261130154420">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261130154420">
+<link rel="stylesheet" href="style.css?v=20261130154420">
+<script src="../../shared/door.js?v=20261130154420" data-door="tavern" data-sound="tavern-sound" data-wait="../../assets/gate/tavern-scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261130154420">
+<link rel="modulepreload" href="engine.js?v=20261130154420">
+<link rel="modulepreload" href="sound.js?v=20261130154420">
+<link rel="modulepreload" href="vfx.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/net.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/account.js?v=20261130154420">
+<link rel="modulepreload" href="../yaoshan/props.js?v=20261130154420">
+<link rel="modulepreload" href="../yaoshan/sound.js?v=20261130154420">
+<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261130154420">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css" media="print" onload="this.media='all'">
+</head>
+<body>
+<header class="topbar">
+  <a class="tb-name" href="../../" title="回到休闲时间"><img src="../../assets/tavern/logo-64.webp" alt=""><b>Tall Tales</b></a>
+  <span class="tb-stat hidden" id="tbGun" title="你扣过几次扳机"><img src="../../assets/tavern/cyl-s.webp" alt=""><b></b></span>
+  <span class="tb-stat hidden" id="tbCoin" title="铜币"><img src="../../assets/tavern/coin.webp" alt=""></span>
+  <span class="tb-mid" id="tbMid"></span>
+  <div class="tb-right">
+    <span id="roomTag" class="tb-room hidden" title="房间号"></span>
+    <button id="btnInvite" class="ib hidden" title="复制邀请链接" aria-label="复制邀请链接"><img src="../../assets/tavern/i-letter.webp" alt=""></button>
+    <button id="btnLog" class="ib hidden" title="记录" aria-label="记录"><img src="../../assets/tavern/i-scroll.webp" alt=""></button>
+    <button id="btnRules" class="ib" title="规则" aria-label="规则"><img src="../../assets/tavern/i-book.webp" alt=""></button>
+    <button id="btnSet" class="ib" title="设置" aria-label="设置"><img src="../../assets/tavern/i-gear.webp" alt=""></button>
+  </div>
+</header>
+<div id="status" class="status hidden"></div>
+<main id="app"></main>
+
+<dialog id="rules">
+  <h2>规则</h2>
+  <div class="faces">
+    <span class="pc face" style="background-image:url(../../assets/tavern/card-ale.webp)"></span>
+    <span class="pc face" style="background-image:url(../../assets/tavern/card-roast.webp)"></span>
+    <span class="pc face" style="background-image:url(../../assets/tavern/card-cheese.webp)"></span>
+    <span class="pc face" style="background-image:url(../../assets/tavern/card-jester.webp)"></span>
+  </div>
+  <p>麦酒、烤肉、奶酪各 6 张，<b>弄臣</b> 2 张，弄臣算任何牌。每轮每人发 5 张，桌上翻出一种牌作为本轮的牌。</p>
+  <p>轮到你时，扣着出 1–3 张，说它们都是本轮的牌；或者不信上家，<b>翻开上家刚出的牌</b>。别人手里都没牌时只能翻。</p>
+  <p>翻开后，撒谎的人、或者冤枉了人的人，对自己扣一次左轮。六个弹巢一发子弹，每人一把，扣过的空膛不会重来。扣完重新发牌。</p>
+  <p>说了实话却被翻牌的人，得一枚<b>铜币</b>，每人每局最多一枚。扣扳机前花掉它，转轮重新转一遍，扣过的空膛清零。</p>
+  <p>最后活着的人赢。</p>
+  <form method="dialog"><button class="btn">知道了</button></form>
+</dialog>
+<dialog id="setd">
+  <h2>设置</h2>
+  <label class="setrow"><span>音效</span><input type="checkbox" id="setSnd"><img class="bell" src="../../assets/tavern/i-bell.webp" alt=""></label>
+  <label class="setrow"><span>音量</span><input type="range" id="setVol" min="0" max="100" step="5"></label>
+  <a class="setleave" href="../../">回到小镇</a>
+  <form method="dialog"><button class="btn">好了</button></form>
+</dialog>
+<dialog id="avd">
+  <h2>我的形象</h2>
+  <div class="avwrap"></div>
+  <form method="dialog"><button class="btn">好了</button></form>
+</dialog>
+<dialog id="logd">
+  <h2>记录</h2>
+  <ol></ol>
+  <form method="dialog"><button class="btn">关闭</button></form>
+</dialog>
+
+<script type="module" src="app.js?v=20261130154420"></script>
+</body>
+</html>

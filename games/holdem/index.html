@@ -2,22 +2,49 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>德州扑克 · Halcyon Days</title>
-<link rel="icon" href="../../assets/icon-holdem.png">
-<link rel="stylesheet" href="../../shared/base.css?v=20261130140927">
-<link rel="stylesheet" href="style.css?v=20261130140927">
-<script src="../../shared/mqtt.min.js?v=20261130140927"></script>
+<link rel="icon" href="../../assets/council/icon-64.png">
+<link rel="apple-touch-icon" href="../../assets/council/icon-180.png">
+<link rel="preload" as="image" href="../../assets/doors/council-l.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/doors/council-r.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/gate/council-scene.webp" fetchpriority="high">
+<link rel="stylesheet" href="../../shared/base.css?v=20261130154420">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261130154420">
+<link rel="stylesheet" href="style.css?v=20261130154420">
+<script src="../../shared/door.js?v=20261130154420" data-door="council" data-sound="holdem-sound" data-wait="../../assets/gate/council-scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261130154420">
+<link rel="modulepreload" href="engine.js?v=20261130154420">
+<link rel="modulepreload" href="host.js?v=20261130153552">
+<link rel="modulepreload" href="bots.js?v=20261130153552">
+<link rel="modulepreload" href="sound.js?v=20261130154420">
+<link rel="modulepreload" href="vfx.js?v=20261130154420">
+<link rel="modulepreload" href="../yaoshan/props.js?v=20261130154420">
+<link rel="modulepreload" href="../yaoshan/sound.js?v=20261130154420">
+<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/net.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261130154420">
+<link rel="modulepreload" href="../../shared/account.js?v=20261130154420">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css" media="print" onload="this.media='all'">
 </head>
-<body class="room">
-<header class="bar">
-  <a class="brand" href="../../"><img src="../../assets/icon-holdem.png" alt=""><span>Texas Hold'em</span></a>
-  <div class="bar-right">
-    <span id="roomTag" class="tag hidden"></span>
-    <button id="btnInvite" class="ghost hidden">邀请</button>
-    <button id="btnSound" class="ghost">音效</button>
-    <button id="btnLog" class="ghost only-m">记录</button>
-    <button id="btnRules" class="ghost">规则</button>
+<body>
+<header class="topbar">
+  <a class="tb-name" href="../../" title="回到小镇"><img src="../../assets/council/coin-royal.webp" alt=""><b>Texas Hold'em</b></a>
+  <span class="tb-stat hidden" id="tbChips" title="你的筹码"><img src="../../assets/council/coin-gold.webp" alt=""><b></b></span>
+  <span class="tb-stat hidden" id="tbBlinds" title="盲注"><img src="../../assets/council/blind-b.webp" alt=""><b></b></span>
+  <span class="tb-mid" id="tbMid"></span>
+  <div class="tb-right">
+    <span id="roomTag" class="tb-room hidden" title="房间号"></span>
+    <button id="btnInvite" class="ib hidden" title="复制邀请链接" aria-label="复制邀请链接"><svg viewBox="0 0 32 32"><path d="M13 19l6-6M11.5 14.5l-3 3a4.6 4.6 0 006.5 6.5l3-3M20.5 17.5l3-3A4.6 4.6 0 0017 8l-3 3"/></svg></button>
+    <button id="btnRoster" class="ib hidden" title="名册" aria-label="名册"><svg viewBox="0 0 32 32"><path d="M9 6h13a3 3 0 013 3v15a3 3 0 01-3 3H10a3 3 0 01-3-3V8a2 2 0 012-2zM12 12h9M12 16.5h9M12 21h6"/></svg></button>
+    <button id="btnSet" class="ib" title="设置" aria-label="设置"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5l2 3.3 3.7-.9 1 3.7 3.7 1-.9 3.7 3.3 2-3.3 2 .9 3.7-3.7 1-1 3.7-3.7-.9-2 3.3-2-3.3-3.7.9-1-3.7-3.7-1 .9-3.7-3.3-2 3.3-2-.9-3.7 3.7-1 1-3.7 3.7.9z"/></svg></button>
+    <button id="btnRules" class="ib" title="规则" aria-label="规则"><svg viewBox="0 0 32 32"><path d="M16 9c-3-2-6.5-2.3-10-1.5v16c3.5-.8 7-.5 10 1.5 3-2 6.5-2.3 10-1.5v-16c-3.5-.8-7-.5-10 1.5zM16 9v16"/></svg></button>
   </div>
 </header>
 <div id="status" class="status hidden"></div>
@@ -25,15 +52,25 @@
 
 <dialog id="rules">
   <h2>规则</h2>
-  <p>无限注德州扑克，标准 9 人桌，2 人就能开，中途随时可以入座。每人发 2 张底牌，只有自己看得见；桌上陆续翻出 5 张公共牌。用底牌和公共牌里最好的 5 张比大小。</p>
-  <p>下注分四轮：翻牌前、翻牌（3 张）、转牌（1 张）、河牌（1 张）。每轮可以弃牌、过牌、跟注或加注。加注至少要加到上一次加注的幅度。</p>
-  <p>牌型从大到小：同花顺、四条、葫芦、同花、顺子、三条、两对、一对、高牌。A 可以当 1 用组成 A-2-3-4-5 顺子。</p>
-  <p>有人全下时自动分边池。筹码少于起始筹码时可以补码，战绩按 <b>当前筹码 − 总买入</b> 算。</p>
-  <p>每次行动有时间限制（房主可设），超时自动过牌或弃牌，连续两次超时会被设为暂离。没轮到你时可以勾「预选」，轮到时自动执行。</p>
-  <p class="muted">点别人的头像可以扔道具：倒茶、泼水、送花、扔鸡蛋……</p>
+  <p>无限注德州扑克，最多 9 人，2 人就能开，中途随时可以入座。每人 2 张底牌只有自己看得见，桌上陆续翻出 5 张公共牌，用其中最好的 5 张比大小。</p>
+  <p>四轮下注：翻牌前、翻牌（3 张）、转牌、河牌。每轮可以弃牌、过牌、跟注或加注，加注至少加到上一次加注的幅度。有人全下时自动分边池。</p>
+  <p>牌型从大到小：同花顺、四条、葫芦、同花、顺子、三条、两对、一对、高牌。A 也能当 1，组成 A-2-3-4-5。</p>
+  <p>行动超时自动过牌或弃牌，连续两次超时算暂离。筹码少于起始数可以补码，输赢按当前筹码减去总买入算。</p>
   <form method="dialog"><button>知道了</button></form>
 </dialog>
+<dialog id="setd">
+  <h2>设置</h2>
+  <label class="setrow"><span>音效</span><input type="checkbox" id="setSnd"><i></i></label>
+  <label class="setrow"><span>音量</span><input type="range" id="setVol" min="0" max="100" step="5"></label>
+  <a class="setleave" href="../../">回到小镇</a>
+  <form method="dialog"><button>好了</button></form>
+</dialog>
+<dialog id="roster">
+  <h2>名册</h2>
+  <div id="rosterBody"></div>
+  <form method="dialog"><button>关闭</button></form>
+</dialog>
 
-<script type="module" src="app.js?v=20261130140927"></script>
+<script type="module" src="app.js?v=20261130154420"></script>
 </body>
 </html>
