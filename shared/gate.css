@@ -3,12 +3,20 @@
    结构由 shared/gate.js 的 gateHtml() 生成。每个主题给一张 3:2 的场景图和各个位置（x、宽是图宽的百分比，y、高是图高的百分比）。
    场景图的重要内容都画在中间一条里：宽屏时整张图按高度放满，两侧淡进游戏自己的背景；竖屏时把中间那条放大到屏宽，上下淡出。 */
 .gate.tower { --g-img: url(../assets/gate/tower-scene.jpg); --g-strip: .34;
-  --g-title-x: 50; --g-title-y: 22.6; --g-title-size: 3.7em; --g-title: #f6d27a; --g-title-edge: #2a1140;
+  --g-title-x: 50; --g-title-y: 22.6; --g-title-size: 3.1em; --g-title: #f6d27a; --g-title-edge: #2a1140;
   --g-name-x: 44.2; --g-name-y: 54.6; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
   --g-code-x: 55.9; --g-code-y: 53.6; --g-code-w: 9.4; --g-code-size: 1.6em;
   --g-seal-x: 59.6; --g-seal-y: 58.6; --g-seal-d: 3.4;
   --g-go-x: 50; --g-go-y: 78; --g-go-w: 21; --g-go-h: 16; --g-go-size: 2.5em; --g-go-align: end; --g-glow-y: 21%; --g-glow-d: 42%;
   --g-go-ink: #ffe9b0; --g-go-edge: #1c1410; --g-glow: rgba(255, 196, 92, .75); }
+
+.gate.tavern { --g-img: url(../assets/gate/tavern-scene.jpg); --g-strip: .36;
+  --g-title-x: 50; --g-title-y: 24; --g-title-size: 3em; --g-title: #ffe2a0; --g-title-edge: #3a1c08;
+  --g-name-x: 44.4; --g-name-y: 52.5; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
+  --g-code-x: 55.5; --g-code-y: 51.5; --g-code-w: 9; --g-code-size: 1.6em;
+  --g-seal-x: 60.5; --g-seal-y: 56.9; --g-seal-d: 3.4;
+  --g-go-x: 50; --g-go-y: 76.5; --g-go-w: 12; --g-go-h: 17; --g-go-size: 2.1em; --g-glow-d: 150%;
+  --g-go-ink: #ffe9b0; --g-go-edge: #2a1608; --g-glow: rgba(255, 186, 80, .7); }
 
 .gate { position: fixed; inset: var(--top, 42px) 0 0 0; overflow: hidden; z-index: 1; }
 .g-scene { --W: min(calc((100dvh - var(--top, 42px)) * 1.5), calc(100vw / var(--g-strip, .46)));
@@ -18,8 +26,8 @@
 .g-scene > * { position: absolute; translate: -50% -50%; }
 .g-scene input { background: none; border: 0; outline: 0; padding: 0; text-align: center; min-width: 0; border-radius: 0; }
 
-.g-title { left: calc(var(--g-title-x) * 1%); top: calc(var(--g-title-y) * 1%); margin: 0; white-space: nowrap; font: 900 var(--g-title-size, 4.3em)/1 var(--title, "Noto Serif SC", serif); letter-spacing: .16em; text-indent: .16em;
-  color: var(--g-title); -webkit-text-stroke: .14em var(--g-title-edge); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--g-title-edge), 0 0 .5em rgba(246, 207, 90, .4); }
+.g-title { left: calc(var(--g-title-x) * 1%); top: calc(var(--g-title-y) * 1%); margin: 0; white-space: nowrap; text-align: center; font: 400 var(--g-title-size, 4.3em)/1.02 "Uncial Antiqua", var(--num, "Kreon", Georgia, serif); letter-spacing: .02em;
+  color: var(--g-title); -webkit-text-stroke: .1em var(--g-title-edge); paint-order: stroke fill; text-shadow: 0 .06em 0 var(--g-title-edge), 0 0 .5em rgba(246, 207, 90, .4); }
 .g-name { left: calc(var(--g-name-x) * 1%); top: calc(var(--g-name-y) * 1%); width: calc(var(--g-name-w) * 1%); font: 700 var(--g-name-size, 2.3em) var(--hand, "LXGW WenKai", serif); color: var(--g-ink); caret-color: #7a2f1e; border-bottom: .06em dashed color-mix(in srgb, var(--g-ink) 40%, transparent) !important; padding-bottom: .1em !important; }
 .g-name::placeholder, .g-code::placeholder { color: color-mix(in srgb, var(--g-ink) 42%, transparent); }
 .g-lock { left: 0; top: 0; translate: none; width: 100%; height: 100%; pointer-events: none; }

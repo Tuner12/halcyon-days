@@ -649,3 +649,14 @@ dialog#setd { max-width: 340px; }
 .setleave { display: block; margin: 16px 0 4px; text-align: center; font: 700 15px var(--hand); color: #d9b98a; text-decoration: underline; text-underline-offset: 4px; }
 .setleave:hover { color: #ffd9a0; }
 @media (max-width: 700px) { .merow { flex-wrap: wrap; } .merow .prompt { order: 3; flex-basis: 100%; padding: 0; font-size: 15px; } }
+
+/* 对手多的时候：每个座位平分对手区的宽度，名牌和符石跟着缩，绝不伸到右边的施法记录底下 */
+@media (min-width: 701px) {
+  .opps { container-type: inline-size; justify-content: space-around; gap: 14px; min-width: 0; }
+  .opps .seat { flex: 1 1 0; min-width: 0; max-width: 380px; }
+  .opps .plate { min-width: 0; width: 100%; }
+  .opps .pname b { flex: 0 1 auto; }
+  .opps .pname small { overflow: hidden; text-overflow: ellipsis; flex: 0 999 auto; min-width: 0; }
+  .opps .rack { gap: 7px; max-width: 100%; }
+  .opps .rack .stone { --w: clamp(36px, calc(((100cqi - (var(--n, 2) - 1) * 14px) / var(--n, 2) - 12px) / 5 - 7px), 64px); }
+}

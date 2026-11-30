@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130145741';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130145741';
-import { openPropMenu, playProp } from './props.js?v=20261130145741';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130145741';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130145741';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130145741';
-import { scoped } from '../../shared/account.js?v=20261130145741';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130145741';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130150508';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130150508';
+import { openPropMenu, playProp } from './props.js?v=20261130150508';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130150508';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130150508';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130150508';
+import { scoped } from '../../shared/account.js?v=20261130150508';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130150508';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -116,7 +116,7 @@ function bindDrift() {
     };
   });
 }
-const GATE = { theme: 'tower', title: GAME };
+const GATE = { theme: 'tower', title: 'Blind Spell' };
 const keepName = (n) => localStorage.setItem('sanren-name', n);
 function renderHome() {
   app.innerHTML = gateHtml({ ...GATE, extra: drift(), name: getName() });
@@ -472,7 +472,7 @@ function renderGame(v) {
   const dealt = v.round !== prevRound;
   app.innerHTML = `
   <div class="scene n${N} ${dealt && !first ? 'deal' : ''}">
-    <div class="opps">${opp.map((i) => seatHtml(v, i, shown[i])).join('')}</div>
+    <div class="opps" style="--n:${opp.length}">${opp.map((i) => seatHtml(v, i, shown[i])).join('')}</div>
     <div class="stage">
       <div class="piles">
         <div class="pile" title="回合结束时从这里补满 ${HAND} 块"><div class="stk">${stoneBack('sm').repeat(Math.min(3, v.poolCount))}</div><span>符石堆 <b>${v.poolCount}</b></span></div>
