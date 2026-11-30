@@ -7,7 +7,7 @@ body {
   --num: "Kreon", Georgia, "Times New Roman", serif;
   --title: "Noto Serif SC", "Songti SC", "STSong", serif;
   --top: 42px;
-  background: #170d0a url(../../assets/magic/bg2.jpg) center / cover fixed;
+  background: #140f1c url(../../assets/magic/bg3.jpg) center / cover fixed;
 }
 body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(0,0,0,.05) 20%, rgba(0,0,0,.5) 100%), linear-gradient(rgba(0,0,0,.1) 45%, rgba(0,0,0,.6)); pointer-events: none; z-index: 0; }
 body.ingame { overflow: hidden; overscroll-behavior: none; }
@@ -142,7 +142,7 @@ button.btn.big { font-size: 19px; padding: .55em 1.4em; }
   background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c, #556) 55%, #2a3236), #12161a);
   box-shadow: 0 0 0 2px #0b0e10, inset 0 0 0 1px rgba(0,0,0,.6), 0 3px 6px rgba(0,0,0,.5);
 }
-.av img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.av img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .av.clickable { transition: transform .12s; overflow: visible; }
 .av.clickable img { overflow: hidden; }
 .av.clickable::after { content: ""; position: absolute; inset: -8px; }
@@ -622,3 +622,13 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .g-drift.e { left: -5em; top: 33em; animation-duration: 4.8s; animation-delay: -2.5s; }
 @keyframes g-bob { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -.9em; rotate: 3deg; } }
 @media (max-width: 760px) { .g-drift.b, .g-drift.c, .g-drift.e { display: none; } .g-drift.a { left: -.5em; top: 1em; } .g-drift.d { right: -.5em; top: 30em; } }
+
+/* 选肖像：上面是当前的一张，下面十六张小的挑 */
+.aved { flex-direction: column; align-items: center; gap: 12px; }
+.aved-pre img, .aved .aved-pre img { width: 104px; height: 104px; object-fit: cover; image-rendering: auto; border: 3px solid; border-image: linear-gradient(160deg, #f0d99a, #8a6628 50%, #d6b46a) 1; background: #12161a; box-shadow: 0 0 0 2px #0b0e10, 0 6px 12px rgba(0,0,0,.4); filter: none; }
+.aved-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-self: stretch; }
+.aved-grid button { padding: 0; border: 0; border-radius: 4px; background: #12161a; box-shadow: 0 0 0 2px #3a2616; overflow: hidden; aspect-ratio: 1; transition: transform .12s cubic-bezier(.2, 1.6, .4, 1), box-shadow .12s; }
+.aved-grid img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.75) brightness(.8); transition: filter .15s; }
+.aved-grid button:hover:not(:disabled) { background: #12161a; transform: scale(1.1) rotate(-2deg); z-index: 1; }
+.aved-grid button:hover img, .aved-grid button.on img { filter: none; }
+.aved-grid button.on { box-shadow: 0 0 0 2px #1a0f06, 0 0 0 4px #f0c96a, 0 0 12px rgba(240, 201, 106, .7); }

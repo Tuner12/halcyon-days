@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130143649">
+<link rel="stylesheet" href="shared/base.css?v=20261130144338">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -35,7 +35,7 @@
   .hright { display: flex; align-items: center; gap: 10px; }
   button.acct { display: flex; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; border-radius: 8px; background: rgba(0,0,0,.4); border: 2px solid #6e4f26; box-shadow: none; color: #f3e6cf; font: 900 15px var(--title); letter-spacing: .06em; white-space: nowrap; }
   button.acct:hover:not(:disabled) { background: rgba(255,255,255,.08); }
-  button.acct img { width: 30px; height: 30px; image-rendering: pixelated; background: radial-gradient(circle at 50% 35%, #56646b, #1a2024); border-radius: 4px; }
+  button.acct img { width: 30px; height: 30px; object-fit: cover; background: radial-gradient(circle at 50% 35%, #56646b, #1a2024); border-radius: 4px; }
   button.acct.guest { padding: 6px 14px; }
   dialog#acctd { width: min(360px, calc(100% - 28px)); padding: 24px 24px 20px; border: 3px solid #3a2616; border-radius: 14px; color: #2a1a08; background: #e6d8ba url(assets/magic/parch.jpg) center / cover; box-shadow: inset 0 0 0 2px rgba(150, 112, 52, .55), 0 24px 60px rgba(0,0,0,.7); }
   dialog#acctd::backdrop { background: rgba(10, 6, 3, .6); }
@@ -49,7 +49,7 @@
   #acctd .err { min-height: 1.3em; margin: 0; text-align: center; color: #a3261c; font: 700 13px var(--hand); }
   #acctd .note { margin: 6px 0 0; text-align: center; font: 700 12px var(--hand); color: #8a744f; }
   #acctd .me { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 14px; font: 900 22px var(--title); }
-  #acctd .me img { width: 64px; height: 64px; image-rendering: pixelated; }
+  #acctd .me img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; }
 
   /* 小镇地图：手机上可以像卷轴一样左右拖 */
   .scrollmap { position: fixed; inset: var(--bar) 0 0 0; overflow-x: auto; overflow-y: hidden; display: grid; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -251,8 +251,8 @@
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130143649';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130143649';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130144338';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130144338';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130143649';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130143649';
-import { openPropMenu, playProp } from './props.js?v=20261130143649';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130143649';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130143649';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130143649';
-import { scoped } from '../../shared/account.js?v=20261130143649';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130143649';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130144338';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130144338';
+import { openPropMenu, playProp } from './props.js?v=20261130144338';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130144338';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130144338';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130144338';
+import { scoped } from '../../shared/account.js?v=20261130144338';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130144338';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -150,7 +150,11 @@ const BOT_NAMES = ['学徒阿土', '老药婆', '铁匠约恩', '吟游诗人', 
 function addBot() {
   const used = new Set(st.players.map((p) => p.name));
   const name = BOT_NAMES.find((n) => !used.has(n)) || `机器人${st.players.length}`;
-  hostDo('bot_' + genCode(5), { type: 'join', name, stars: 0, av: randomAvatar() });
+  // 机器人挑一张桌上还没人用的肖像
+  const used = new Set(st.players.map((p) => avatarUrl(p.av || p.name)));
+  let av = randomAvatar();
+  for (let k = 0; k < 30 && used.has(avatarUrl(av)); k++) av = randomAvatar();
+  hostDo('bot_' + genCode(5), { type: 'join', name, stars: 0, av });
 }
 let botTimer = null;
 function botStep() {
