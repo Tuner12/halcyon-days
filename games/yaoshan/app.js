@@ -1,9 +1,9 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261130123752';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130123752';
-import { openPropMenu, playProp } from './props.js?v=20261130123752';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130123752';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130123752';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130123752';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130125319';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130125319';
+import { openPropMenu, playProp } from './props.js?v=20261130125319';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130125319';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130125319';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130125319';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -114,8 +114,9 @@ function renderHome() {
   };
   $('#join').onclick = () => {
     if (!need()) return;
-    const c = $('#code').value.trim().toUpperCase();
-    if (c.length < 4) { toast('房间号不对'); return; }
+    let c = codeFromInput($('#code').value);
+    if (c.length === 4) c = 'Y' + c;
+    if (c.length < 5) { toast('房间号不对'); return; }
     location.search = `?room=${c}`;
   };
 }
@@ -124,7 +125,7 @@ function renderNameGate() {
   app.innerHTML = `
   <section class="panel">
     <img class="hero" src="../../assets/icon-yaoshan.png?v=3" alt="">
-    <h1>加入房间 ${esc(ROOM)}</h1>
+    <h1>加入牌桌</h1>
     <label class="field"><span>名字</span><input id="nm" maxlength="10"></label>
     <button id="go" class="btn primary">入座</button>
   </section>`;
@@ -272,8 +273,8 @@ function renderLobby(v) {
   <section class="panel lobby">
     <div class="lobby-l">
       <h1>${GAME}</h1>
-      <div class="seal"><i></i><span>房间</span><b>${esc(v.room)}</b></div>
       <button id="cp" class="btn invite"><svg viewBox="0 0 32 32"><path d="M13 19l6-6M11.500 14.500l-3 3a4.600 4.600 0 006.500 6.500l3-3M20.500 17.500l3-3A4.600 4.600 0 0017 8l-3 3"/></svg><span>复制邀请链接</span></button>
+      <div class="roomno">房间号 <b>${esc(v.room)}</b></div>
       <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span class="cnm">${esc(p.name)}<small>${i === v.me ? '你' : ''}${i === 0 ? `${i === v.me ? ' · ' : ''}房主` : ''}${p.online ? '' : ' · 掉线'}</small></span>${tierHtml(p.stars)}${v.isHost && i > 0 ? `<button class="kick" data-k="${i}">移出</button>` : ''}</li>`).join('')}
         ${Array.from({ length: Math.max(0, Math.min(MAX_P, 3) - n) }, () => '<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">等一位法师入座<em>.</em><em>.</em><em>.</em></span></li>').join('')}</ol>
       <label class="advrow"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><i class="rune"></i><span><b>进阶规则</b>开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分</span></label>
@@ -620,7 +621,7 @@ function render() {
   if (!view) return;
   if (dragging) { pendingRender = true; return; }
   $('#roomTag').textContent = view.room;
-  $('#roomTag').title = `房间号 ${view.room}`;
+  $('#roomTag').title = '房间号';
   paintTop(view);
   ['#roomTag', '#btnInvite'].forEach((s) => $(s).classList.remove('hidden'));
   document.body.classList.toggle('ingame', view.phase !== 'lobby' && view.phase !== 'draft' && view.me >= 0);

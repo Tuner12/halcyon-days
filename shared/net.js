@@ -118,3 +118,21 @@ export function rememberRoom(game, room, host) {
   a.unshift({ game, room, host: !!host, at: Date.now() });
   localStorage.setItem(k, JSON.stringify(a.slice(0, 6)));
 }
+
+// 房间号的「字面」：每个字符对应一个字，四个字就是房间名，输入这四个字也能进房间
+const NAME_CHARS = '火水风雷山泽天地日月星辰金木土石龙虎鹤鹿松竹梅兰琴棋书画剑盾弓杖';
+export function roomName(code) {
+  const body = code.length === 5 && 'YH'.includes(code[0]) ? code.slice(1) : code;
+  return [...body].map((c) => NAME_CHARS[CODE_CHARS.indexOf(c)] || c).join('');
+}
+// 把输入（字母数字或四个字）还原成房间号正文；认不出来返回 ''
+export function codeFromInput(text) {
+  const t = String(text || '').trim().toUpperCase();
+  let out = '';
+  for (const ch of t) {
+    const k = NAME_CHARS.indexOf(ch);
+    if (k >= 0) out += CODE_CHARS[k];
+    else if (/[A-Z0-9]/.test(ch)) out += ch;
+  }
+  return out;
+}

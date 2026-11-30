@@ -6,7 +6,7 @@
 <title>休闲时间</title>
 <link rel="icon" href="assets/icon-site.svg">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130123752">
+<link rel="stylesheet" href="shared/base.css?v=20261130125319">
 <style>
   main { max-width: 980px; margin: 0 auto; padding: 32px 18px 60px; }
   .top { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; margin-bottom: 30px; }
@@ -67,7 +67,7 @@
         <h2>有房间号</h2>
         <div class="row"><input id="code" maxlength="5" placeholder="房间号" autocomplete="off"><button id="go" class="green">加入</button></div>
         <div class="pick" id="pick"><span>这个房间是哪个游戏？</span><button class="ghost" data-g="yaoshan">盲咒</button><button class="ghost" data-g="holdem">德州扑克</button></div>
-        <p class="hint">就是链接最后那 5 个字母。</p>
+        <p class="hint">房主那边显示的 5 位房间号。</p>
       </div>
       <div class="recent" id="recent"></div>
     </div>
@@ -110,6 +110,7 @@
   try { recent = JSON.parse(localStorage.getItem('recent-rooms') || '[]'); } catch {}
   recent = recent.filter((r) => GAMES[r.game] && Date.now() - r.at < 3 * 864e5).slice(0, 3);
 
+  const nameOf = (code) => { const N = '火水风雷山泽天地日月星辰金木土石龙虎鹤鹿松竹梅兰琴棋书画剑盾弓杖', C = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = code.length === 5 && 'YH'.includes(code[0]) ? code.slice(1) : code; return [...b].map((c) => N[C.indexOf(c)] || c).join(''); };
   const ago = (t) => {
     const m = Math.round((Date.now() - t) / 60000);
     if (m < 1) return '刚刚';
@@ -121,7 +122,7 @@
   if (recent.length) {
     document.getElementById('recent').innerHTML = `<h2>继续上次的房间</h2><ul>${recent.map((r) => {
       const g = GAMES[r.game];
-      return `<li><a href="${g.path}?room=${encodeURIComponent(r.room)}"><img src="${g.icon}" alt=""><span class="t">${g.name}<small>房间 ${esc(r.room)}${r.host ? ' · 你是房主' : ''}</small></span><span class="when">${ago(r.at)}</span></a></li>`;
+      return `<li><a href="${g.path}?room=${encodeURIComponent(r.room)}"><img src="${g.icon}" alt=""><span class="t">${g.name}<small>${esc(r.room)}${r.host ? ' · 你是房主' : ''}</small></span><span class="when">${ago(r.at)}</span></a></li>`;
     }).join('')}</ul>`;
   }
 
@@ -129,8 +130,11 @@
   const pick = document.getElementById('pick');
   const enter = (game, code) => { location.href = `${GAMES[game].path}?room=${code}`; };
   function join() {
-    const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const NAME = '火水风雷山泽天地日月星辰金木土石龙虎鹤鹿松竹梅兰琴棋书画剑盾弓杖', CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (const ch of input.value.trim().toUpperCase()) { const k = NAME.indexOf(ch); code += k >= 0 ? CODE[k] : /[A-Z0-9]/.test(ch) ? ch : ''; }
     if (code.length < 4) { input.focus(); return; }
+    if (code.length === 4) { pick.classList.add('on'); pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, (b.dataset.g === 'holdem' ? 'H' : 'Y') + code)); return; }
     const hit = recent.find((r) => r.room === code);
     if (hit) return enter(hit.game, code);
     if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);

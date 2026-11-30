@@ -1,6 +1,6 @@
 // 盲咒 · 互动道具：朝别人丢元素、行礼、请全桌喝咖啡。只是好玩，不影响对局。
-import { sfx } from './sound.js?v=20261130123752';
-import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261130123752';
+import { sfx } from './sound.js?v=20261130125319';
+import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261130125319';
 
 // 图标：单色发光剪影 + 白色内芯
 const core = '<path d="M20 20l3.500 5-3.500 5-3.500-5z" fill="#fff"/>';
@@ -20,12 +20,22 @@ export const PROPS = [
   { k: 'ice', label: '冰霜', c: '#7fd4ff' },
   { k: 'kiss', label: '吻手礼', c: '#ff8fb0' },
   { k: 'bow', label: '脱帽致意', c: '#e0c79a' },
+  { k: 'rose', label: '献花', c: '#e2463a' },
   { k: 'coffee', label: '请全桌喝咖啡', c: '#d9a86a', all: true },
 ];
-const svg = (p, size = 34) => `<svg viewBox="0 0 40 40" width="${size}" height="${size}" style="--pc:${p.c};filter:drop-shadow(0 0 5px ${p.c})">${ICON[p.k]}</svg>`;
+ICON.rose = ICON.kiss;
+// 图标优先用手绘的圆形徽章（assets/magic/p-*.jpg）；图还没到位时退回线条图标
+let painted = false;
+{ const t = new Image(); t.onload = () => { painted = true; }; t.src = '../../assets/magic/p-fire.jpg'; }
+const svg = (p, size = 34) => (painted
+  ? `<img class="pi" src="../../assets/magic/p-${p.k}.jpg" width="${size}" height="${size}" alt="" style="--pc:${p.c}">`
+  : `<svg viewBox="0 0 40 40" width="${size}" height="${size}" style="--pc:${p.c};filter:drop-shadow(0 0 5px ${p.c})">${ICON[p.k]}</svg>`);
 
 const css = `
-.pm { position: fixed; z-index: 80; padding: 8px; display: grid; grid-template-columns: repeat(3, 78px); gap: 6px; color: #f3e6cf;
+.pi { display: block; border-radius: 50%; box-shadow: 0 4px 8px rgba(0,0,0,.6); transition: box-shadow .15s; }
+.pm button:hover .pi { box-shadow: 0 0 0 2px #f6cf5a, 0 0 18px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); }
+.fx-ico .pi { box-shadow: 0 0 16px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); }
+.pm { position: fixed; z-index: 80; padding: 14px 12px 10px; display: grid; grid-template-columns: repeat(4, 88px); gap: 10px 4px; color: #f3e6cf;
   border: 3px solid; border-image: linear-gradient(160deg, #e3c47c, #8a6628 45%, #c9a55a 70%, #6b4d1c) 1;
   background: linear-gradient(rgba(44, 50, 54, .96), rgba(20, 24, 27, .98)); box-shadow: 0 0 0 2px #0b0e10, 0 14px 30px rgba(0,0,0,.65);
   animation: pm-in .16s cubic-bezier(.2,1.4,.4,1); }
@@ -34,7 +44,8 @@ const css = `
   font: 900 12px var(--title, serif); letter-spacing: .04em; transition: transform .12s cubic-bezier(.2,1.6,.4,1), background .12s; }
 .pm button:hover { background: rgba(255,255,255,.08); transform: translateY(-3px) scale(1.06); }
 .pm button:active { transform: scale(.94); }
-.pm button.all { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 10px; border-top: 2px dashed rgba(243,230,207,.2); border-radius: 0 0 6px 6px; padding-top: 10px; font-size: 13px; }
+.pm button { gap: 8px; }
+.pm.solo { grid-template-columns: 150px; }
 .fx-say { padding: 3px 12px 4px; border-radius: 8px 10px 9px 7px; background: #f3e6cf; color: #2a1a08; font: 900 14px var(--title, serif); white-space: nowrap; box-shadow: 0 0 0 2px #17131a, 0 4px 8px rgba(0,0,0,.5); }
 .fx-ico { width: 44px; height: 44px; }
 .fx-zap { left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; }
@@ -64,8 +75,8 @@ export function openPropMenu(anchor, onPick, only) {
   const list = PROPS.filter((p) => (only === 'all' ? p.all : true));
   menu = document.createElement('div');
   menu.className = 'pm';
-  if (only === 'all') menu.style.gridTemplateColumns = '200px';
-  menu.innerHTML = list.map((p) => `<button data-k="${p.k}" class="${p.all ? 'all' : ''}">${svg(p, p.all ? 28 : 34)}<span>${p.label}</span></button>`).join('');
+  if (only === 'all') menu.classList.add('solo');
+  menu.innerHTML = list.map((p) => `<button data-k="${p.k}">${svg(p, 58)}<span>${p.all && only !== 'all' ? '请喝咖啡' : p.label}</span></button>`).join('');
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
   const w = menu.offsetWidth, h = menu.offsetHeight;
@@ -148,6 +159,9 @@ export function playProp(o) {
         break;
       case 'kiss':
         flyIcon(p, from, to, 700, () => { rise(to, p.c, 12); sfx.heal(); say(to, `${name} 行了个吻手礼`, 1900); });
+        break;
+      case 'rose':
+        flyIcon(p, from, to, 700, () => { burst(to, '#ff8fb0', 14, .9); rise(to, p.c, 10); sfx.heal(); say(to, `${name} 献上一朵玫瑰`, 1900); });
         break;
       case 'bow': {
         // 帽子从自己头上抛起来再落回去
