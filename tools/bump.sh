@@ -4,6 +4,6 @@ cd "${0:A:h}/.."
 V=$(date +%Y%m%d%H%M%S)
 for f in index.html games/*/index.html games/*/*.js shared/*.js(N); do
   [[ $f == shared/mqtt.min.js ]] && continue
-  perl -pi -e "s/((?:style\.css|base\.css|app\.js|engine\.js|net\.js|room\.js|fx\.js|sound\.js|vfx\.js|props\.js|avatar\.js|account\.js|door\.js|mqtt\.min\.js))(\?v=\d+)?(['\"])/\1?v=$V\3/g" "$f"
+  perl -pi -e "s/((?:style\.css|base\.css|app\.js|engine\.js|net\.js|room\.js|fx\.js|sound\.js|vfx\.js|props\.js|avatar\.js|account\.js|door\.js|gate\.js|gate\.css|mqtt\.min\.js))(\?v=\d+)?(['\"])/\1?v=$V\3/g" "$f"
 done
 echo "version $V"

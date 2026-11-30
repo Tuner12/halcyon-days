@@ -1,7 +1,7 @@
 // 像素头像：在大厅里自己捏，存在自己的浏览器里。
 // 一个头像就是 6 位数字：肤色、发型、发色、眼睛、衣服、帽子。
 
-import { scoped } from './account.js?v=20261130142956';
+import { scoped } from './account.js?v=20261130143649';
 
 export const PARTS = [
   { key: 'skin', label: '肤色', colors: ['#f6d2b0', '#e8b98c', '#c98f62', '#9b6a44', '#6e4a2e', '#9fc98a'] },

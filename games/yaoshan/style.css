@@ -15,6 +15,7 @@ main { position: relative; z-index: 1; }
 /* 门推开时，里面的东西从稍远处迎上来 */
 html.door-shut main, html.door-shut .topbar { opacity: 0; }
 html.door-opening main { animation: stepin .95s cubic-bezier(.2, .7, .2, 1) .12s both; }
+html.door-opening main:has(.gate) { animation: none; }
 html.door-opening .topbar { animation: fade .5s ease-out .45s both; }
 @keyframes stepin { from { opacity: 0; transform: scale(.9) translateY(14px); } }
 /* ---------- 顶栏：一条窄石板 ---------- */
@@ -610,3 +611,14 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 
 .crew .addbot, .crew .kick { margin-left: auto; background: none; box-shadow: none; color: #8a2f1e; font: 700 13px var(--hand); padding: 0 4px; text-decoration: underline; }
 .crew .addbot:hover:not(:disabled), .crew .kick:hover:not(:disabled) { background: none; color: #5a1a0e; }
+
+/* 入口两侧飘着的符石（入口本体在 shared/gate.css） */
+.g-drift { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; animation: g-bob 5s ease-in-out infinite; transition: filter .2s; }
+.g-drift:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .8)); } .g-drift:active:not(:disabled) { transform: none; box-shadow: none; }
+.g-drift .stone { display: block; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1); }
+.g-drift:hover .stone { transform: scale(1.14) rotate(-6deg); }
+.g-drift.a { left: -7.5em; top: 5em; } .g-drift.b { right: -8.5em; top: 9em; animation-duration: 6.2s; animation-delay: -2s; }
+.g-drift.c { left: -10.5em; top: 20em; animation-duration: 5.6s; animation-delay: -1s; } .g-drift.d { right: -6.5em; top: 25em; animation-duration: 6.8s; animation-delay: -3s; }
+.g-drift.e { left: -5em; top: 33em; animation-duration: 4.8s; animation-delay: -2.5s; }
+@keyframes g-bob { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -.9em; rotate: 3deg; } }
+@media (max-width: 760px) { .g-drift.b, .g-drift.c, .g-drift.e { display: none; } .g-drift.a { left: -.5em; top: 1em; } .g-drift.d { right: -.5em; top: 30em; } }

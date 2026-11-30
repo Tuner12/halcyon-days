@@ -1,5 +1,5 @@
 // 盲咒 · 施法特效：法术牌飞到桌子中央、掷骰、弹道、命中、回复
-import { sfx } from './sound.js?v=20261130142956';
+import { sfx } from './sound.js?v=20261130143649';
 
 function layer() {
   let l = document.getElementById('vfx');
@@ -232,7 +232,7 @@ export function playCast(o) {
     const el = o.seatEl(h.i);
     if (!el) return;
     const at = mid(el);
-    if (h.d < 0) { burst(at, bloody ? '#c8281e' : color, 16, power); shake(el, 9); (power > 1 ? sfx.big : sfx.hit)(); if (h.i === o.me && !bloody) hurtFlash(); } else { rise(at, '#8fd18a'); sfx.heal(); }
+    if (h.d < 0) { if (!bloody) burst(at, color, 16, power); shake(el, 9); (power > 1 ? sfx.big : sfx.hit)(); if (h.i === o.me && !bloody) hurtFlash(); } else { rise(at, '#8fd18a'); sfx.heal(); }
     number(at, h.d);
     o.onImpact(h.i, h.d);
   };

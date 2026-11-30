@@ -1,10 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130142956';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130142956';
-import { openPropMenu, playProp } from './props.js?v=20261130142956';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130142956';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130142956';
-import { scoped } from '../../shared/account.js?v=20261130142956';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130142956';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130143649';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130143649';
+import { openPropMenu, playProp } from './props.js?v=20261130143649';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130143649';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130143649';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130143649';
+import { scoped } from '../../shared/account.js?v=20261130143649';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130143649';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -94,47 +95,39 @@ sndBtn.onclick = () => { toggleSound(); paintSnd(); };
 $('#btnLog').onclick = () => $('#logd').showModal();
 
 // ---------- 进门 ----------
+// 入口（结构和样式是三个游戏共用的 shared/gate）；两侧飘着几块能点的符石是盲咒自己加的
+const drift = () => [[1, 'a'], [6, 'b'], [4, 'c'], [8, 'd'], [3, 'e']].map(([n, k]) => `<button type="button" class="g-drift ${k}" data-n="${n}" aria-hidden="true" tabindex="-1">${stone(n)}</button>`).join('');
+function bindDrift() {
+  // 点一下转一圈，换成下一种法术
+  app.querySelectorAll('.g-drift').forEach((d) => {
+    d.onpointerenter = (e) => { if (e.pointerType === 'mouse') sfx.tick(); };
+    d.onclick = () => {
+      const n = (+d.dataset.n % 8) + 1;
+      sfx.stone();
+      d.firstElementChild.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(90deg) scale(1.25)' }], { duration: 170, easing: 'ease-in' }).onfinish = () => {
+        d.dataset.n = n; d.innerHTML = stone(n);
+        d.firstElementChild.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+      };
+    };
+  });
+}
+const GATE = { theme: 'tower', title: GAME, logo: '../../assets/magic/logo.png', extra: drift() };
+const keepName = (n) => localStorage.setItem('sanren-name', n);
 function renderHome() {
-  app.innerHTML = `
-  <section class="panel">
-    <img class="hero" src="../../assets/icon-yaoshan.png?v=3" alt="">
-    <h1>${GAME}</h1>
-    <label class="field"><span>名字</span><input id="nm" maxlength="10" value="${esc(getName())}"></label>
-    <button id="create" class="btn primary">开一桌</button>
-    <div class="or"><span>或者输入房间号</span></div>
-    <div class="row"><input id="code" maxlength="5" placeholder="房间号" style="text-transform:uppercase"><button id="join" class="btn">加入</button></div>
-  </section>`;
-  const nm = $('#nm');
-  const need = () => { const v = nm.value.trim(); if (!v) { nm.focus(); toast('先填个名字'); return null; } localStorage.setItem('sanren-name', v); return v; };
-  $('#create').onclick = () => {
-    if (!need()) return;
-    const code = 'Y' + genCode(4);
-    localStorage.setItem(HOST_KEY(code), '1');
-    location.search = `?room=${code}`;
-  };
-  $('#join').onclick = () => {
-    if (!need()) return;
-    let c = codeFromInput($('#code').value);
-    if (c.length === 4) c = 'Y' + c;
-    if (c.length < 5) { toast('房间号不对'); return; }
-    location.search = `?room=${c}`;
-  };
+  app.innerHTML = gateHtml({ ...GATE, extra: drift(), name: getName() });
+  bindDrift();
+  bindGate(app, {
+    onFail: () => sfx.fail(),
+    normalize: (v) => { let c = codeFromInput(v); if (c.length === 4) c = 'Y' + c; return c.length === 5 ? c : ''; },
+    onAction: (n) => { keepName(n); const code = 'Y' + genCode(4); localStorage.setItem(HOST_KEY(code), '1'); location.search = `?room=${code}`; },
+    onJoin: (c, n) => { keepName(n); location.search = `?room=${c}`; },
+  });
 }
 
 function renderNameGate() {
-  app.innerHTML = `
-  <section class="panel">
-    <img class="hero" src="../../assets/icon-yaoshan.png?v=3" alt="">
-    <h1>加入牌桌</h1>
-    <label class="field"><span>名字</span><input id="nm" maxlength="10"></label>
-    <button id="go" class="btn primary">入座</button>
-  </section>`;
-  $('#go').onclick = () => {
-    const v = $('#nm').value.trim();
-    if (!v) return toast('先填个名字');
-    localStorage.setItem('sanren-name', v);
-    start();
-  };
+  app.innerHTML = gateHtml({ ...GATE, extra: drift(), action: '入座', lock: false });
+  bindDrift();
+  bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); start(); } });
 }
 
 // ---------- 房主 ----------
