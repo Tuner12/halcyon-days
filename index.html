@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130145604">
+<link rel="stylesheet" href="shared/base.css?v=20261130145707">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -251,8 +251,8 @@
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130145604';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130145604';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130145707';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130145707';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

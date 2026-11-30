@@ -2,7 +2,7 @@
 // 头像码仍是 6 位数字（各游戏的规则引擎按这个格式校验），数值对肖像数取余就是第几张；
 // 以前像素头像留下的旧码照样有效，只是会落到某一张肖像上。
 
-import { scoped } from './account.js?v=20261130145604';
+import { scoped } from './account.js?v=20261130145707';
 
 export const COUNT = 16;
 export const PARTS = []; // 旧的捏脸部件表，留个空的免得老代码引用出错
@@ -18,7 +18,7 @@ export function myAvatar(name) {
   return validAvatar(s) ? s : defaultAvatar(name);
 }
 export const saveAvatar = (s) => localStorage.setItem(scoped('sanren-avatar'), s);
-export const avatarUrl = (code) => new URL(`../assets/portraits/${String(indexOf(String(code || '')) + 1).padStart(2, '0')}.jpg`, import.meta.url).href;
+export const avatarUrl = (code) => new URL(`../assets/portraits/${String(indexOf(String(code || '')) + 1).padStart(2, '0')}.jpg?v=2`, import.meta.url).href;
 
 // 选肖像的面板：返回 HTML；bindEditor 负责事件，每次改动回调新的头像码
 export function editorHtml(code) {

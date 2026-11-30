@@ -1,6 +1,6 @@
 // 通用房间逻辑：房主做裁判、心跳、掉线检测、互动道具转发。
 // 用法见 games/holdem/app.js。
-import { myId, hostRoom, joinRoom } from './net.js?v=20261130145604';
+import { myId, hostRoom, joinRoom } from './net.js?v=20261130145707';
 
 export function runRoom({ prefix, room, me, engine, name, onView, onStatus, onFx, onError, onFatal }) {
   const HOST_KEY = `${prefix}-host-${room}`;
