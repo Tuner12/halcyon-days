@@ -1,4 +1,4 @@
-# Vibe Gaming · 朋友联机小游戏
+# Halcyon Days · 朋友联机小游戏
 
 纯静态网页，托管在 GitHub Pages。联机走公共 MQTT 中继（WebSocket），同时连三家，不需要自己的服务器。
 
