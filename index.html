@@ -6,7 +6,7 @@
 <title>休闲时间</title>
 <link rel="icon" href="assets/icon-site.svg">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
-<link rel="stylesheet" href="shared/base.css?v=20261129024425">
+<link rel="stylesheet" href="shared/base.css?v=20261130122358">
 <style>
   main { max-width: 980px; margin: 0 auto; padding: 32px 18px 60px; }
   .top { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; margin-bottom: 30px; }
@@ -66,7 +66,7 @@
       <div class="join card">
         <h2>有房间号</h2>
         <div class="row"><input id="code" maxlength="5" placeholder="房间号" autocomplete="off"><button id="go" class="green">加入</button></div>
-        <div class="pick" id="pick"><span>这个房间是哪个游戏？</span><button class="ghost" data-g="yaoshan">魔法药膳师</button><button class="ghost" data-g="holdem">德州扑克</button></div>
+        <div class="pick" id="pick"><span>这个房间是哪个游戏？</span><button class="ghost" data-g="yaoshan">盲咒</button><button class="ghost" data-g="holdem">德州扑克</button></div>
         <p class="hint">就是链接最后那 5 个字母。</p>
       </div>
       <div class="recent" id="recent"></div>
@@ -77,11 +77,11 @@
     <a class="game card" href="games/yaoshan/">
       <div class="shot" style="background-image:url(assets/shots/yaoshan.jpg)"></div>
       <div class="gbody">
-        <img src="assets/icon-yaoshan.png?v=2" alt="">
+        <img src="assets/icon-yaoshan.png?v=3" alt="">
         <div>
-          <h3>魔法药膳师</h3>
-          <p>别人的食材你都看得见，自己的看不见。猜中了出牌，猜错扣体力，先到 8 分赢。</p>
-          <div class="tags">推理 · 2–4 人 · 一局 20 分钟左右</div>
+          <h3>盲咒</h3>
+          <p>别人的符石你都看得见，自己的看不见。猜中了施法，猜错掉生命，先到 8 分赢。</p>
+          <div class="tags">推理卡牌 · 2–4 人 · 带天赋、连击和段位</div>
         </div>
       </div>
     </a>
@@ -103,7 +103,7 @@
 
 <script>
   const GAMES = {
-    yaoshan: { name: '魔法药膳师', icon: 'assets/icon-yaoshan.png?v=2', path: 'games/yaoshan/' },
+    yaoshan: { name: '盲咒', icon: 'assets/icon-yaoshan.png?v=3', path: 'games/yaoshan/' },
     holdem: { name: '德州扑克', icon: 'assets/icon-holdem.png', path: 'games/holdem/' },
   };
   let recent = [];

@@ -1,17 +1,28 @@
-// 魔法药膳师 · 规则引擎（纯逻辑，只在房主浏览器里运行）
+// 盲咒 · 规则引擎（纯逻辑，只在房主浏览器里运行）
 
 export const SPELLS = [
   null,
-  { n: 1, name: '凤凰羽',   emoji: '🪶', desc: '掷骰 1–3，其他人各扣相应体力；喊错自己扣', color: '#d24f36' },
-  { n: 2, name: '影月菇',   emoji: '🍄', desc: '其他人各 -1 体力，你 +1 体力', color: '#7d55b8' },
-  { n: 3, name: '安眠莲',   emoji: '🪷', desc: '掷骰 1–3，你回相应体力',   color: '#d77fa3' },
-  { n: 4, name: '窥梦露',   emoji: '🔮', desc: '拿走一块秘境食材，轮末活着每块 +1 分', color: '#4f8a63' },
-  { n: 5, name: '雷鸣姜',   emoji: '⚡', desc: '上家和下家各 -1 体力',      color: '#c99312' },
-  { n: 6, name: '霜晶薄荷', emoji: '❄️', desc: '下家 -1 体力',              color: '#3497bb' },
-  { n: 7, name: '夜鸣果',   emoji: '🫐', desc: '上家 -1 体力',              color: '#3f56b0' },
-  { n: 8, name: '回春蜜',   emoji: '🍯', desc: '你 +1 体力',                color: '#b9772a' },
+  { n: 1, name: '末日陨火', emoji: '☄️', desc: '掷骰 1–3，其他人各失去相应生命。施放失败则自己承受', color: '#c8452f', kind: 'all' },
+  { n: 2, name: '鲜血契约', emoji: '🦇', desc: '其他人各 -1 生命，你 +1 生命', color: '#7a4a9c', kind: 'drain' },
+  { n: 3, name: '月神的祷言', emoji: '🌙', desc: '掷骰 1–3，你回复相应生命', color: '#c76a8c', kind: 'heal' },
+  { n: 4, name: '渡鸦信使', emoji: '🐦‍⬛', desc: '取走一块密藏符石。轮末你还活着，每块 +1 分', color: '#4a5f9a', kind: 'steal' },
+  { n: 5, name: '大地震颤', emoji: '🪨', desc: '上家和下家各 -1 生命', color: '#b07a2e', kind: 'both' },
+  { n: 6, name: '寒冰长矛', emoji: '🧊', desc: '下家 -1 生命', color: '#3f9ab8', kind: 'next' },
+  { n: 7, name: '回旋风刃', emoji: '🍃', desc: '上家 -1 生命', color: '#3f8f5f', kind: 'prev' },
+  { n: 8, name: '愈伤苦艾', emoji: '🌿', desc: '你 +1 生命', color: '#c08a2a', kind: 'self' },
 ];
 const die = () => 1 + Math.floor(Math.random() * 3);
+
+// 进阶规则：开局每人二选一的天赋
+export const TALENTS = {
+  tough:  { name: '坚韧', desc: '生命上限 7' },
+  ward:   { name: '护符', desc: '每轮第一次施放失败不掉生命（回合照样结束）' },
+  seer:   { name: '先知', desc: '每轮开始时，得知自己面前一块符石的编号' },
+  lucky:  { name: '幸运', desc: '你施放成功时的掷骰结果 +1' },
+  hunter: { name: '猎手', desc: '你放倒别人时额外 +1 分' },
+  greed:  { name: '贪婪', desc: '你取走的密藏符石，轮末每块算 2 分' },
+};
+export const COMBO = 3; // 一回合内成功施放这么多次，+1 分
 
 export const HAND = 5, MAX_HP = 6, WIN = 8, SECRET = 4;
 export const MIN_P = 2, MAX_P = 4;
@@ -26,7 +37,7 @@ function shuffle(a) {
 
 export function newGame(room, hostId) {
   return {
-    room, hostId, phase: 'lobby', round: 0, players: [], turn: 0, starter: -1,
+    room, hostId, phase: 'lobby', adv: true, gameNo: 0, combo: 0, round: 0, players: [], turn: 0, starter: -1,
     lastCast: 0, casted: false, pool: [], secret: [], used: Array(9).fill(0),
     log: [], seq: 0, result: null, winners: null,
   };
@@ -47,9 +58,13 @@ function dealRound(st) {
   st.open = bag.splice(0, { 2: 12, 3: 6 }[st.players.length] || 0).sort((a, b) => a - b);
   for (const p of st.players) {
     p.hand = bag.splice(0, HAND).sort((a, b) => a - b);
-    p.hp = MAX_HP;
+    p.maxHp = p.talent === 'tough' ? MAX_HP + 1 : MAX_HP;
+    p.hp = p.maxHp;
     p.owl = [];
+    p.wardUsed = false;
+    p.known = p.talent === 'seer' && p.hand.length ? [p.hand[Math.floor(Math.random() * p.hand.length)]] : [];
   }
+  st.combo = 0;
   st.pool = bag;
   st.used = Array(9).fill(0);
   st.round += 1;
@@ -60,12 +75,12 @@ function dealRound(st) {
   st.casted = false;
   st.result = null;
   st.phase = 'play';
-  log(st, `第 ${st.round} 轮，${st.players[st.turn].name} 先出`, 'sys');
+  log(st, `第 ${st.round} 轮，${st.players[st.turn].name} 先手`, 'sys');
 }
 
 function hurt(st, i, d) {
   const p = st.players[i];
-  p.hp = Math.max(0, Math.min(MAX_HP, p.hp + d));
+  p.hp = Math.max(0, Math.min(p.maxHp || MAX_HP, p.hp + d));
 }
 
 function endTurn(st) {
@@ -75,6 +90,7 @@ function endTurn(st) {
   st.turn = (st.turn + 1) % st.players.length;
   st.lastCast = 0;
   st.casted = false;
+  st.combo = 0;
 }
 
 // 检查本轮是否结束；结束则结算。返回 true 表示已结束。
@@ -88,7 +104,7 @@ function checkRoundEnd(st, caster) {
   const lines = [];
   if (emptied) {
     gain[caster] += 3;
-    lines.push(`${st.players[caster].name} 出完了手上的食材，拿 3 分`);
+    lines.push(`${st.players[caster].name} 用完了手上的符石，拿 3 分`);
     st.players.forEach((p, i) => { if (i !== caster && p.hp > 0) gain[i] += 1; });
   } else {
     st.players.forEach((p, i) => { if (p.hp > 0) gain[i] += 1; });
@@ -96,12 +112,14 @@ function checkRoundEnd(st, caster) {
     if (cp.hp > 0 && ko.some((i) => i !== caster)) {
       gain[caster] += 2;
       lines.push(`${cp.name} 放倒了人，拿 3 分`);
+      if (cp.talent === 'hunter') { gain[caster] += 1; lines.push(`${cp.name} 的天赋「猎手」再 +1 分`); }
     }
   }
   if (ko.length) lines.unshift(`${ko.map((i) => st.players[i].name).join('、')} 倒下了`);
   lines.push(emptied || gain[caster] >= 3 ? '其他活着的人各 1 分' : '活着的人各 1 分');
   st.players.forEach((p, i) => {
-    if (p.hp > 0 && p.owl.length) { gain[i] += p.owl.length; lines.push(`${p.name} 拿了 ${p.owl.length} 块秘境食材，+${p.owl.length} 分`); }
+    const per = p.talent === 'greed' ? 2 : 1;
+    if (p.hp > 0 && p.owl.length) { gain[i] += p.owl.length * per; lines.push(`${p.name} 藏着 ${p.owl.length} 块密藏符石，+${p.owl.length * per} 分`); }
   });
   st.players.forEach((p, i) => { p.score += gain[i]; });
   st.result = { lines, gain, secret: st.secret.slice() };
@@ -109,7 +127,7 @@ function checkRoundEnd(st, caster) {
 
   const top = Math.max(...st.players.map((p) => p.score));
   if (top >= WIN) {
-    // 平分时先比这一轮得分，再比剩余体力，还平就并列
+    // 平分时先比这一轮得分，再比剩余生命，还平就并列
     let cand = st.players.map((p, i) => i).filter((i) => st.players[i].score === top);
     for (const key of [(i) => gain[i], (i) => st.players[i].hp]) {
       const m = Math.max(...cand.map(key));
@@ -117,7 +135,7 @@ function checkRoundEnd(st, caster) {
     }
     st.winners = cand.map((i) => st.players[i].name);
     st.phase = 'over';
-    log(st, `${st.winners.join('、')} 赢了，${top} 分${st.players.filter((p) => p.score === top).length > st.winners.length ? '（同分比本轮得分和剩余体力）' : ''}`, 'win');
+    log(st, `${st.winners.join('、')} 赢了，${top} 分${st.players.filter((p) => p.score === top).length > st.winners.length ? '（同分比本轮得分和剩余生命）' : ''}`, 'win');
   } else {
     st.phase = 'roundEnd';
   }
@@ -130,10 +148,10 @@ export function act(st, pid, a) {
   const i = idx(st, pid);
   switch (a.type) {
     case 'join': {
-      if (i >= 0) { st.players[i].name = a.name || st.players[i].name; return null; }
+      if (i >= 0) { st.players[i].name = a.name || st.players[i].name; if (a.stars != null) st.players[i].stars = Math.max(0, Math.min(99, a.stars | 0)); if (/^\d{6}$/.test(a.av || '')) st.players[i].av = a.av; return null; }
       if (st.phase !== 'lobby') return '游戏已开始，无法加入';
       if (st.players.length >= MAX_P) return '房间已满';
-      st.players.push({ id: pid, name: (a.name || '玩家').slice(0, 10), hp: MAX_HP, score: 0, hand: [], owl: [] });
+      st.players.push({ id: pid, name: (a.name || '玩家').slice(0, 10), hp: MAX_HP, score: 0, hand: [], owl: [], stars: Math.max(0, Math.min(99, a.stars | 0)), av: /^\d{6}$/.test(a.av || '') ? a.av : '' });
       log(st, `${st.players.at(-1).name} 进来了`, 'sys');
       return null;
     }
@@ -143,66 +161,105 @@ export function act(st, pid, a) {
       st.players.splice(i, 1);
       return null;
     }
+    case 'config': {
+      if (pid !== st.hostId) return '只有房主能改';
+      if (st.phase !== 'lobby') return '开局后不能改';
+      st.adv = !!a.adv;
+      return null;
+    }
     case 'start': {
       if (pid !== st.hostId) return '只有房主能开始';
-      if (st.phase === 'lobby') {
-        if (st.players.length < MIN_P) return `至少 ${MIN_P} 人才能开始`;
-        st.players.forEach((p) => { p.score = 0; });
-        dealRound(st);
-        return null;
-      }
       if (st.phase === 'roundEnd') { dealRound(st); return null; }
-      if (st.phase === 'over') {
-        st.players.forEach((p) => { p.score = 0; });
-        st.round = 0; st.winners = null; st.log = []; st.lastActor = null;
+      if (st.phase === 'lobby' || st.phase === 'over') {
+        if (st.players.length < MIN_P) return `至少 ${MIN_P} 人才能开始`;
+        st.players.forEach((p) => { p.score = 0; p.talent = null; p.offer = null; p.hand = []; p.owl = []; p.known = []; p.maxHp = MAX_HP; p.hp = MAX_HP; });
+        st.round = 0; st.winners = null; st.log = []; st.lastActor = null; st.result = null;
+        st.gameNo = (st.gameNo || 0) + 1;
+        if (st.adv) {
+          // 每人发两个不同的天赋备选
+          const ids = Object.keys(TALENTS);
+          st.players.forEach((p) => { p.offer = shuffle(ids.slice()).slice(0, 2); });
+          st.phase = 'draft';
+          return null;
+        }
         dealRound(st);
         return null;
       }
       return '现在不能开始';
     }
+    case 'pick': {
+      if (st.phase !== 'draft' || i < 0) return null;
+      const me = st.players[i];
+      if (me.talent || !me.offer?.includes(a.id)) return null;
+      me.talent = a.id;
+      if (st.players.every((p) => p.talent)) dealRound(st);
+      return null;
+    }
+    case 'pickall': {
+      // 房主替还没选的人随机选，免得有人掉线卡住
+      if (pid !== st.hostId || st.phase !== 'draft') return null;
+      st.players.forEach((p) => { if (!p.talent) p.talent = p.offer[Math.floor(Math.random() * 2)]; });
+      dealRound(st);
+      return null;
+    }
     case 'cast': {
-      if (st.phase !== 'play') return '现在不能出';
+      if (st.phase !== 'play') return '现在不能施法';
       if (i !== st.turn) return '还没轮到你';
       const n = a.n | 0;
       const sp = SPELLS[n];
       if (!sp) return '没有这个编号';
-      if (n < st.lastCast) return `这回合只能喊 ${st.lastCast} 号或更大的`;
+      if (n < st.lastCast) return `这回合只能施放 ${st.lastCast} 号或更大的`;
       const me = st.players[i];
       const N = st.players.length;
       st.casted = true;
       st.lastCast = n;
       const k = me.hand.indexOf(n);
+      const hp0 = st.players.map((p) => p.hp);
+      // 给界面播动画用的事件：谁、几号、成没成、骰子、每个人的生命变化
+      const emit = (ok, dice, extra = {}) => {
+        st.ev = { k: (st.ev?.k || 0) + 1, by: i, n, ok, dice, d: st.players.map((p, j) => p.hp - hp0[j]), ...extra };
+      };
       if (k < 0) {
         const d = n === 1 ? die() : 1;
-        hurt(st, i, -d);
-        log(st, `${me.name} 喊 ${n} 号${sp.name}，手里没有${n === 1 ? `，掷出 ${d}` : ''}，-${d} 体力`, 'fail');
+        const warded = me.talent === 'ward' && !me.wardUsed;
+        if (warded) me.wardUsed = true; else hurt(st, i, -d);
+        emit(false, n === 1 && !warded ? d : 0, { ward: warded });
+        log(st, `${me.name} 施放 ${n} 号「${sp.name}」失败${warded ? '，护符挡下了反噬' : `${n === 1 ? `，掷出 ${d}` : ''}，-${d} 生命`}`, 'fail');
         if (!checkRoundEnd(st, i)) endTurn(st);
         return null;
       }
       me.hand.splice(k, 1);
       st.used[n] += 1;
+      const kn = (me.known || []).indexOf(n);
+      if (kn >= 0) me.known.splice(kn, 1);
+      const lucky = me.talent === 'lucky' ? 1 : 0;
       const others = st.players.map((_, j) => j).filter((j) => j !== i);
       const nx = (i + 1) % N, pv = (i - 1 + N) % N;
-      let extra = '';
+      let extra = '', dice = 0, took = false;
       switch (n) {
-        case 1: { const d = die(); others.forEach((j) => hurt(st, j, -d)); extra = `，掷出 ${d}，其他人各 -${d} 体力`; break; }
-        case 2: others.forEach((j) => hurt(st, j, -1)); hurt(st, i, 1); extra = '，其他人各 -1 体力，自己 +1 体力'; break;
-        case 3: { const d = die(); hurt(st, i, d); extra = `，掷出 ${d}，+${d} 体力`; break; }
+        case 1: { const d = die() + lucky; dice = d; others.forEach((j) => hurt(st, j, -d)); extra = `，掷出 ${d}，其他人各 -${d} 生命`; break; }
+        case 2: others.forEach((j) => hurt(st, j, -1)); hurt(st, i, 1); extra = '，其他人各 -1 生命，自己 +1 生命'; break;
+        case 3: { const d = die() + lucky; dice = d; hurt(st, i, d); extra = `，掷出 ${d}，+${d} 生命`; break; }
         case 4:
-          if (st.secret.length) { me.owl.push(st.secret.splice(Math.floor(Math.random() * st.secret.length), 1)[0]); extra = '，拿走一块秘境食材'; }
-          else extra = '，可秘境已经空了';
+          if (st.secret.length) { me.owl.push(st.secret.splice(Math.floor(Math.random() * st.secret.length), 1)[0]); took = true; extra = '，取走一块密藏符石'; }
+          else extra = '，可密藏已经空了';
           break;
-        case 5: [...new Set([pv, nx])].forEach((j) => hurt(st, j, -1)); extra = `，${[...new Set([pv, nx])].map((j) => st.players[j].name).join('、')} -1 体力`; break;
-        case 6: hurt(st, nx, -1); extra = `，${st.players[nx].name} -1 体力`; break;
-        case 7: hurt(st, pv, -1); extra = `，${st.players[pv].name} -1 体力`; break;
-        case 8: hurt(st, i, 1); extra = '，+1 体力'; break;
+        case 5: [...new Set([pv, nx])].forEach((j) => hurt(st, j, -1)); extra = `，${[...new Set([pv, nx])].map((j) => st.players[j].name).join('、')} -1 生命`; break;
+        case 6: hurt(st, nx, -1); extra = `，${st.players[nx].name} -1 生命`; break;
+        case 7: hurt(st, pv, -1); extra = `，${st.players[pv].name} -1 生命`; break;
+        case 8: hurt(st, i, 1); extra = '，+1 生命'; break;
       }
-      log(st, `${me.name} 出 ${n} 号${sp.name}${extra}`, 'ok');
+      st.combo = (st.combo || 0) + 1;
+      const comboHit = st.adv && st.combo === COMBO;
+      if (comboHit) me.score += 1;
+      emit(true, dice, { took, pos: k, combo: st.combo, comboHit });
+      log(st, `${me.name} 施放 ${n} 号「${sp.name}」${extra}`, 'ok');
+      if (comboHit) log(st, `${me.name} 三连击，+1 分`, 'win');
       checkRoundEnd(st, i);
       return null;
     }
     case 'skip': {
-      // 房主替掉线的人结束回合（不扣体力）
+      // 房主替掉线的人结束回合（不扣生命）
       if (pid !== st.hostId) return '只有房主能操作';
       const t = st.players[st.turn];
       if (st.phase !== 'play' || !t || t.online !== false) return '只能跳过掉线的人';
@@ -223,7 +280,7 @@ export function act(st, pid, a) {
     case 'end': {
       if (st.phase !== 'play') return '现在不能结束回合';
       if (i !== st.turn) return '还没轮到你';
-      if (!st.casted) return '每回合至少要喊一次';
+      if (!st.casted) return '每回合至少要施放一次';
       log(st, `${st.players[i].name} 结束回合`, '');
       st.lastActor = i;
       endTurn(st);
@@ -242,16 +299,18 @@ export function viewFor(st, pid) {
   return {
     room: st.room, phase: st.phase, round: st.round, turn: st.turn, me,
     ids: pid === st.hostId && st.phase === 'lobby' ? st.players.map((p) => p.id) : null,
-    isHost: pid === st.hostId, lastCast: st.lastCast, casted: st.casted,
+    isHost: pid === st.hostId, lastCast: st.lastCast, casted: st.casted, adv: !!st.adv, gameNo: st.gameNo || 0, combo: st.combo || 0,
+    offer: me >= 0 && st.phase === 'draft' && !st.players[me].talent ? st.players[me].offer : null,
+    known: me >= 0 ? st.players[me].known || [] : [],
     used: st.used, open: st.open || [], poolCount: st.pool.length, secretCount: st.secret.length,
     players: st.players.map((p, j) => ({
-      name: p.name, hp: p.hp, score: p.score, online: p.online !== false,
+      name: p.name, hp: p.hp, maxHp: p.maxHp || MAX_HP, score: p.score, online: p.online !== false, talent: p.talent || null, stars: p.stars || 0, av: p.av || '',
       count: p.hand.length, owl: reveal ? p.owl : p.owl.length,
-      hand: j === me && !reveal ? null : p.hand,
+      hand: st.phase === 'draft' ? [] : (j === me && !reveal ? null : p.hand),
     })),
     peek: me >= 0 ? st.players[me].owl : [],
     secret: reveal && st.round > 0 ? st.secret : null,
-    result: st.result, winners: st.winners,
+    result: st.result, winners: st.winners, ev: st.ev || null,
     log: st.log.slice(-40),
   };
 }
