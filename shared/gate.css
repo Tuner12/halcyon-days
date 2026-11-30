@@ -2,12 +2,13 @@
    挂旗上是标题，摊开的书左页写名字、右页填房间号（火漆印是“加入”），台前那块大石牌是开桌。
    结构由 shared/gate.js 的 gateHtml() 生成。每个主题给一张 3:2 的场景图和各个位置（x、宽是图宽的百分比，y、高是图高的百分比）。
    场景图的重要内容都画在中间一条里：宽屏时整张图按高度放满，两侧淡进游戏自己的背景；竖屏时把中间那条放大到屏宽，上下淡出。 */
-.gate.tower { --g-img: url(../assets/gate/tower-scene.jpg); --g-strip: .42;
-  --g-title-x: 50; --g-title-y: 15.8; --g-title: #f6d27a; --g-title-edge: #2a1140;
-  --g-name-x: 42.7; --g-name-y: 46.6; --g-name-w: 12.5; --g-ink: #2f1c0a;
-  --g-code-x: 56.8; --g-code-y: 45.6; --g-code-w: 11.5;
-  --g-seal-x: 64.1; --g-seal-y: 53.5; --g-seal-d: 4.4;
-  --g-go-x: 50; --g-go-y: 76.6; --g-go-w: 19; --g-go-h: 27; --g-go-ink: #ffe9b0; --g-go-edge: #171226; --g-glow: rgba(255, 196, 92, .6); }
+.gate.tower { --g-img: url(../assets/gate/tower-scene.jpg); --g-strip: .34;
+  --g-title-x: 50; --g-title-y: 22.6; --g-title-size: 3.7em; --g-title: #f6d27a; --g-title-edge: #2a1140;
+  --g-name-x: 44.2; --g-name-y: 54.6; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
+  --g-code-x: 55.9; --g-code-y: 53.6; --g-code-w: 9.4; --g-code-size: 1.6em;
+  --g-seal-x: 59.6; --g-seal-y: 58.6; --g-seal-d: 3.4;
+  --g-go-x: 50; --g-go-y: 78; --g-go-w: 21; --g-go-h: 16; --g-go-size: 2.5em; --g-go-align: end; --g-glow-y: 21%; --g-glow-d: 42%;
+  --g-go-ink: #ffe9b0; --g-go-edge: #1c1410; --g-glow: rgba(255, 196, 92, .75); }
 
 .gate { position: fixed; inset: var(--top, 42px) 0 0 0; overflow: hidden; z-index: 1; }
 .g-scene { --W: min(calc((100dvh - var(--top, 42px)) * 1.5), calc(100vw / var(--g-strip, .46)));
@@ -17,13 +18,13 @@
 .g-scene > * { position: absolute; translate: -50% -50%; }
 .g-scene input { background: none; border: 0; outline: 0; padding: 0; text-align: center; min-width: 0; border-radius: 0; }
 
-.g-title { left: calc(var(--g-title-x) * 1%); top: calc(var(--g-title-y) * 1%); margin: 0; white-space: nowrap; font: 900 4.3em/1 var(--title, "Noto Serif SC", serif); letter-spacing: .16em; text-indent: .16em;
+.g-title { left: calc(var(--g-title-x) * 1%); top: calc(var(--g-title-y) * 1%); margin: 0; white-space: nowrap; font: 900 var(--g-title-size, 4.3em)/1 var(--title, "Noto Serif SC", serif); letter-spacing: .16em; text-indent: .16em;
   color: var(--g-title); -webkit-text-stroke: .14em var(--g-title-edge); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--g-title-edge), 0 0 .5em rgba(246, 207, 90, .4); }
-.g-name { left: calc(var(--g-name-x) * 1%); top: calc(var(--g-name-y) * 1%); width: calc(var(--g-name-w) * 1%); font: 700 2.3em var(--hand, "LXGW WenKai", serif); color: var(--g-ink); caret-color: #7a2f1e; border-bottom: .06em dashed color-mix(in srgb, var(--g-ink) 40%, transparent) !important; padding-bottom: .1em !important; }
+.g-name { left: calc(var(--g-name-x) * 1%); top: calc(var(--g-name-y) * 1%); width: calc(var(--g-name-w) * 1%); font: 700 var(--g-name-size, 2.3em) var(--hand, "LXGW WenKai", serif); color: var(--g-ink); caret-color: #7a2f1e; border-bottom: .06em dashed color-mix(in srgb, var(--g-ink) 40%, transparent) !important; padding-bottom: .1em !important; }
 .g-name::placeholder, .g-code::placeholder { color: color-mix(in srgb, var(--g-ink) 42%, transparent); }
 .g-lock { left: 0; top: 0; translate: none; width: 100%; height: 100%; pointer-events: none; }
 .g-lock > * { position: absolute; translate: -50% -50%; pointer-events: auto; }
-.g-code { left: calc(var(--g-code-x) * 1%); top: calc(var(--g-code-y) * 1%); width: calc(var(--g-code-w) * 1%); font: 700 2.2em var(--num, "Kreon", Georgia, serif); letter-spacing: .16em; text-indent: .16em; text-transform: uppercase; color: var(--g-ink); caret-color: #7a2f1e; }
+.g-code { left: calc(var(--g-code-x) * 1%); top: calc(var(--g-code-y) * 1%); width: calc(var(--g-code-w) * 1%); font: 700 var(--g-code-size, 2.2em) var(--num, "Kreon", Georgia, serif); letter-spacing: .16em; text-indent: .16em; text-transform: uppercase; color: var(--g-ink); caret-color: #7a2f1e; }
 .g-code::placeholder { font: 700 .9em var(--hand, "LXGW WenKai", serif); letter-spacing: .1em; }
 .g-seal { left: calc(var(--g-seal-x) * 1%); top: calc(var(--g-seal-y) * 1%); width: calc(var(--g-seal-d) * 1%); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
 .g-seal::before { content: ""; position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 120, 90, .8), rgba(255, 120, 90, 0) 70%); opacity: 0; transition: opacity .2s; pointer-events: none; }
@@ -31,8 +32,8 @@
 .g-seal:active:not(:disabled) { transform: scale(.9); box-shadow: none; }
 .g-lock.ready .g-seal::before { opacity: .9; animation: g-pulse 1.3s ease-in-out infinite; }
 .g-go { left: calc(var(--g-go-x) * 1%); top: calc(var(--g-go-y) * 1%); width: calc(var(--g-go-w) * 1%); height: calc(var(--g-go-h) * 1%); padding: 0; border: 0; border-radius: 28%; background: none; box-shadow: none; display: grid; place-items: center; }
-.g-go::before { content: ""; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .25; animation: g-pulse 2.8s ease-in-out infinite; pointer-events: none; }
-.g-go b { position: relative; font: 900 2.9em var(--title, "Noto Serif SC", serif); letter-spacing: .14em; text-indent: .14em; color: var(--g-go-ink); -webkit-text-stroke: .15em var(--g-go-edge); paint-order: stroke fill; text-shadow: 0 0 .55em var(--g-glow); transition: transform .14s cubic-bezier(.2, 1.7, .4, 1); }
+.g-go::before { content: ""; position: absolute; left: 50%; top: var(--g-glow-y, 50%); width: var(--g-glow-d, 144%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .25; animation: g-pulse 2.8s ease-in-out infinite; pointer-events: none; }
+.g-go b { position: relative; align-self: var(--g-go-align, center); font: 900 var(--g-go-size, 2.9em) var(--title, "Noto Serif SC", serif); letter-spacing: .14em; text-indent: .14em; color: var(--g-go-ink); -webkit-text-stroke: .15em var(--g-go-edge); paint-order: stroke fill; text-shadow: 0 0 .55em var(--g-glow); transition: transform .14s cubic-bezier(.2, 1.7, .4, 1); }
 .g-go:hover:not(:disabled) { background: none; } .g-go:hover b { transform: scale(1.1); } .g-go:hover::before { opacity: .85; animation: none; }
 .g-go:active:not(:disabled) { transform: none; box-shadow: none; } .g-go:active b { transform: scale(.93); }
 @keyframes g-pulse { 50% { opacity: .75; transform: scale(1.07); } }

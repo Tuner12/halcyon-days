@@ -3,7 +3,7 @@
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shake = (el) => el.animate([{ translate: '-50% -50%' }, { translate: 'calc(-50% - .5em) -50%' }, { translate: 'calc(-50% + .4em) -50%' }, { translate: 'calc(-50% - .25em) -50%' }, { translate: '-50% -50%' }], { duration: 320 });
 // 各主题里烛火的位置（x 是图宽的百分比，y 是图高的百分比）
-const FLAMES = { tower: [[34.5, 26.6], [65.6, 26.2], [38, 32.6], [61.9, 33]] };
+const FLAMES = { tower: [[37, 44.6], [39.1, 40.2], [60.8, 39.9], [62.8, 44.6]] };
 
 // theme: 'tower'（酒馆、议事厅的场景画好后再加）；action 是大石牌上的字；lock=false 时不放房间号；extra 是游戏自己加的小玩意
 export function gateHtml({ theme, title, name = '', action = '开一桌', lock = true, extra = '' }) {
@@ -23,7 +23,7 @@ export function bindGate(root, { onAction, onJoin, normalize = (s) => s.trim().t
   const gate = root.querySelector('.gate');
   const nm = gate.querySelector('.g-name'), code = gate.querySelector('.g-code'), lock = gate.querySelector('.g-lock'), go = gate.querySelector('.g-go');
   // 名字长了就把字缩小，始终写在那一页里
-  const fit = () => { const n = [...nm.value].length; nm.style.fontSize = n > 5 ? `${Math.max(1.25, 2.3 * 5 / n)}em` : ''; };
+  const fit = () => { const n = [...nm.value].length; nm.style.fontSize = n > 4 ? `calc(var(--g-name-size, 2.3em) * ${Math.max(.5, 4 / n)})` : ''; };
   nm.addEventListener('input', fit); fit();
   const name = () => {
     const v = nm.value.trim();

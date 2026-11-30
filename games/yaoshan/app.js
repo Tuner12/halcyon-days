@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130144831';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130144831';
-import { openPropMenu, playProp } from './props.js?v=20261130144831';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130144831';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130144831';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130144831';
-import { scoped } from '../../shared/account.js?v=20261130144831';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130144831';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130145604';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130145604';
+import { openPropMenu, playProp } from './props.js?v=20261130145604';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130145604';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130145604';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130145604';
+import { scoped } from '../../shared/account.js?v=20261130145604';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130145604';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -475,11 +475,10 @@ function renderGame(v) {
     <div class="opps">${opp.map((i) => seatHtml(v, i, shown[i])).join('')}</div>
     <div class="stage">
       <div class="piles">
-        <div class="pile" title="回合结束时从这里补满 ${HAND} 块"><div class="stk">${stoneBack('sm').repeat(Math.min(3, v.poolCount))}</div><span>符石堆 ${v.poolCount}</span></div>
-        <div class="pile secret" title="谁也看不到的符石"><div class="row2">${stoneBack('sm').repeat(v.secretCount) || '<i class="nil">空</i>'}</div><span>密藏 ${v.secretCount}</span></div>
+        <div class="pile" title="回合结束时从这里补满 ${HAND} 块"><div class="stk">${stoneBack('sm').repeat(Math.min(3, v.poolCount))}</div><span>符石堆 <b>${v.poolCount}</b></span></div>
+        <div class="pile secret" title="谁也看不到的符石"><div class="row2">${stoneBack('sm').repeat(v.secretCount) || '<i class="nil">空</i>'}</div><span>密藏 <b>${v.secretCount}</b></span></div>
         ${v.open?.length ? `<div class="pile" title="人少时正面移出的符石，大家都看得到"><div class="row2">${v.open.map((n) => stone(n, 'sm')).join('')}</div><span>明置</span></div>` : ''}
       </div>
-      <div class="prompt ${myTurn ? 'go' : ''}">${prompt}</div>
       ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
       <div class="ctrl">
         ${myTurn && sp && playable(sel) ? '<button id="castT" class="btn primary big cast">施放</button>' : ''}
@@ -489,6 +488,7 @@ function renderGame(v) {
     </div>
     <div class="merow">
       ${seatHtml(v, me, shown[me])}
+      <div class="prompt ${myTurn ? 'go' : ''}">${prompt}</div>
       <button id="endT" class="btn endturn ${myTurn && v.casted ? 'ready' : ''}" ${myTurn && v.casted ? '' : 'disabled'}>结束回合</button>
     </div>
     <aside class="logside"><h3>施法记录</h3><ol>${logHtml(v)}</ol></aside>

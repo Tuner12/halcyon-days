@@ -6,7 +6,7 @@ const clickText = (t) => b.js(`(() => { const x = [...document.querySelectorAll(
 try {
   await b.goto('http://localhost:8781/games/yaoshan/?as=' + encodeURIComponent('阿岚'), 2500);
   await b.js("localStorage.setItem('yaoshan-rules-seen2','1'); document.querySelector('dialog[open]')?.close()");
-  await b.js("document.querySelector('.g-stone').click()"); await sleep(3200);
+  await b.js("document.querySelector('.g-go').click()"); await sleep(3200);
   await clickText('机器人'); await sleep(700); await clickText('机器人'); await sleep(900);
   console.log(await b.shot(`${out}/lobby-${W}.jpg`));
   await b.js("(() => { const a = document.querySelector('#adv'); if (a && a.checked) a.click(); })()"); await sleep(500);

@@ -1,5 +1,5 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261130144831" data-door="tower" data-sound="yaoshan-sound"></script>
+//   <script src="../../shared/door.js?v=20261130145604" data-door="tower" data-sound="yaoshan-sound"></script>
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
 // 开门那一刻 <html> 会带上 door-opening 类，游戏可以用它给自己的内容做进场。
