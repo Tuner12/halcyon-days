@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130140424">
+<link rel="stylesheet" href="shared/base.css?v=20261130140927">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -54,7 +54,7 @@
   /* 小镇地图：手机上可以像卷轴一样左右拖 */
   .scrollmap { position: fixed; inset: var(--bar) 0 0 0; overflow-x: auto; overflow-y: hidden; display: grid; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .scrollmap::-webkit-scrollbar { display: none; }
-  .map { position: relative; width: max(100vw, calc((100dvh - var(--bar)) * 1.5)); aspect-ratio: 3 / 2; background: #2a211a url(assets/town.jpg) center / cover; }
+  .map { position: relative; width: max(100vw, calc((100dvh - var(--bar)) * 1.5)); aspect-ratio: 3 / 2; overflow: clip; background: #2a211a url(assets/town.jpg) center / cover; }
   .map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(12, 8, 5, .55) 100%); }
 
   /* 每个地点是盖在建筑上的一块可点区域，招牌挂在里面 */
@@ -124,7 +124,9 @@
     .plaque b { font-size: 17px; }
     .spot.soon .plaque b { font-size: 15px; }
     .plaque small { font-size: 11px; }
-    .recent { left: 10px; right: 10px; max-width: none; transform: none; }
+    .recent { left: 10px; right: auto; min-width: 0; padding: 7px 12px; transform: rotate(-1deg); }
+    .recent h2, .recent li + li, .recent::before { display: none; }
+    .recent a { border-top: 0; padding: 0; gap: 12px; }
   }
 </style>
 </head>
@@ -220,8 +222,8 @@
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130140424';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130140424';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130140927';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130140927';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

@@ -1,10 +1,10 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130140424';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130140424';
-import { openPropMenu, playProp } from './props.js?v=20261130140424';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130140424';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130140424';
-import { scoped } from '../../shared/account.js?v=20261130140424';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130140424';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130140927';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130140927';
+import { openPropMenu, playProp } from './props.js?v=20261130140927';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130140927';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130140927';
+import { scoped } from '../../shared/account.js?v=20261130140927';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130140927';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
