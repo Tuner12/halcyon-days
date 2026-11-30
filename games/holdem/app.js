@@ -1,11 +1,11 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130154420';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130154420';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130154420';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261130154420';
-import * as engine from './engine.js?v=20261130154420';
-import { runTable } from './host.js?v=20261130153552';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130154420';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261130154420';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130160115';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130160115';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130160115';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261130160115';
+import * as engine from './engine.js?v=20261130160115';
+import { runTable } from './host.js?v=20261130160115';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130160115';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261130160115';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -84,46 +84,59 @@ function renderNameGate() {
   bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); start(); } });
 }
 
-// ---------- 大厅：名册 + 设置 + 捏头像 ----------
+// ---------- 大厅：议事厅后墙的九个画框是座位，桌上的金币、徽章、蜡烛是设置，桌前徽记是开局 ----------
 const avImg = (p) => `<img src="${avatarUrl(p.av || p.name)}" alt="" onerror="this.style.visibility='hidden'">`;
+const nextOf = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 function renderLobby(v) {
-  const seated = v.players.map((p, s) => p && { p, s }).filter(Boolean);
-  const n = seated.length;
-  const code = myAvatar(getName());
-  const seg = (id, list, cur, label) => `<div class="seg" data-k="${id}">${list.map(([val, txt]) => `<button class="${val === cur ? 'on' : ''}" data-v="${val}" ${v.isHost ? '' : 'disabled'}>${txt}</button>`).join('')}</div>`;
+  const n = v.players.filter(Boolean).length;
+  const host = v.isHost;
+  const frames = v.players.map((p, s) => {
+    if (!p) {
+      const open = host || v.me >= 0;
+      return `<div class="h-seat s${s} empty">${open ? `<button type="button" class="h-face" data-empty="${s}" aria-label="空座"></button>` : '<span class="h-face"></span>'}<span class="h-name"></span></div>`;
+    }
+    const mine = s === v.me;
+    return `<div class="h-seat s${s} ${mine ? 'own' : ''} ${p.online ? '' : 'off'}">
+      <button type="button" class="h-face" ${mine ? 'id="myFace" title="换一张肖像"' : 'tabindex="-1"'}>${avImg(p)}${p.host ? '<em class="tl">房主</em>' : p.bot ? '<em class="tl">机器人</em>' : ''}</button>
+      ${host && p.bot ? `<button type="button" class="h-kick" data-s="${s}" aria-label="请 ${esc(p.name)} 离席"></button>` : ''}
+      <span class="h-name">${esc(p.name)}</span>
+    </div>`;
+  }).join('');
+  const canGo = host && n >= MIN_P;
+  const ro = host ? '' : 'ro';
   app.innerHTML = `
-  <section class="panel lobby">
-    <div class="lobby-l">
-      <h1>德州扑克</h1>
-      <button id="cp" class="btn invite"><svg viewBox="0 0 32 32"><path d="M13 19l6-6M11.5 14.5l-3 3a4.6 4.6 0 006.5 6.5l3-3M20.5 17.5l3-3A4.6 4.6 0 0017 8l-3 3"/></svg><span>复制邀请链接</span></button>
-      <div class="roomno">房间号 <b>${esc(v.room)}</b></div>
-      <ol class="crew">${seated.map(({ p, s }) => `<li class="${p.online ? '' : 'off'}"><span class="av">${avImg(p)}</span><span class="cnm">${esc(p.name)}<small>${[s === v.me && '你', p.host && '房主', p.bot && '机器人', !p.online && '掉线'].filter(Boolean).join(' · ')}</small></span>${v.isHost && p.bot ? `<button class="kick" data-id="${s}">请离席</button>` : ''}</li>`).join('')}
-        ${n < SEATS ? `<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">${n < 2 ? '等一位领主入座' : '还有空位'}<em>.</em><em>.</em><em>.</em></span>${v.isHost ? '<button class="addbot">加个机器人</button>' : ''}</li>` : ''}
-      </ol>
-      <div class="cfg">
-        <div class="cfgrow"><span>起始筹码</span>${seg('stack', STACKS.map((x) => [x, fmt(x)]), v.stack)}</div>
-        <div class="cfgrow"><span>盲注</span>${seg('bb', BLINDS.map(([a, b]) => [b, `${a}/${b}`]), v.bb)}</div>
-        <div class="cfgrow"><span>行动时间</span>${seg('timer', TIMERS.map((t) => [t, t ? `${t} 秒` : '不限']), v.timer)}</div>
-      </div>
-      ${v.isHost
-        ? `<button id="go" class="btn primary big" ${n < MIN_P ? 'disabled' : ''}>${n < MIN_P ? `至少 ${MIN_P} 人` : '开始发牌'}</button>`
-        : '<p class="sub">等房主发牌</p>'}
-    </div>
-    <div class="lobby-r">
-      <h3>我的形象</h3>
-      ${editorHtml(code)}
-    </div>
-  </section>`;
-  $('#cp').onclick = () => copyInvite($('#cp'));
-  $('#go')?.addEventListener('click', () => { sfx.press(); room.send({ type: 'start' }); });
-  app.querySelectorAll('.seg button').forEach((b) => b.onclick = () => {
-    const k = b.parentElement.dataset.k;
+  <section class="gate chamber"><div class="g-scene">
+    <span class="h-code" title="房间号">${esc(v.room)}</span>
+    ${frames}
+    <button type="button" class="h-obj h-stack ${ro}" id="oStack" title="起始筹码">${potHtml(v.stack)}<span class="h-val">${fmt(v.stack)}</span></button>
+    <button type="button" class="h-obj h-blinds ${ro}" id="oBlinds" title="盲注"><span class="pair"><img src="${ART}blind-s.webp" alt=""><img src="${ART}blind-b.webp" alt=""></span><span class="h-val">${v.sb}/${v.bb}</span></button>
+    <button type="button" class="h-obj h-timer ${ro} ${v.timer ? '' : 'out'}" id="oTimer" title="行动时间"><span class="candle"><span class="wax"></span><span class="flame"></span></span><span class="h-val">${v.timer ? `${v.timer} 秒` : '不限'}</span></button>
+    <button type="button" class="h-obj h-scroll" id="cp" title="复制邀请链接"><span class="h-val">邀请</span></button>
+    <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${host ? '开始' : '稍候'}</b></button>
+  </div></section>`;
+  $('#cp').onclick = async () => {
+    const url = inviteUrl(v.room);
+    try { await navigator.clipboard.writeText(url); } catch { prompt('复制这个链接发给朋友：', url); return; }
+    sfx.seal(); toast('邀请链接已复制');
+    $('#cp')?.animate([{ translate: '-50% -50%' }, { translate: '-50% calc(-50% - .8em)' }, { translate: '-50% -50%' }], { duration: 320, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+  };
+  if (canGo) $('#go').onclick = () => { sfx.press(); room.send({ type: 'start' }); };
+  const cfg = (patch, snd) => { if (!host) return; snd(); room.send({ type: 'config', stack: v.stack, bb: v.bb, timer: v.timer, ...patch }); };
+  $('#oStack').onclick = () => cfg({ stack: nextOf(STACKS, v.stack) }, () => sfx.pour(6));
+  $('#oBlinds').onclick = () => cfg({ bb: nextOf(BLINDS.map((b) => b[1]), v.bb) }, () => sfx.coins(2));
+  $('#oTimer').onclick = () => cfg({ timer: nextOf(TIMERS, v.timer) }, () => sfx.tick());
+  app.querySelectorAll('.h-obj, .h-face, .g-go').forEach((b) => b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !b.classList.contains('ro')) sfx.hover(); }));
+  app.querySelectorAll('.h-kick').forEach((b) => b.onclick = () => { sfx.seal(); room.kickBot(room.state.players[+b.dataset.s]?.id); });
+  app.querySelectorAll('[data-empty]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); seatMenu(b, +b.dataset.empty, v); });
+  // 点自己的画框，换一张肖像
+  const face = $('#myFace');
+  if (face) face.onclick = () => {
+    const d = $('#facesd');
+    const paint = (c) => { d.querySelector('.faces').innerHTML = editorHtml(c); bindEditor(d, c, (nc) => { saveAvatar(nc); sfx.tick(); room.reident(); paint(nc); }); };
+    paint(myAvatar(getName()));
     sfx.tick();
-    room.send({ type: 'config', stack: v.stack, bb: v.bb, timer: v.timer, [k]: +b.dataset.v });
-  });
-  app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.seal(); room.addBot(); });
-  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => room.kickBot(room.state.players[+b.dataset.id]?.id));
-  bindEditor(app, code, (c) => { saveAvatar(c); sfx.tick(); room.reident(); });
+    d.showModal();
+  };
 }
 
 // ---------- 牌 ----------

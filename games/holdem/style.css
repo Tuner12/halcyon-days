@@ -3,7 +3,7 @@ body {
   --cream: #f3e6cf;
   --dim: rgba(243, 230, 207, .62);
   --gold: #f0c96a;
-  --num: "Kreon", Georgia, "Times New Roman", serif;
+  --num: "Kreon", "LXGW WenKai", serif;
   --title: "Noto Serif SC", "Songti SC", "STSong", serif;
   --top: 42px;
   --enamel: linear-gradient(#2a3f8f, #18265a);
@@ -204,8 +204,8 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .pc .bk, .pc.back { background: #1a2a66 url(../../assets/council/back.webp) center / cover; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.55); }
 .pc .bk { transform: rotateY(180deg); }
 .pc .fc b { position: absolute; left: 7%; top: 3%; font: 700 calc(var(--cw) * .4)/1 var(--num); letter-spacing: -.04em; }
-.pc .fc i { position: absolute; left: 9%; top: 34%; font: 400 calc(var(--cw) * .3)/1 serif; font-style: normal; }
-.pc .fc u { position: absolute; right: 6%; bottom: 2%; font: 400 calc(var(--cw) * .66)/1 serif; text-decoration: none; opacity: .92; }
+.pc .fc i { position: absolute; left: 9%; top: 34%; font: 900 calc(var(--cw) * .28)/1 "Noto Serif SC", serif; font-style: normal; }
+.pc .fc u { position: absolute; right: 6%; bottom: 2%; font: 900 calc(var(--cw) * .62)/1 "Noto Serif SC", serif; text-decoration: none; opacity: .92; }
 .pc { color: #1d1712; }
 .pc.s-h, .pc.s-d { color: #b3231c; }
 .pc.four.s-d { color: #1d4fa8; }
@@ -625,3 +625,55 @@ body { font-family: var(--hand); }
 .wait img { width: 84px; height: 84px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.6)); animation: bob 2.4s ease-in-out infinite; }
 /* 宽屏：行动区紧挨在自己座位右侧 */
 .wide .dock { left: calc(var(--cx) + 128px); right: auto; bottom: 18px; width: min(360px, calc(100vw - var(--cx) - 146px)); }
+
+/* ---------- 大厅：议事厅后墙（assets/council/lobby.webp，定位方式同 shared/gate.css） ---------- */
+.gate.chamber { --g-strip: .44; --g-go-x: 50; --g-go-y: 87.8; --g-go-w: 8.4; --g-go-h: 12; --g-go-size: 1.7em; --g-glow-d: 190%;
+  --g-go-ink: #ffe9b0; --g-go-edge: #0d1640; --g-glow: rgba(255, 206, 110, .75); }
+.gate.chamber .g-scene { background: url(../../assets/council/lobby.webp) center / cover no-repeat; }
+.g-go.idle::before { animation: none !important; opacity: .08; } .g-go.idle b { opacity: .5; }
+.h-code { left: 50%; top: 7.1%; font: 700 2.3em var(--num); letter-spacing: .3em; text-indent: .3em; color: #33200a; text-shadow: 0 1px 0 rgba(255, 232, 160, .55); }
+/* 九个画框：3 × 3，蓝色内芯就是肖像位 */
+.h-seat { width: 8.3%; height: 11.1%; }
+.h-seat.s0 { left: 36.5%; top: 20.8%; } .h-seat.s1 { left: 50%; top: 20.8%; } .h-seat.s2 { left: 63.6%; top: 20.8%; }
+.h-seat.s3 { left: 36.5%; top: 39.4%; } .h-seat.s4 { left: 50%; top: 39.4%; } .h-seat.s5 { left: 63.6%; top: 39.4%; }
+.h-seat.s6 { left: 36.5%; top: 58%; } .h-seat.s7 { left: 50%; top: 58%; } .h-seat.s8 { left: 63.6%; top: 58%; }
+.h-face { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 1px; background: none; box-shadow: none; overflow: hidden; display: block; }
+.h-face:hover:not(:disabled) { background: none; } .h-face:active:not(:disabled) { transform: none; box-shadow: none; }
+.h-face img { display: block; width: 100%; height: 100%; object-fit: cover; animation: h-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes h-in { from { opacity: 0; transform: scale(1.18); } }
+.h-seat.off .h-face img { filter: grayscale(.9) brightness(.6); }
+.h-seat.own .h-face { box-shadow: 0 0 0 .2em #f6cf5a, 0 0 1.4em rgba(246, 207, 90, .65); transition: box-shadow .2s; }
+.h-seat.own .h-face:hover { box-shadow: 0 0 0 .28em #ffe9a8, 0 0 2em rgba(255, 226, 150, .9); }
+.h-seat.own .h-face:hover img { transform: scale(1.06); transition: transform .25s; }
+.h-face .tl { position: absolute; left: 0; top: 0; padding: .05em .45em .1em; font: 700 .95em var(--hand); font-style: normal; color: #f3e6cf; background: rgba(8, 12, 30, .8); border-bottom-right-radius: .45em; }
+/* 名字写在画框下的小铜牌上 */
+.h-name { position: absolute; left: 50%; top: 126.6%; translate: -50% -50%; max-width: 6.2em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 900 .98em/1.2 var(--title); letter-spacing: .02em; color: #2c1a06; text-shadow: 0 1px 0 rgba(255, 232, 160, .5); }
+/* 空画框：房主点开能请机器人、自己点开能换到这个座 */
+button.h-face[data-empty]::before { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(246, 207, 90, .32), transparent 70%); opacity: .35; transition: opacity .2s; }
+button.h-face[data-empty]:hover::before { opacity: 1; }
+.h-kick { position: absolute; right: -.8em; top: -.8em; width: 1.8em; height: 1.8em; padding: 0; border: 0; border-radius: 50%; background: #5a1a14; box-shadow: 0 0 0 .13em #e3c47c, 0 .2em .4em rgba(0,0,0,.6); opacity: 0; transition: opacity .15s, transform .12s; }
+.h-kick::before, .h-kick::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 8%; background: #f3e6cf; transform: rotate(45deg); } .h-kick::after { transform: rotate(-45deg); }
+.h-seat:hover .h-kick, .h-kick:focus-visible { opacity: 1; } .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); }
+@media (hover: none) { .h-kick { opacity: .85; } }
+/* 桌上的物件：金币堆是起始筹码，两枚徽章是盲注，蜡烛是行动时间，卷轴是邀请 */
+.h-obj { display: grid; justify-items: center; align-content: end; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transition: filter .2s; }
+.h-obj:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .7)); }
+.h-obj.ro, .h-obj.ro:hover { cursor: var(--cur); filter: none; }
+.h-obj:active:not(:disabled):not(.ro) { transform: none; box-shadow: none; translate: -50% calc(-50% + .15em); }
+.h-val { position: absolute; left: 50%; top: 100%; translate: -50% .2em; white-space: nowrap; padding: .12em .6em .18em; font: 700 1.3em/1 var(--num); color: #2a1a08; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 .15em .15em rgba(0,0,0,.55)); }
+.h-timer .h-val, .h-scroll .h-val { font-family: var(--hand); font-weight: 700; }
+.h-stack { left: 36%; top: 72.2%; width: 7em; height: 4.2em; --coin: 3em; }
+.h-stack .pile { align-items: flex-end; }
+.h-blinds { left: 43.6%; top: 72.6%; width: 6em; height: 3.4em; }
+.h-blinds .pair { display: flex; align-items: flex-end; }
+.h-blinds .pair img { width: 2.7em; height: 2.7em; filter: drop-shadow(0 .2em .15em rgba(0,0,0,.6)); }
+.h-blinds .pair img + img { width: 3.1em; height: 3.1em; margin-left: -.5em; }
+.h-timer { left: 56.4%; top: 72%; width: 2.4em; height: 5em; }
+.h-timer .candle { --p: 1; position: relative; left: auto; right: auto; bottom: auto; width: 1.6em; height: 4.8em; }
+.h-timer.out .candle .flame, .h-timer.out .candle::after { display: none; }
+.h-timer.out .candle { --p: .75; }
+.h-scroll { left: 63%; top: 72.4%; width: 6.5em; height: 3em; }
+.h-scroll .h-val { translate: -50% .5em; }
+.h-stack:not(.ro):active .coins img, .h-blinds:not(.ro):active img { filter: brightness(1.2); }
+dialog#facesd { max-width: 400px; border: 3px solid; border-image: var(--brass) 1; border-radius: 0; color: var(--cream); background: var(--stone); box-shadow: 0 0 0 2px #07080c, 0 24px 60px rgba(0,0,0,.7); }
+dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--title); letter-spacing: .24em; color: #f3c64e; text-shadow: 0 2px 0 #07080c; }
