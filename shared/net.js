@@ -29,12 +29,17 @@ export function myId() {
   return id;
 }
 
-// 联机库是异步加载的（330KB，不该挡住页面第一屏）；真要连的时候等它到位，最多等 15 秒
-const mqttReady = () => new Promise((resolve, reject) => {
-  const t0 = Date.now();
-  const tick = () => (window.mqtt ? resolve() : Date.now() - t0 > 15000 ? reject(new Error('联机库没有加载成功')) : setTimeout(tick, 50));
-  tick();
-});
+// 联机库有 300 多 KB，进房间才用得上：不放在页面里，真要连的时候再取（页面里已经有的就直接用）
+let mqttLoading = null;
+const mqttReady = () => (window.mqtt ? Promise.resolve() : (mqttLoading ||= new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = new URL('./mqtt.min.js?v=20261130153002', import.meta.url).href;
+  s.onload = () => (window.mqtt ? resolve() : reject(new Error('联机库没有加载成功')));
+  s.onerror = () => { mqttLoading = null; reject(new Error('联机库没有加载成功')); };
+  document.head.append(s);
+})));
+// 页面空下来以后先悄悄取回来，点“开一桌”时就不用等
+export const warmNet = () => { (window.requestIdleCallback || setTimeout)(() => mqttReady().catch(() => {}), { timeout: 4000 }); };
 
 // 多中继连接：topics 为要订阅的主题；onMsg(obj) 收到去重后的消息
 function multiConnect(topics, onMsg, onStatus) {

@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Halcyon Days</title>
 <link rel="icon" href="assets/logo-site.png">
+<link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130152606">
+<link rel="stylesheet" href="shared/base.css?v=20261130153002">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -54,7 +55,7 @@
   /* 小镇地图：手机上可以像卷轴一样左右拖 */
   .scrollmap { position: fixed; inset: var(--bar) 0 0 0; overflow-x: auto; overflow-y: hidden; display: grid; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .scrollmap::-webkit-scrollbar { display: none; }
-  .map { position: relative; width: max(100vw, calc((100dvh - var(--bar)) * 1.5)); aspect-ratio: 3 / 2; overflow: clip; background: #2a211a url(assets/town.jpg) center / cover; }
+  .map { position: relative; width: max(100vw, calc((100dvh - var(--bar)) * 1.5)); aspect-ratio: 3 / 2; overflow: clip; background: #2a211a url(assets/town.webp) center / cover; }
   .map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(12, 8, 5, .55) 100%); }
 
   /* 每个地点是盖在建筑上的一块可点区域，招牌挂在里面 */
@@ -70,7 +71,7 @@
   .veil.on { opacity: 1; }
   .spot { position: absolute; z-index: 2; display: block; text-decoration: none; outline: none; -webkit-tap-highlight-color: transparent; }
   /* 建筑本身的悬停：把这一块画面单独叠一层，悬停时变亮、放大一点浮起来，边缘用蒙版渐隐 */
-  .bld { position: absolute; inset: -6%; background: linear-gradient(rgba(255, 226, 160, .3), rgba(255, 226, 160, .3)), url(assets/town.jpg); background-repeat: no-repeat; background-blend-mode: screen; opacity: 0; pointer-events: none;
+  .bld { position: absolute; inset: -6%; background: linear-gradient(rgba(255, 226, 160, .3), rgba(255, 226, 160, .3)), url(assets/town.webp); background-repeat: no-repeat; background-blend-mode: screen; opacity: 0; pointer-events: none;
     -webkit-mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%); mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%);
     transform-origin: 50% 85%; transition: opacity .2s, transform .28s cubic-bezier(.2,1.4,.4,1); }
   .spot:hover .bld, .spot:focus-visible .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); }
@@ -81,13 +82,13 @@
   .plaque .lab { position: absolute; left: 50%; top: var(--ty, 60%); transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
   .plaque b { display: block; font: 900 21px/1.15 var(--title); letter-spacing: .12em; }
   .plaque small { display: block; margin-top: 1px; font: 700 12px var(--hand); letter-spacing: .1em; }
-  .p-stone { --ar: 380 / 249; --ty: 62%; background-image: url(assets/sign-stone.png); color: #ffe7a6; }
+  .p-stone { --ar: 380 / 249; --ty: 62%; background-image: url(assets/sign-stone.webp); color: #ffe7a6; }
   .p-stone b { text-shadow: 0 2px 0 #1a1c24, 0 0 10px rgba(255, 190, 80, .6); } .p-stone small { color: #cfd6e6; }
-  .p-shield { --ar: 380 / 235; --ty: 54%; background-image: url(assets/sign-shield.png); color: #ffd97a; }
+  .p-shield { --ar: 380 / 235; --ty: 54%; background-image: url(assets/sign-shield.webp); color: #ffd97a; }
   .p-shield b { text-shadow: 0 2px 0 #0d1640; } .p-shield small { color: #c9d4ff; }
-  .p-barrel { --ar: 380 / 268; --ty: 63%; --pw: 150px; background-image: url(assets/sign-barrel.png); color: #fff0cf; }
+  .p-barrel { --ar: 380 / 268; --ty: 63%; --pw: 150px; background-image: url(assets/sign-barrel.webp); color: #fff0cf; }
   .p-barrel b { text-shadow: 0 2px 0 #2a1608; } .p-barrel small { color: #e9cf9a; }
-  .p-plank { --ar: 380 / 240; --ty: 62%; --pw: 150px; background-image: url(assets/sign-plank.png); color: #2a1608; }
+  .p-plank { --ar: 380 / 240; --ty: 62%; --pw: 150px; background-image: url(assets/sign-plank.webp); color: #2a1608; }
   .p-plank b { text-shadow: 0 1px 0 rgba(255, 230, 190, .45); } .p-plank small { color: #4a2e18; }
   .spot:hover .plaque, a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.12); }
   @keyframes sway { 20% { transform: rotate(6deg); } 45% { transform: rotate(-4deg); } 70% { transform: rotate(2deg); } 100% { transform: none; } }
@@ -142,7 +143,7 @@
 </head>
 <body>
 <header class="hbar">
-  <a class="hlogo" href="./"><img src="assets/logo-site.png" alt=""><b>Halcyon Days</b></a>
+  <a class="hlogo" href="./"><img src="assets/logo-site.webp" alt=""><b>Halcyon Days</b></a>
   <div class="hright">
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
@@ -197,8 +198,8 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261130152606', 'shared/gate.css?v=20261130152606', 'shared/door.js?v=20261130152606', 'games/yaoshan/style.css?v=20261130152606', 'games/yaoshan/app.js?v=20261130152606',
-    'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp'];
+  const WARM = ['shared/base.css?v=20261130153002', 'shared/gate.css?v=20261130153002', 'shared/door.js?v=20261130153002', 'games/yaoshan/style.css?v=20261130153002', 'games/yaoshan/app.js?v=20261130153002', 'games/yaoshan/engine.js?v=20261130153002', 'games/yaoshan/vfx.js?v=20261130153002', 'games/yaoshan/props.js?v=20261130153002', 'games/yaoshan/sound.js?v=20261130153002', 'shared/net.js?v=20261130153002', 'shared/gate.js?v=20261130153002', 'shared/avatar.js?v=20261130153002', 'shared/account.js?v=20261130153002',
+    'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
   // 提前把游戏页准备好：支持的浏览器在鼠标靠近时直接预渲染，其余的至少先把文件取回来
@@ -256,8 +257,8 @@
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130152606';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130152606';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130153002';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130153002';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

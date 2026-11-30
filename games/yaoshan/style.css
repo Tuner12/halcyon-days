@@ -9,6 +9,8 @@ body {
   --top: 42px;
   background: #140f1c url(../../assets/magic/bg3.jpg) center / cover fixed;
 }
+/* 门还关着的时候不去取大背景图：先把带宽留给门板和门后的第一屏 */
+html.door-shut body { background-image: none; }
 body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(0,0,0,.05) 20%, rgba(0,0,0,.5) 100%), linear-gradient(rgba(0,0,0,.1) 45%, rgba(0,0,0,.6)); pointer-events: none; z-index: 0; }
 body.ingame { overflow: hidden; overscroll-behavior: none; }
 main { position: relative; z-index: 1; }
@@ -94,7 +96,7 @@ button.btn.big { font-size: 19px; padding: .55em 1.4em; }
 
 /* ---------- 符石：八角石符（石板是画出来的图，法术图嵌在中间的凹槽里） ---------- */
 .stone { --w: 64px; position: relative; display: inline-block; flex: none; width: var(--w); height: var(--w); filter: drop-shadow(0 4px 3px rgba(0,0,0,.65)); }
-.stone .rock { position: absolute; inset: 0; background: url(../../assets/magic/stone-f.png) center / contain no-repeat; }
+.stone .rock { position: absolute; inset: 0; background: url(../../assets/magic/stone-f.webp) center / contain no-repeat; }
 .stone:nth-child(2n) .rock { transform: rotate(90deg); }
 .stone:nth-child(3n) .rock { transform: rotate(-90deg); }
 .stone i { position: absolute; inset: 11.5%; border-radius: 50%; background: #222 center / cover; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.75), inset 0 3px 6px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.25); }
@@ -104,7 +106,7 @@ button.btn.big { font-size: 19px; padding: .55em 1.4em; }
   background: radial-gradient(ellipse 34% 26% at 36% 36%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%), linear-gradient(155deg, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 60%, #1a1020));
   color: #fff; font: 700 calc(var(--w) * .26) / 1 var(--num); box-shadow: 0 0 0 2px #1f1810, 0 2px 3px rgba(0,0,0,.5); text-shadow: 0 1px 0 #1f1810, 0 -1px 0 #1f1810, 1px 0 0 #1f1810, -1px 0 0 #1f1810;
 }
-.stone.back .rock { background-image: url(../../assets/magic/stone-b.png); }
+.stone.back .rock { background-image: url(../../assets/magic/stone-b.webp); }
 .stone.sm { --w: 38px; }
 .stone.xs { --w: 28px; }
 .stone.sm b, .stone.xs b { box-shadow: 0 0 0 1.5px #1f1810; }
@@ -355,7 +357,7 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 .fx-bolt.blade { width: 42px; height: 42px; background: none; border: 7px solid transparent; border-top-color: color-mix(in srgb, var(--c) 35%, #fff); border-right-color: var(--c); box-shadow: none; filter: drop-shadow(0 0 8px var(--c)); }
 .fx-bolt.rock { width: 32px; height: 28px; border-radius: 30% 42% 35% 46%; background: linear-gradient(135deg, #e3b56a, #7a5326); box-shadow: 0 0 16px 4px rgba(227, 181, 106, .6); }
 .fx-bolt.raven { width: 54px; height: 26px; border-radius: 0; background: #12151c; clip-path: polygon(0 55%, 28% 0, 50% 42%, 72% 0, 100% 55%, 62% 70%, 50% 100%, 38% 70%); box-shadow: none; filter: drop-shadow(0 0 7px #8aa0ff); }
-.fx-stone { width: 44px; height: 44px; background: url(../../assets/magic/stone-b.png) center / contain no-repeat; filter: drop-shadow(0 0 8px rgba(246, 207, 90, .8)); }
+.fx-stone { width: 44px; height: 44px; background: url(../../assets/magic/stone-b.webp) center / contain no-repeat; filter: drop-shadow(0 0 8px rgba(246, 207, 90, .8)); }
 .fx-num span { position: relative; display: block; font: 700 68px/1 var(--num); letter-spacing: -.02em; white-space: nowrap; color: #1c0705; -webkit-text-stroke: 10px #1c0705; filter: drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255, 50, 30, .6)); }
 .fx-num span::after { content: attr(data-t); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0; background: linear-gradient(#ffd0bd 16%, #ff4a36 54%, #b3160f 90%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .fx-num.heal span { font-size: 54px; color: #0d2410; -webkit-text-stroke-color: #0d2410; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(120, 230, 110, .6)); }

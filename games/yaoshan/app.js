@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130152606';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130152606';
-import { openPropMenu, playProp } from './props.js?v=20261130152606';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130152606';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130152606';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130152606';
-import { scoped } from '../../shared/account.js?v=20261130152606';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130152606';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130153002';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130153002';
+import { openPropMenu, playProp } from './props.js?v=20261130153002';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130153002';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130153002';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130153002';
+import { scoped } from '../../shared/account.js?v=20261130153002';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130153002';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -75,7 +75,8 @@ const ident = () => ({ name: getName(), stars: myRank().stars, av: myAvatar(getN
 function pushIdent() { if (isHost) hostDo(ME, { type: 'join', ...ident() }); else net?.send({ t: 'hello', ...ident() }); }
 
 const ART = (n) => `../../assets/magic/s${n}.jpg`;
-const stone = (n, cls = '') => `<span class="stone ${cls}" style="--c:${SPELLS[n].color}" title="${n} 号 ${SPELLS[n].name}"><span class="rock"></span><i style="background-image:url(${ART(n)})"></i><b>${n}</b></span>`;
+const THUMB = (n) => `../../assets/magic/t${n}.jpg`; // 符石只有几十像素大，用小图
+const stone = (n, cls = '') => `<span class="stone ${cls}" style="--c:${SPELLS[n].color}" title="${n} 号 ${SPELLS[n].name}"><span class="rock"></span><i style="background-image:url(${THUMB(n)})"></i><b>${n}</b></span>`;
 const stoneBack = (cls = '') => `<span class="stone back ${cls}"><span class="rock"></span></span>`;
 
 $('#btnRules').onclick = () => {
@@ -705,6 +706,6 @@ async function start() {
 }
 
 if (!localStorage.getItem('yaoshan-rules-seen2')) { localStorage.setItem('yaoshan-rules-seen2', '1'); setTimeout(() => $('#btnRules').click(), 300); }
-if (!ROOM) renderHome();
+if (!ROOM) { renderHome(); setTimeout(warmNet, 2500); }
 else if (!getName()) renderNameGate();
 else start();

@@ -4,25 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>盲咒 · Halcyon Days</title>
-<link rel="icon" href="../../assets/icon-yaoshan.png?v=3">
+<link rel="icon" href="../../assets/icon-yaoshan-64.png">
 <link rel="apple-touch-icon" href="../../assets/icon-yaoshan.png?v=3">
-<link rel="stylesheet" href="../../shared/base.css?v=20261130152606">
-<link rel="stylesheet" href="../../shared/gate.css?v=20261130152606">
-<link rel="stylesheet" href="style.css?v=20261130152606">
-<script src="../../shared/door.js?v=20261130152606" data-door="tower" data-sound="yaoshan-sound" data-wait="../../assets/gate/tower-scene.webp" data-ready="#app > *"></script>
+<link rel="preload" as="image" href="../../assets/doors/tower-l.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/doors/tower-r.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/gate/tower-scene.webp" fetchpriority="high">
+<link rel="stylesheet" href="../../shared/base.css?v=20261130153002">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261130153002">
+<link rel="stylesheet" href="style.css?v=20261130153002">
+<script src="../../shared/door.js?v=20261130153002" data-door="tower" data-sound="yaoshan-sound" data-wait="../../assets/gate/tower-scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261130153002">
+<link rel="modulepreload" href="engine.js?v=20261130153002">
+<link rel="modulepreload" href="vfx.js?v=20261130153002">
+<link rel="modulepreload" href="props.js?v=20261130153002">
+<link rel="modulepreload" href="sound.js?v=20261130153002">
+<link rel="modulepreload" href="../../shared/net.js?v=20261130153002">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261130153002">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261130153002">
+<link rel="modulepreload" href="../../shared/account.js?v=20261130153002">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css" media="print" onload="this.media='all'">
-<link rel="preload" as="image" href="../../assets/magic/bg3.jpg">
-<link rel="preload" as="image" href="../../assets/gate/tower-scene.webp">
-<script async src="../../shared/mqtt.min.js?v=20261130152606"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="tb-name" href="../../" aria-label="Halcyon Days"><img src="../../assets/magic/logo.png" alt=""><b>Blind Spell</b></a>
+  <a class="tb-name" href="../../" aria-label="Halcyon Days"><img src="../../assets/magic/logo.webp" alt=""><b>Blind Spell</b></a>
   <span class="tb-stat hp hidden" id="tbHp" title="你的生命"><svg viewBox="0 0 32 32"><path d="M16 27C9 21 4 17 4 11.500A6.500 6.500 0 0116 8a6.500 6.500 0 0112 3.500C28 17 23 21 16 27z"/></svg><b></b></span>
   <span class="tb-stat pts hidden" id="tbPts" title="你的得分，先到 8 分获胜"><svg viewBox="0 0 32 32"><path d="M16 4l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300L16 23.100 8.600 27l1.400-8.300-6-5.900 8.300-1.200z"/></svg><b></b></span>
   <span class="tb-mid" id="tbMid"></span>
@@ -71,6 +80,6 @@
   <form method="dialog"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="app.js?v=20261130152606"></script>
+<script type="module" src="app.js?v=20261130153002"></script>
 </body>
 </html>
