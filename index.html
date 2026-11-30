@@ -109,7 +109,9 @@
   .recent .when { font-size: 12px; color: #8a744f; }
   .recent .code { font: 700 13px "Kreon", Georgia, serif; letter-spacing: .1em; color: #8a744f; margin-left: 6px; }
 
-  .swipe { position: fixed; left: 50%; top: calc(var(--bar) + 12px); transform: translateX(-50%); z-index: 8; padding: 4px 14px; border-radius: 99px; background: rgba(20, 14, 9, .78); color: #f3e6cf; font: 700 13px var(--hand); letter-spacing: .1em; pointer-events: none; transition: opacity .4s; display: none; }
+  .swipe { position: fixed; right: 6px; top: 50%; z-index: 8; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; background: rgba(20, 14, 9, .7); pointer-events: none; transition: opacity .4s; display: none; animation: nudge 1.4s ease-in-out infinite; }
+  .swipe::before { content: ""; position: absolute; left: 10px; top: 11px; width: 10px; height: 10px; border: solid #f3e6cf; border-width: 3px 3px 0 0; transform: rotate(45deg); border-radius: 1px; }
+  @keyframes nudge { 50% { transform: translateX(-7px); } }
   .swipe.off { opacity: 0; }
   @media (max-width: 700px) {
     .swipe { display: block; }
@@ -148,7 +150,7 @@
   <div class="map" id="map"></div>
 </main>
 <aside class="recent" id="recent"></aside>
-<div class="swipe" id="swipe">左右滑动逛逛小镇</div>
+<div class="swipe" id="swipe" aria-hidden="true"></div>
 
 <script>
   // 地图上的地点：x/y/w/h 是建筑在画面里占的范围（百分比），sx/sy 是招牌在这个范围里的位置
@@ -236,8 +238,7 @@
     const me = currentAccount();
     if (me) {
       dlg.innerHTML = `<h2>我的账号</h2><div class="me"><img src="${avatarUrl(myAvatar(me))}" alt="">${esc(me)}</div>
-        <form method="dialog"><button class="go" value="close">好</button><button class="alt" type="button" id="out">退出登录</button></form>
-        <p class="note">头像在游戏大厅里捏</p>`;
+        <form method="dialog"><button class="go" value="close">好</button><button class="alt" type="button" id="out">退出登录</button></form>`;
       dlg.querySelector('#out').onclick = () => { logout(); mode = 'login'; paint(); dlg.close(); };
     } else {
       const reg = mode === 'register';
@@ -247,8 +248,7 @@
         ${reg ? '<label>再输一次密码<input id="ap2" type="password" autocomplete="new-password" required></label>' : ''}
         <p class="err" id="ae"></p>
         <button class="go">${reg ? '注册' : '登录'}</button>
-        <button class="alt" type="button" id="sw">${reg ? '已有账号，去登录' : '没有账号，去注册'}</button></form>
-        <p class="note">账号只存在这台设备上</p>`;
+        <button class="alt" type="button" id="sw">${reg ? '已有账号，去登录' : '没有账号，去注册'}</button></form>`;
       dlg.querySelector('#sw').onclick = () => { mode = reg ? 'login' : 'register'; open(); };
       dlg.querySelector('#af').onsubmit = async (e) => {
         e.preventDefault();
