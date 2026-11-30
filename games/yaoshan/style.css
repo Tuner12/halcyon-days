@@ -225,9 +225,14 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
   --rim2: color-mix(in srgb, var(--c) 34%, #17141c);
   position: absolute; left: 50%; bottom: 0; width: 168px; height: 240px; margin-left: -84px;
   transform-origin: 50% 100%; transform: translateY(var(--y)) rotate(var(--r)) scale(var(--s));
-  transition: transform .17s cubic-bezier(.2,.9,.3,1.25), filter .2s; will-change: transform;
-  filter: drop-shadow(0 7px 7px rgba(0,0,0,.55));
+  transition: transform .17s cubic-bezier(.2,.9,.3,1.25); will-change: transform;
 }
+/* 牌的阴影和光晕：垫在牌背后的一层，状态变化时只切透明度。
+   （以前直接给牌身挂 drop-shadow 滤镜，悬停、拖动时每帧都要重算，只有 30 帧左右） */
+.card .halo { position: absolute; inset: 3px 2px 1px; z-index: -1; border-radius: 14px 11px 15px 12px; pointer-events: none; box-shadow: 0 8px 12px rgba(0,0,0,.55); }
+.card .halo::before, .card .halo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .18s; will-change: opacity; }
+.card .halo::before { box-shadow: 0 0 0 1.5px rgba(160, 242, 255, .85), 0 0 10px 2px rgba(110, 225, 255, .9), 0 0 22px 6px rgba(80, 215, 255, .55); }
+.card .halo::after { box-shadow: 0 0 0 1.5px rgba(255, 233, 168, .95), 0 0 12px 3px rgba(246, 207, 90, .9), 0 0 26px 8px rgba(246, 207, 90, .55), 0 16px 16px rgba(0,0,0,.5); }
 /* 牌身：彩色外框，四角圆度不一 */
 .card .frame {
   position: absolute; inset: 0; border-radius: 15px 11px 16px 12px / 12px 16px 11px 15px;
@@ -319,20 +324,22 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 .card .pips i.seen { background: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 60%, #fff); }
 .card .pips i.used { background: rgba(255,255,255,.13); box-shadow: none; }
 
-.slot:not(.playable) .card { filter: saturate(.45) brightness(.6) drop-shadow(0 7px 7px rgba(0,0,0,.55)); }
-.hand:not(.live) .slot .card { filter: saturate(.8) brightness(.8) drop-shadow(0 7px 7px rgba(0,0,0,.55)); }
-.hand.live .slot.playable .card { filter: drop-shadow(0 0 3px #9ff2ff) drop-shadow(0 0 9px rgba(80, 215, 255, .85)) drop-shadow(0 7px 7px rgba(0,0,0,.55)); }
+.slot:not(.playable) .card { filter: saturate(.45) brightness(.6); }
+.hand:not(.live) .slot .card { filter: saturate(.8) brightness(.8); }
+.hand.live .slot.playable .card .halo::before { opacity: .8; }
 @media (hover: hover) {
   .slot:hover { z-index: 30; }
-  .slot:hover .card { transform: perspective(700px) translateY(-16px) rotate(0deg) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(calc(var(--s) * 1.28)); filter: drop-shadow(0 12px 10px rgba(0,0,0,.6)); }
-  .hand.live .slot.playable:hover .card { filter: drop-shadow(0 0 3px #9ff2ff) drop-shadow(0 0 12px rgba(80, 215, 255, .9)) drop-shadow(0 12px 10px rgba(0,0,0,.6)); }
+  .slot:hover .card { transform: perspective(700px) translateY(-16px) rotate(0deg) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(calc(var(--s) * 1.28)); }
+  .hand.live .slot.playable:hover .card .halo::before { opacity: 1; }
   .slot:hover .card::after { opacity: 1; }
 }
 .slot.sel { z-index: 40; }
-.slot.sel .card { transform: translate(var(--dx, 0px), -30px) rotate(0deg) scale(1.02) !important; filter: drop-shadow(0 0 3px #ffe9a8) drop-shadow(0 0 12px rgba(246, 207, 90, .8)) drop-shadow(0 14px 12px rgba(0,0,0,.6)) !important; }
+.slot.sel .card { transform: translate(var(--dx, 0px), -30px) rotate(0deg) scale(1.02) !important; }
+.slot.sel .card .halo::after { opacity: .85; } .slot.sel .card .halo::before { opacity: 0 !important; }
 .slot.drag { z-index: 50; }
-.slot.drag .card { transition: none; filter: drop-shadow(0 18px 14px rgba(0,0,0,.6)); }
-.slot.armed .card { filter: drop-shadow(0 0 4px #ffe9a8) drop-shadow(0 0 18px rgba(246, 207, 90, .95)) drop-shadow(0 18px 14px rgba(0,0,0,.6)) !important; }
+.slot.drag .card { transition: none; }
+.slot.drag .card .halo { box-shadow: 0 18px 18px rgba(0,0,0,.55); }
+.slot.armed .card .halo::after { opacity: 1 !important; } .slot.armed .card .halo::before { opacity: 0 !important; }
 
 /* ---------- 特效层 ---------- */
 #vfx { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }

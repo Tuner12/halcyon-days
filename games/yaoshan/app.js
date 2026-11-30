@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130165104';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130165104';
-import { openPropMenu, playProp } from './props.js?v=20261130165104';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130165104';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130165104';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130165104';
-import { scoped } from '../../shared/account.js?v=20261130165104';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130165104';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130170618';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130170618';
+import { openPropMenu, playProp } from './props.js?v=20261130170618';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130170618';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130170618';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130170618';
+import { scoped } from '../../shared/account.js?v=20261130170618';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130170618';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -74,7 +74,7 @@ function settleRank(v) {
 const ident = () => ({ name: getName(), stars: myRank().stars, av: myAvatar(getName()) });
 function pushIdent() { if (isHost) hostDo(ME, { type: 'join', ...ident() }); else net?.send({ t: 'hello', ...ident() }); }
 
-const ART = (n) => `../../assets/magic/s${n}.jpg`;
+const ART = (n) => `../../assets/magic/c${n}.webp`; // 牌面插画：360px 就够（原图 512px 在 s*.jpg）
 const THUMB = (n) => `../../assets/magic/t${n}.jpg`; // 符石只有几十像素大，用小图
 const stone = (n, cls = '') => `<span class="stone ${cls}" style="--c:${SPELLS[n].color}" title="${n} 号 ${SPELLS[n].name}"><span class="rock"></span><i style="background-image:url(${THUMB(n)})"></i><b>${n}</b></span>`;
 const stoneBack = (cls = '') => `<span class="stone back ${cls}"><span class="rock"></span></span>`;
@@ -325,7 +325,20 @@ const TIPS = [
 ];
 // 大厅：塔里的一面肖像墙。四个画框是四个座位，铜牌上是房间号，
 // 渡鸦叼着的卷轴是邀请链接，紫水晶是进阶规则的开关，祭台正面的徽记是开始。
+// 牌桌要用的图片：在大厅、选天赋时趁空闲先下载并解码，开局那一刻就不用现解码（会掉帧）
+let warmed = false;
+function warmTable() {
+  if (warmed) return;
+  warmed = true;
+  const A = '../../assets/magic/';
+  const list = [...Array.from({ length: 8 }, (_, k) => ART(k + 1)), ...Array.from({ length: 8 }, (_, k) => THUMB(k + 1)),
+    A + 'stone-f.webp', A + 'stone-b.webp', A + 'slate.jpg', A + 'bg3.jpg', A + 'fx-x.png', A + 'fx-slash.png', A + 'fx-splat.png', A + 'fx-crack.png'];
+  const go = (i) => { if (i >= list.length) return; const im = new Image(); im.src = list[i]; im.decode().catch(() => {}).finally(() => (window.requestIdleCallback || setTimeout)(() => go(i + 1))); };
+  (window.requestIdleCallback || setTimeout)(() => go(0), { timeout: 1500 });
+}
+
 function renderLobby(v) {
+  warmTable();
   const n = v.players.length;
   const code = myAvatar(getName());
   const seats = Array.from({ length: MAX_P }, (_, k) => {
@@ -419,6 +432,7 @@ function cardInner(s, info) {
     ...Array(info.unknown).fill(''),
   ].map((c) => `<i class="${c}"></i>`).join('') : '';
   return `
+    <span class="halo"></span>
     <span class="frame"></span>
     <span class="artf"></span>
     <span class="art" style="background-image:url(${ART(s.n)})"></span>
