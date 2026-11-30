@@ -3,9 +3,9 @@
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shake = (el) => el.animate([{ translate: '-50% -50%' }, { translate: 'calc(-50% - .5em) -50%' }, { translate: 'calc(-50% + .4em) -50%' }, { translate: 'calc(-50% - .25em) -50%' }, { translate: '-50% -50%' }], { duration: 320 });
 // 各主题里烛火的位置（x 是图宽的百分比，y 是图高的百分比）
-const FLAMES = { tower: [[37, 44.6], [39.1, 40.2], [60.8, 39.9], [62.8, 44.6]], tavern: [[35.9, 38.6], [64, 38.6]] };
+const FLAMES = { tower: [[37, 44.6], [39.1, 40.2], [60.8, 39.9], [62.8, 44.6]], tavern: [[35.9, 38.6], [64, 38.6]], council: [[39.1, 36.1], [60.8, 36.1]] };
 
-// theme: 'tower' | 'tavern'（议事厅的场景画好后再加）；title 用英文，空格处会折成两行；action 是大石牌上的字；lock=false 时不放房间号；extra 是游戏自己加的小玩意
+// theme: 'tower' | 'tavern' | 'council'；title 用英文，空格处会折成两行；action 是大石牌上的字；lock=false 时不放房间号；extra 是游戏自己加的小玩意
 export function gateHtml({ theme, title, name = '', action = '开一桌', lock = true, extra = '' }) {
   return `
   <section class="gate ${theme}"><div class="g-scene">

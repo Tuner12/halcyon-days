@@ -201,15 +201,11 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 .prompt { flex: 1; min-width: 0; align-self: flex-end; padding-bottom: 6px; text-align: center; color: var(--cream); font: 700 17px var(--hand); letter-spacing: .06em; line-height: 1.4; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); }
 .prompt:empty { display: none; }
 .prompt b { display: block; font: 900 26px var(--title); color: #f3c64e; letter-spacing: .08em; -webkit-text-stroke: 5px #3a1d0a; paint-order: stroke fill; text-shadow: 0 3px 0 #3a1d0a; margin-bottom: 2px; }
-.prompt small { display: block; font: 700 16px var(--hand); color: var(--cream); }
+.prompt small { display: block; font: 900 19px var(--title); letter-spacing: .14em; color: #f3c64e; -webkit-text-stroke: 4px #2a1508; paint-order: stroke fill; text-shadow: 0 2px 0 #2a1508; }
 .prompt em { font: 700 20px var(--num); font-style: normal; color: #f6cf5a; margin: 0 2px; }
 .ctrl { display: flex; gap: 12px; align-items: center; justify-content: center; min-height: 50px; flex-wrap: wrap; }
 #castT { animation: popin .22s cubic-bezier(.2,1.5,.4,1); }
 @keyframes popin { from { transform: scale(.6); opacity: 0; } }
-.dropzone { position: absolute; inset: 4px; border-radius: 20px; border: 3px dashed transparent; display: grid; place-items: center; font: 900 28px var(--title); letter-spacing: .2em; color: transparent; pointer-events: none; transition: all .15s; }
-.stage.drop > :not(.dropzone) { opacity: .2; }
-.stage.drop .dropzone { border-color: rgba(240, 201, 106, .4); color: rgba(240, 201, 106, .45); background: rgba(0,0,0,.18); }
-.stage.armed .dropzone { border-color: var(--gold); color: #f9e3a0; background: rgba(240, 201, 106, .14); transform: scale(1.01); }
 
 /* ---------- 手牌 ---------- */
 .hand { --cw: 130px; --s: .77; --step: 120px; position: relative; z-index: 6; display: flex; justify-content: center; align-items: flex-end; height: calc(var(--cw) * 1.43 + 6px); padding: 0 8px; }
@@ -450,7 +446,6 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
   .prompt { font-size: 13px; padding: 0 8px; }
   .prompt b { font-size: 19px; }
   button.btn.big { font-size: 17px; padding: .5em 1em; }
-  .dropzone { font-size: 22px; }
   .slot.sel .card { transform: translate(var(--dx, 0px), -18px) rotate(0deg) scale(1.02) !important; }
   .fx-card { zoom: .9; }
   .fx-banner span { font-size: 32px; padding: 8px 40px; }
@@ -660,3 +655,11 @@ dialog#setd { max-width: 340px; }
   .opps .rack { gap: 7px; max-width: 100%; }
   .opps .rack .stone { --w: clamp(36px, calc(((100cqi - (var(--n, 2) - 1) * 14px) / var(--n, 2) - 12px) / 5 - 7px), 64px); }
 }
+
+/* 施放按钮贴在选中的那张牌头顶上 */
+#castT { position: fixed; z-index: 55; translate: -50% -100%; min-width: 130px; font-size: 19px; padding: .34em 1.1em .34em 1.4em; animation: castin .18s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes castin { from { opacity: 0; scale: .6; } }
+
+/* 牌角的计数：已经出现的块数 / 这个编号一共几块 */
+.card .may { font: 700 13px/1.2 var(--num); letter-spacing: .04em; padding: 2px 7px; }
+.card .may b { font-size: 16px; }

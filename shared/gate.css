@@ -18,6 +18,14 @@
   --g-go-x: 50; --g-go-y: 76.5; --g-go-w: 12; --g-go-h: 17; --g-go-size: 2.1em; --g-glow-d: 150%;
   --g-go-ink: #ffe9b0; --g-go-edge: #2a1608; --g-glow: rgba(255, 186, 80, .7); }
 
+.gate.council { --g-img: url(../assets/gate/council-scene.jpg); --g-strip: .34;
+  --g-title-x: 50; --g-title-y: 19.4; --g-title-size: 2.5em; --g-title: #ffdf8a; --g-title-edge: #0d1640;
+  --g-name-x: 44.8; --g-name-y: 53; --g-name-w: 9; --g-name-size: 1.8em; --g-ink: #2a1c0c;
+  --g-code-x: 55.2; --g-code-y: 52; --g-code-w: 8.6; --g-code-size: 1.55em;
+  --g-seal-x: 59.4; --g-seal-y: 56.4; --g-seal-d: 3.2;
+  --g-go-x: 50; --g-go-y: 76; --g-go-w: 20; --g-go-h: 17; --g-go-size: 2.4em; --g-go-align: end; --g-glow-y: 27%; --g-glow-d: 46%;
+  --g-go-ink: #ffe9b0; --g-go-edge: #23140a; --g-glow: rgba(255, 206, 110, .75); }
+
 .gate { position: fixed; inset: var(--top, 42px) 0 0 0; overflow: hidden; z-index: 1; }
 .g-scene { --W: min(calc((100dvh - var(--top, 42px)) * 1.5), calc(100vw / var(--g-strip, .46)));
   position: absolute; left: 50%; top: 50%; width: var(--W); aspect-ratio: 3 / 2; translate: -50% -50%; font-size: calc(var(--W) / 100);

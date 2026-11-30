@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130150508';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130150508';
-import { openPropMenu, playProp } from './props.js?v=20261130150508';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130150508';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130150508';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130150508';
-import { scoped } from '../../shared/account.js?v=20261130150508';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130150508';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130150852';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130150852';
+import { openPropMenu, playProp } from './props.js?v=20261130150852';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130150852';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130150852';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130150852';
+import { scoped } from '../../shared/account.js?v=20261130150852';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130150852';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -406,7 +406,7 @@ function cardInner(s, info) {
     <span class="ribbon"><span class="cn">${s.name}</span></span>
     <span class="type">${KIND[s.kind]}</span>
     <span class="no"><span>${s.n}</span></span>
-    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}">${info.sure ? `确定有 ${info.sure}` : info.unknown ? `可能 ${info.unknown}` : '没有'}</span>` : ''}
+    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}" title="已经出现 ${info.used + info.seen} 块，共 ${s.n} 块${info.sure ? '；你面前确定有' : ''}"><b>${info.used + info.seen}</b>/${s.n}</span>` : ''}
     <span class="cd"><span>${hl(s.desc)}</span></span>
     ${info ? `<span class="pips">${pips}</span>` : ''}`;
 }
@@ -466,7 +466,7 @@ function renderGame(v) {
   let prompt = '';
   if (v.phase === 'play' && myTurn && !sp) {
     if (v.lastCast) prompt = `<small>接下来只能施放 <em>${v.lastCast}</em> 号及以上，或者结束回合</small>`;
-    else if (v.round === 1) prompt = '<small>选一张牌，拖到桌上</small>';
+    else if (v.round === 1) prompt = '<small>选一张牌，往上拖出</small>';
   }
 
   const dealt = v.round !== prevRound;
@@ -481,14 +481,13 @@ function renderGame(v) {
       </div>
       ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
       <div class="ctrl">
-        ${myTurn && sp && playable(sel) ? '<button id="castT" class="btn primary big cast">施放</button>' : ''}
         ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="btn">替掉线的人结束回合</button>' : ''}
       </div>
-      <div class="dropzone">松手施放</div>
     </div>
     <div class="merow">
       ${seatHtml(v, me, shown[me])}
       <div class="prompt ${myTurn ? 'go' : ''}">${prompt}</div>
+      ${myTurn && sp && playable(sel) ? '<button id="castT" class="btn primary cast">施放</button>' : ''}
       <button id="endT" class="btn endturn ${myTurn && v.casted ? 'ready' : ''}" ${myTurn && v.casted ? '' : 'disabled'}>结束回合</button>
     </div>
     <aside class="logside"><h3>施法记录</h3><ol>${logHtml(v)}</ol></aside>
@@ -499,6 +498,13 @@ function renderGame(v) {
 
   layoutHand();
   bindHand(v, playable);
+  // 施放按钮贴在选中的那张牌头顶上
+  const castBtn = $('#castT'), picked = app.querySelector('.slot.sel .card');
+  if (castBtn && picked) {
+    const r = picked.getBoundingClientRect();
+    castBtn.style.left = `${Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2))}px`;
+    castBtn.style.top = `${r.top - 10}px`;
+  }
   $('#castT')?.addEventListener('click', () => cast(sel));
   $('#endT')?.addEventListener('click', () => { sfx.tick(); send({ type: 'end' }); });
   $('#skipT')?.addEventListener('click', () => send({ type: 'skip' }));
