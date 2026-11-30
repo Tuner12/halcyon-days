@@ -593,9 +593,9 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 }
 
 /* ---------- 弹窗：石板 + 黄铜边 ---------- */
-dialog#rules, dialog#logd, dialog#setd { border: 3px solid; border-image: linear-gradient(160deg, #e3c47c, #8a6628 45%, #c9a55a 70%, #6b4d1c) 1; border-radius: 0; color: var(--cream);
+dialog#rules, dialog#logd, dialog#setd, dialog#facesd { border: 3px solid; border-image: linear-gradient(160deg, #e3c47c, #8a6628 45%, #c9a55a 70%, #6b4d1c) 1; border-radius: 0; color: var(--cream);
   background: linear-gradient(rgba(44, 50, 54, .96), rgba(18, 22, 25, .98)), #2a3236 url(../../assets/magic/slate.jpg) center / 260px; box-shadow: 0 0 0 2px #0b0e10, 0 24px 60px rgba(0,0,0,.7); }
-dialog#rules h2, dialog#logd h2, dialog#setd h2 { margin: 0 0 14px; padding-bottom: 16px; text-align: center; font: 900 24px var(--title); letter-spacing: .2em; color: #f3c64e; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 12%22%3E%3Cpath d=%22M4 6H70M110 6H176%22 stroke=%22%23c9a55a%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M90 0l9 6-9 6-9-6z%22 fill=%22%23f6cf5a%22/%3E%3Ccircle cx=%2276%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3Ccircle cx=%22104%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3C/svg%3E") center bottom / 180px 12px no-repeat; }
+dialog#rules h2, dialog#logd h2, dialog#setd h2, dialog#facesd h2 { margin: 0 0 14px; padding-bottom: 16px; text-align: center; font: 900 24px var(--title); letter-spacing: .2em; color: #f3c64e; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 12%22%3E%3Cpath d=%22M4 6H70M110 6H176%22 stroke=%22%23c9a55a%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M90 0l9 6-9 6-9-6z%22 fill=%22%23f6cf5a%22/%3E%3Ccircle cx=%2276%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3Ccircle cx=%22104%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3C/svg%3E") center bottom / 180px 12px no-repeat; }
 dialog#rules p, dialog#rules li { font: 700 15px/1.75 var(--hand); }
 dialog#rules b { color: #f6cf5a; }
 dialog form { display: flex; justify-content: center; margin-top: 8px; }
@@ -666,3 +666,47 @@ dialog#setd { max-width: 340px; }
 /* 牌角的计数：已经出现的块数 / 这个编号一共几块 */
 .card .may { font: 700 13px/1.2 var(--num); letter-spacing: .04em; padding: 2px 7px; }
 .card .may b { font-size: 16px; }
+
+/* ---------- 大厅：塔里的肖像墙（场景图 assets/gate/tower-hall.webp，定位方式同 shared/gate.css） ---------- */
+.gate.hall { --g-strip: .47; --g-go-x: 49.9; --g-go-y: 81; --g-go-w: 9; --g-go-h: 11.5; --g-go-size: 2em; --g-glow-d: 190%; --g-go-ink: #ffe9b0; --g-go-edge: #1c1410; --g-glow: rgba(255, 196, 92, .75); }
+.gate.hall .g-scene { background: url(../../assets/gate/tower-hall.webp) center / cover no-repeat; }
+.g-go.idle::before { animation: none !important; opacity: .08; } .g-go.idle b { opacity: .5; }
+.h-code { left: 50%; top: 7.7%; font: 700 2.5em var(--num); letter-spacing: .3em; text-indent: .3em; color: #33200a; text-shadow: 0 1px 0 rgba(255, 232, 160, .55); }
+.h-seat { width: 9.7%; height: 13%; }
+.h-seat.s0 { left: 41.75%; top: 22%; } .h-seat.s1 { left: 58.1%; top: 22%; } .h-seat.s2 { left: 41.75%; top: 44.9%; } .h-seat.s3 { left: 58.1%; top: 44.9%; }
+.h-face { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 2px; background: none; box-shadow: none; overflow: hidden; display: block; }
+.h-face:hover:not(:disabled) { background: none; } .h-face:active:not(:disabled) { transform: none; box-shadow: none; }
+.h-face img { display: block; width: 100%; height: 100%; object-fit: cover; animation: h-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes h-in { from { opacity: 0; transform: scale(1.18); } }
+.h-seat.off .h-face img { filter: grayscale(.9) brightness(.6); }
+.h-seat.mine .h-face { box-shadow: 0 0 0 .22em #f6cf5a, 0 0 1.6em rgba(246, 207, 90, .65); transition: box-shadow .2s; }
+.h-seat.mine .h-face:hover { box-shadow: 0 0 0 .3em #ffe9a8, 0 0 2.2em rgba(255, 226, 150, .9); }
+.h-seat.mine .h-face:hover img { transform: scale(1.06); transition: transform .25s; }
+.h-face .tl { position: absolute; left: 0; top: 0; padding: .1em .5em; font: 700 1.05em var(--hand); font-style: normal; color: #f3e6cf; background: rgba(12, 9, 16, .78); border-bottom-right-radius: .5em; }
+.h-tier { position: absolute; left: 0; right: 0; bottom: 0; padding: .9em .2em .2em; text-align: center; white-space: nowrap; font: 700 1em var(--hand); color: #f3e6cf; background: linear-gradient(transparent, rgba(8, 6, 12, .9)); }
+.h-tier i { font-style: normal; color: #f6cf5a; margin-left: .3em; letter-spacing: .05em; }
+.h-name { position: absolute; left: 50%; top: 100%; margin-top: 1.55em; translate: -50% 0; width: 86%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 900 1.45em/1.25 var(--title); letter-spacing: .04em; color: #33200a; text-shadow: 0 1px 0 rgba(255, 232, 160, .5); }
+.h-kick { position: absolute; right: -.9em; top: -.9em; width: 2em; height: 2em; padding: 0; border: 0; border-radius: 50%; background: #5a1a14; box-shadow: 0 0 0 .14em #e3c47c, 0 .2em .4em rgba(0,0,0,.6); opacity: 0; transition: opacity .15s, transform .12s; }
+.h-kick::before, .h-kick::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 8%; background: #f3e6cf; transform: rotate(45deg); } .h-kick::after { transform: rotate(-45deg); }
+.h-seat:hover .h-kick, .h-kick:focus-visible { opacity: 1; } .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); }
+.h-face.addbot { display: grid; place-items: center; }
+.h-face.addbot span { font: 700 1.25em var(--hand); letter-spacing: .1em; color: rgba(243, 230, 207, .55); transition: color .15s, transform .15s; }
+.h-face.addbot::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(246, 207, 90, .35), transparent 70%); opacity: .5; animation: g-pulse 2.4s ease-in-out infinite; }
+.h-face.addbot:hover span { color: #ffe9a8; transform: scale(1.1); }
+.h-raven, .h-crystal { display: grid; align-items: end; justify-items: center; padding: 0; border: 0; background: none; box-shadow: none; }
+.h-raven:hover:not(:disabled) { background: none; } .h-raven:active:not(:disabled) { transform: none; box-shadow: none; }
+.h-raven { left: 33.6%; top: 64%; width: 13%; height: 19%; }
+.h-crystal { left: 63.7%; top: 64.4%; width: 6.5%; height: 18%; cursor: var(--cur-hot); }
+.h-crystal.ro { cursor: var(--cur); }
+.h-crystal input { position: absolute; opacity: 0; width: 0; height: 0; }
+.h-raven span, .h-crystal span { position: relative; font: 700 1.3em var(--hand); letter-spacing: .12em; color: #e6d5b4; text-shadow: 0 1px 2px #000, 0 0 .6em rgba(0,0,0,.9); translate: 0 1.5em; transition: color .15s; }
+.h-raven:hover span, .h-crystal:not(.ro):hover span { color: #ffe9a8; }
+.h-raven::before, .h-crystal::before { content: ""; position: absolute; left: 50%; top: 42%; width: 120%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.h-raven::before { background: radial-gradient(closest-side, rgba(255, 226, 150, .4), transparent 70%); }
+.h-raven:hover::before { opacity: 1; }
+.h-crystal::before { width: 190%; background: radial-gradient(closest-side, rgba(190, 120, 255, .75), rgba(150, 90, 255, 0) 70%); }
+.h-crystal.on::before { opacity: 1; animation: g-pulse 2.2s ease-in-out infinite; }
+.h-crystal:not(.on) span { color: #9a8f86; }
+/* 选肖像的弹窗 */
+dialog#facesd { max-width: 400px; }
+dialog#facesd .aved-grid button:not(.on) { box-shadow: 0 0 0 2px #6e4f26; }

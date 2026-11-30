@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130153002">
+<link rel="stylesheet" href="shared/base.css?v=20261130153552">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -198,7 +198,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261130153002', 'shared/gate.css?v=20261130153002', 'shared/door.js?v=20261130153002', 'games/yaoshan/style.css?v=20261130153002', 'games/yaoshan/app.js?v=20261130153002', 'games/yaoshan/engine.js?v=20261130153002', 'games/yaoshan/vfx.js?v=20261130153002', 'games/yaoshan/props.js?v=20261130153002', 'games/yaoshan/sound.js?v=20261130153002', 'shared/net.js?v=20261130153002', 'shared/gate.js?v=20261130153002', 'shared/avatar.js?v=20261130153002', 'shared/account.js?v=20261130153002',
+  const WARM = ['shared/base.css?v=20261130153552', 'shared/gate.css?v=20261130153552', 'shared/door.js?v=20261130153552', 'games/yaoshan/style.css?v=20261130153552', 'games/yaoshan/app.js?v=20261130153552', 'games/yaoshan/engine.js?v=20261130153552', 'games/yaoshan/vfx.js?v=20261130153552', 'games/yaoshan/props.js?v=20261130153552', 'games/yaoshan/sound.js?v=20261130153552', 'shared/net.js?v=20261130153552', 'shared/gate.js?v=20261130153552', 'shared/avatar.js?v=20261130153552', 'shared/account.js?v=20261130153552',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -257,8 +257,8 @@
   input.addEventListener('input', () => pick.classList.remove('on'));
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130153002';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130153002';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130153552';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130153552';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

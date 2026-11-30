@@ -1,11 +1,11 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130153002';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130153002';
-import { openPropMenu, playProp } from './props.js?v=20261130153002';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130153002';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130153002';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130153002';
-import { scoped } from '../../shared/account.js?v=20261130153002';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130153002';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130153552';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130153552';
+import { openPropMenu, playProp } from './props.js?v=20261130153552';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130153552';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130153552';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130153552';
+import { scoped } from '../../shared/account.js?v=20261130153552';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130153552';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -318,46 +318,59 @@ const TIPS = [
   '一回合连续成功 3 次，额外得 1 分',
   '别人手里看得见的，就不在你手里',
 ];
-let tipTimer = null;
+// 大厅：塔里的一面肖像墙。四个画框是四个座位，铜牌上是房间号，
+// 渡鸦叼着的卷轴是邀请链接，紫水晶是进阶规则的开关，祭台正面的徽记是开始。
 function renderLobby(v) {
   const n = v.players.length;
   const code = myAvatar(getName());
+  const seats = Array.from({ length: MAX_P }, (_, k) => {
+    const p = v.players[k];
+    if (!p) {
+      return `<div class="h-seat s${k} empty">${v.isHost && k === n
+        ? '<button type="button" class="h-face addbot"><span>机器人</span></button>'
+        : '<span class="h-face"></span>'}<span class="h-name"></span></div>`;
+    }
+    const mine = k === v.me, t = tierOf(p.stars);
+    return `<div class="h-seat s${k} ${mine ? 'mine' : ''} ${p.online ? '' : 'off'}">
+      <button type="button" class="h-face" ${mine ? 'id="myFace" title="换一张肖像"' : 'tabindex="-1"'}>
+        <img src="${avatarUrl(p.av || p.name)}" alt="">
+        ${k === 0 ? '<em class="tl">房主</em>' : p.bot ? '<em class="tl">机器人</em>' : ''}
+        <span class="h-tier" title="段位：赢一局 +1 星，垫底 -1 星，3 星升一段">${t.name}<i>${t.top ? `★${t.sub}` : '★'.repeat(t.sub) + '☆'.repeat(3 - t.sub)}</i></span>
+      </button>
+      ${v.isHost && k > 0 ? `<button type="button" class="h-kick" data-k="${k}" aria-label="移出 ${esc(p.name)}"></button>` : ''}
+      <span class="h-name">${esc(p.name)}</span>
+    </div>`;
+  }).join('');
+  const canGo = v.isHost && n >= MIN_P;
   app.innerHTML = `
-  <section class="panel lobby">
-    <div class="lobby-l">
-      <h1>${GAME}</h1>
-      <button id="cp" class="btn invite"><svg viewBox="0 0 32 32"><path d="M13 19l6-6M11.500 14.500l-3 3a4.600 4.600 0 006.500 6.500l3-3M20.500 17.500l3-3A4.600 4.600 0 0017 8l-3 3"/></svg><span>复制邀请链接</span></button>
-      <div class="roomno">房间号 <b>${esc(v.room)}</b></div>
-      <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span class="cnm">${esc(p.name)}<small>${i === v.me ? '你' : ''}${i === 0 ? `${i === v.me ? ' · ' : ''}房主` : ''}${p.bot ? '机器人' : ''}${p.online ? '' : ' · 掉线'}</small></span>${tierHtml(p.stars)}${v.isHost && i > 0 ? `<button class="kick" data-k="${i}">移出</button>` : ''}</li>`).join('')}
-        ${Array.from({ length: Math.max(0, Math.min(MAX_P, 3) - n) }, (_, k) => `<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">等一位法师入座<em>.</em><em>.</em><em>.</em></span>${v.isHost && k === 0 ? '<button class="addbot">加个机器人</button>' : ''}</li>`).join('')}
-        ${v.isHost && n >= 3 && n < MAX_P ? '<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">还能再坐一位</span><button class="addbot">加个机器人</button></li>' : ''}</ol>
-      <label class="advrow"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><i class="rune"></i><span><b>进阶规则</b>开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分</span></label>
-      ${v.isHost
-        ? `<button id="go" class="btn primary big" ${n < MIN_P ? 'disabled' : ''}>${n < MIN_P ? `至少 ${MIN_P} 人才能开始` : `开始对局（${n} 人）`}</button>`
-        : '<p class="sub">等房主开始对局</p>'}
-      <p class="tip" id="tip"></p>
-    </div>
-    <div class="lobby-r">
-      <h3>我的形象</h3>
-      ${editorHtml(code)}
-    </div>
-  </section>`;
+  <section class="gate hall"><div class="g-scene">
+    <i class="g-flame" style="left:59.2%;top:60.6%"></i><i class="g-flame" style="left:67.7%;top:63.4%;animation-delay:-.9s"></i>
+    <span class="h-code" title="房间号">${esc(v.room)}</span>
+    ${seats}
+    <button type="button" class="h-raven" id="cp"><span>邀请</span></button>
+    <label class="h-crystal ${v.adv ? 'on' : ''} ${v.isHost ? '' : 'ro'}" title="进阶规则：开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><span>进阶</span></label>
+    <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${v.isHost ? '开始' : '稍候'}</b></button>
+  </div></section>`;
   $('#cp').onclick = async () => {
     const url = inviteUrl(v.room);
     try { await navigator.clipboard.writeText(url); } catch { prompt('复制这个链接发给朋友：', url); return; }
-    const b = $('#cp'); if (!b) return;
-    b.classList.add('done'); b.querySelector('span').textContent = '已复制，发到群里吧'; sfx.stone();
-    setTimeout(() => { const x = $('#cp'); if (x) { x.classList.remove('done'); x.querySelector('span').textContent = '复制邀请链接'; } }, 1800);
+    sfx.stone(); toast('邀请链接已复制');
+    $('#cp')?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-.8em)' }, { transform: 'translateY(0)' }], { duration: 320, easing: 'cubic-bezier(.3,1.6,.5,1)' });
   };
-  $('#go')?.addEventListener('click', () => send({ type: 'start' }));
+  if (canGo) $('#go').onclick = () => send({ type: 'start' });
   if (v.isHost) $('#adv').onchange = (e) => { sfx.tick(); send({ type: 'config', adv: e.target.checked }); };
-  bindEditor(app, code, (c) => { saveAvatar(c); sfx.tick(); pushIdent(); if (view) render(); });
-  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
+  app.querySelectorAll('.h-kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
   app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
-  const showTip = () => { const t = $('#tip'); if (t) { t.textContent = TIPS[Math.floor(Date.now() / 5000) % TIPS.length]; t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); } };
-  showTip();
-  clearInterval(tipTimer);
-  tipTimer = setInterval(() => { if ($('#tip')) showTip(); else clearInterval(tipTimer); }, 5000);
+  // 点自己的画框，换一张肖像
+  const face = $('#myFace');
+  if (face) face.onclick = () => {
+    const d = $('#facesd');
+    const paint = (c) => { d.querySelector('.faces').innerHTML = editorHtml(c); bindEditor(d, c, (nc) => { saveAvatar(nc); sfx.tick(); pushIdent(); paint(nc); if (view) render(); }); };
+    paint(myAvatar(getName()));
+    sfx.tick();
+    d.showModal();
+  };
+  void code;
 }
 
 const owlCount = (p) => (Array.isArray(p.owl) ? p.owl.length : p.owl) || 0;
