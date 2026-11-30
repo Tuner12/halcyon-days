@@ -3,13 +3,18 @@
    结构由 shared/gate.js 的 gateHtml() 生成；每个主题只换贴图和几个颜色。 */
 .gate.tower { --g-banner: url(../assets/gate/tower-banner.webp); --g-banner-ar: 440 / 620; --g-scroll: url(../assets/gate/tower-scroll.webp); --g-scroll-ar: 760 / 488;
   --g-stone: url(../assets/gate/tower-stone.webp); --g-stone-ar: 388 / 400; --g-lock: url(../assets/gate/tower-plaque.webp); --g-lock-ar: 640 / 255; }
-.gate { position: relative; width: 24em; max-width: 100%; margin: 0 auto; padding-top: .4em; display: flex; flex-direction: column; align-items: center; font-size: min(16px, 4.1vw, calc((100dvh - 64px) / 45)); }
+.gate.tavern { --g-banner: url(../assets/gate/tavern-banner.webp); --g-banner-ar: 541 / 620; --g-banner-w: 16.4em; --g-banner-pad: 11em; --g-title-x: .55em; --g-scroll-up: -1.5em; --g-h: 48; --g-title: #ffe2a0; --g-title-edge: #3a1c08;
+  --g-scroll: url(../assets/gate/tavern-scroll.webp); --g-scroll-ar: 760 / 542; --g-name-y: -.3em;
+  --g-stone: url(../assets/gate/tavern-stone.webp); --g-stone-ar: 391 / 400; --g-stone-edge: #2a1608; --g-glow: rgba(255, 190, 90, .5);
+  --g-lock: url(../assets/gate/tavern-plaque.webp); --g-lock-ar: 640 / 263; --g-lock-ink: #f3dfb6; --g-lock-lite: rgba(0, 0, 0, .55); }
+.gate { position: relative; width: 24em; max-width: 100%; margin: 0 auto; padding-top: .4em; display: flex; flex-direction: column; align-items: center; font-size: min(16px, 4.1vw, calc((100dvh - 64px) / var(--g-h, 45))); }
 .gate input { background: none; border: 0; outline: 0; padding: 0; text-align: center; min-width: 0; }
 .g-banner { width: var(--g-banner-w, 14.4em); aspect-ratio: var(--g-banner-ar); background: var(--g-banner) center / contain no-repeat; display: flex; flex-direction: column; align-items: center; padding-top: var(--g-banner-pad, 5.1em); transform-origin: 50% 4%; filter: drop-shadow(0 1em .9em rgba(0,0,0,.5)); animation: g-sway 7s ease-in-out infinite; }
+.g-banner img, .g-banner h1 { translate: var(--g-title-x, 0) 0; }
 .g-banner img { width: 3.6em; height: 3.6em; object-fit: contain; filter: drop-shadow(0 .2em .3em rgba(0,0,0,.6)); }
 .g-banner h1 { margin: .15em 0 0; font: 900 2.5em/1.1 var(--title, "Noto Serif SC", serif); letter-spacing: .14em; text-indent: .14em; color: var(--g-title, #f6d27a); -webkit-text-stroke: .16em var(--g-title-edge, #2a1140); paint-order: stroke fill; text-shadow: 0 .08em 0 var(--g-title-edge, #1a0a2a), 0 0 .5em rgba(246, 207, 90, .45); }
 @keyframes g-sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
-.g-scroll { position: relative; z-index: 1; width: 20em; aspect-ratio: var(--g-scroll-ar); margin-top: -4.4em; background: var(--g-scroll) center / contain no-repeat; display: grid; place-items: center; filter: drop-shadow(0 .8em .7em rgba(0,0,0,.5)); }
+.g-scroll { position: relative; z-index: 1; width: 20em; aspect-ratio: var(--g-scroll-ar); margin-top: var(--g-scroll-up, -4.4em); background: var(--g-scroll) center / contain no-repeat; display: grid; place-items: center; filter: drop-shadow(0 .8em .7em rgba(0,0,0,.5)); }
 .g-scroll input { width: 11em; margin-top: var(--g-name-y, -.9em); padding-bottom: .15em; font: 700 1.75em var(--hand, "LXGW WenKai", serif); color: #2a1a08; border-bottom: .09em dashed rgba(90, 63, 30, .45); caret-color: #7a2f1e; }
 .g-scroll input::placeholder { color: rgba(90, 63, 30, .45); }
 .g-scroll input:focus { border-bottom-color: #7a2f1e; }
