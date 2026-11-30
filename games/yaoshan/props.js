@@ -1,6 +1,6 @@
 // 盲咒 · 互动道具：朝别人丢元素、行礼、请全桌喝咖啡。只是好玩，不影响对局。
-import { sfx } from './sound.js?v=20261130125452';
-import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261130125452';
+import { sfx } from './sound.js?v=20261130132410';
+import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261130132410';
 
 // 图标：单色发光剪影 + 白色内芯
 const core = '<path d="M20 20l3.500 5-3.500 5-3.500-5z" fill="#fff"/>';
@@ -15,7 +15,7 @@ const ICON = {
 };
 export const PROPS = [
   { k: 'fire', label: '火球', c: '#ff7a3a' },
-  { k: 'wind', label: '旋风', c: '#7fe09a' },
+  { k: 'wind', label: '旋风', c: '#cfe6f0' },
   { k: 'thunder', label: '落雷', c: '#f6dc5a' },
   { k: 'ice', label: '冰霜', c: '#7fd4ff' },
   { k: 'kiss', label: '吻手礼', c: '#ff8fb0' },
