@@ -111,7 +111,7 @@ function bindDrift() {
     };
   });
 }
-const GATE = { theme: 'tower', title: GAME, logo: '../../assets/magic/logo.png', extra: drift() };
+const GATE = { theme: 'tower', title: GAME };
 const keepName = (n) => localStorage.setItem('sanren-name', n);
 function renderHome() {
   app.innerHTML = gateHtml({ ...GATE, extra: drift(), name: getName() });
@@ -151,9 +151,9 @@ function addBot() {
   const used = new Set(st.players.map((p) => p.name));
   const name = BOT_NAMES.find((n) => !used.has(n)) || `机器人${st.players.length}`;
   // 机器人挑一张桌上还没人用的肖像
-  const used = new Set(st.players.map((p) => avatarUrl(p.av || p.name)));
+  const faces = new Set(st.players.map((p) => avatarUrl(p.av || p.name)));
   let av = randomAvatar();
-  for (let k = 0; k < 30 && used.has(avatarUrl(av)); k++) av = randomAvatar();
+  for (let k = 0; k < 30 && faces.has(avatarUrl(av)); k++) av = randomAvatar();
   hostDo('bot_' + genCode(5), { type: 'join', name, stars: 0, av });
 }
 let botTimer = null;
