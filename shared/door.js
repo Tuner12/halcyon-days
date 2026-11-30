@@ -1,5 +1,6 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261130150852" data-door="tower" data-sound="yaoshan-sound"></script>
+//   <script src="../../shared/door.js?v=20261130152318" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
+// 这一行放在自己的样式表之后、外站字体样式表之前（同步脚本会等它前面的样式表下完才执行）。
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
 // 开门那一刻 <html> 会带上 door-opening 类，游戏可以用它给自己的内容做进场。
@@ -18,17 +19,28 @@
   const door = document.createElement('div');
   door.className = 'door';
   door.setAttribute('aria-hidden', 'true');
-  door.innerHTML = '<i class="glow"></i><i class="leaf l"><b></b></i><i class="leaf r"><b></b></i>';
+  door.innerHTML = '<i class="leaf l"></i><i class="leaf r"></i>';
   door.style.setProperty('--l', `url("${base}${kind}-l.jpg")`);
   door.style.setProperty('--r', `url("${base}${kind}-r.jpg")`);
   root.appendChild(door);
   root.classList.add('door-shut');
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const decoded = (side) => { const im = new Image(); im.src = `${base}${kind}-${side}.jpg`; return im.decode().catch(() => {}); };
-  const loaded = new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+  const decode = (src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); };
+  const decoded = (side) => decode(`${base}${kind}-${side}.jpg`);
+  // data-wait="a.jpg,b.webp"：门后第一屏要用的大图，解码完再开门，免得开门时才解码掉帧
+  const hero = Promise.all((me.dataset.wait || '').split(',').filter(Boolean).map((u) => decode(new URL(u.trim(), location.href).href)));
+  // 不等整页 load（那会把联机库、还没用到的图都算进去），只等第一屏真正要用的：
+  // 页面内容渲染出来（data-ready 给的选择器命中，没给就等 DOMContentLoaded）、字体样式表到齐
+  const until = (test) => new Promise((r) => { const t = () => (test() ? r() : setTimeout(t, 40)); t(); });
+  const sel = me.dataset.ready;
+  const loaded = Promise.all([
+    sel ? until(() => document.querySelector(sel)) : new Promise((r) => (document.readyState !== 'loading' ? r() : addEventListener('DOMContentLoaded', r, { once: true }))),
+    until(() => document.readyState !== 'loading' && ![...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet || l.media === 'print')),
+  ]);
   const active = new Promise((r) => (document.prerendering ? document.addEventListener('prerenderingchange', r, { once: true }) : r()));
-  const fonts = new Promise((r) => (document.fonts ? document.fonts.ready.then(r) : r()));
+  // 字体样式表是不挡渲染地加载的：等它们都到了、内容也渲染了，再过一帧才问字体好了没有
+  const fonts = loaded.then(() => new Promise((r) => requestAnimationFrame(() => (document.fonts ? document.fonts.ready.then(r) : r()))));
 
   // 门轴的吱呀声和推到底的一声闷响；浏览器不让出声就算了
   function sound() {
@@ -59,8 +71,9 @@
   }
 
   function open() {
-    const [glow, l, r] = door.children;
-    const D = 1050, ease = 'cubic-bezier(.55, 0, .2, 1)';
+    // 只动两扇门板的 transform 和 opacity：这两样都在合成线程上跑，页面再忙也不掉帧
+    const [l, r] = door.children;
+    const D = 1000, ease = 'cubic-bezier(.55, 0, .2, 1)';
     const swing = (sign) => [
       { transform: 'rotateY(0deg)', opacity: 1, easing: 'cubic-bezier(.3, 0, .7, 1)' },
       { transform: `rotateY(${sign * -2.2}deg)`, opacity: 1, offset: .13, easing: ease },
@@ -69,21 +82,14 @@
     ];
     root.classList.remove('door-shut');
     root.classList.add('door-opening');
-    sound();
+    setTimeout(sound, 40); // 建音频上下文可能要几十到上百毫秒，放到门已经动起来之后
     l.animate(swing(1), { duration: D, fill: 'forwards' });
-    r.animate(swing(-1), { duration: D, fill: 'forwards' });
-    for (const leaf of [l, r]) leaf.firstChild.animate([{ opacity: 0 }, { opacity: 0, offset: .13 }, { opacity: .62 }], { duration: D, fill: 'forwards' });
-    glow.animate([
-      { opacity: 0, transform: 'scaleX(.04)' },
-      { opacity: 0, transform: 'scaleX(.04)', offset: .12 },
-      { opacity: 1, transform: 'scaleX(.9)', offset: .45, easing: 'ease-out' },
-      { opacity: 0, transform: 'scaleX(2.6)' },
-    ], { duration: D, fill: 'forwards' }).onfinish = () => {
+    r.animate(swing(-1), { duration: D, fill: 'forwards' }).onfinish = () => {
       door.remove();
       root.classList.remove('door-opening');
     };
   }
 
-  // 最少关 420ms（让跨页过渡先落到门上），最多等 3 秒
-  active.then(() => Promise.all([wait(420), Promise.race([Promise.all([loaded, fonts, decoded('l'), decoded('r')]), wait(3000)])])).then(() => requestAnimationFrame(open));
+  // 最少关 420ms（让跨页过渡先落到门上），最多等 2.6 秒
+  active.then(() => Promise.all([wait(420), Promise.race([Promise.all([loaded, fonts, hero, decoded('l'), decoded('r')]), wait(2600)])])).then(() => requestAnimationFrame(open));
 })();

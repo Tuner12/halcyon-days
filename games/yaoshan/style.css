@@ -14,7 +14,7 @@ body.ingame { overflow: hidden; overscroll-behavior: none; }
 main { position: relative; z-index: 1; }
 /* 门推开时，里面的东西从稍远处迎上来 */
 html.door-shut main, html.door-shut .topbar { opacity: 0; }
-html.door-opening main { animation: stepin .95s cubic-bezier(.2, .7, .2, 1) .12s both; }
+html.door-opening main { animation: stepin .7s cubic-bezier(.2, .7, .2, 1) .15s both; }
 html.door-opening main:has(.gate) { animation: none; }
 html.door-opening .topbar { animation: fade .5s ease-out .45s both; }
 @keyframes stepin { from { opacity: 0; transform: scale(.9) translateY(14px); } }
@@ -610,7 +610,8 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .crew .addbot:hover:not(:disabled), .crew .kick:hover:not(:disabled) { background: none; color: #5a1a0e; }
 
 /* 入口场景两侧飘着的符石（入口本体在 shared/gate.css），点一下会翻成下一种法术 */
-.g-drift { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; font-size: max(1em, 11px); animation: g-bob 5s ease-in-out infinite; transition: filter .2s; }
+.g-drift { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; font-size: max(1em, 11px); transition: filter .2s; }
+html:not(.door-shut):not(.door-opening) .g-drift { animation: g-bob 5s ease-in-out infinite; }
 .g-drift:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .8)); } .g-drift:active:not(:disabled) { transform: none; box-shadow: none; }
 .g-drift .stone { display: block; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1); }
 .g-drift:hover .stone { transform: scale(1.14) rotate(-6deg); }

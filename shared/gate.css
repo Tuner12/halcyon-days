@@ -1,8 +1,9 @@
 /* 三个游戏共用的入口：一张完整的场景画铺满屏幕，控件就是画里的东西——
    挂旗上是标题，摊开的书左页写名字、右页填房间号（火漆印是“加入”），台前那块大石牌是开桌。
    结构由 shared/gate.js 的 gateHtml() 生成。每个主题给一张 3:2 的场景图和各个位置（x、宽是图宽的百分比，y、高是图高的百分比）。
-   场景图的重要内容都画在中间一条里：宽屏时整张图按高度放满，两侧淡进游戏自己的背景；竖屏时把中间那条放大到屏宽，上下淡出。 */
-.gate.tower { --g-img: url(../assets/gate/tower-scene.jpg); --g-strip: .34;
+   场景图的重要内容都画在中间一条里：宽屏时整张图按高度放满，两侧淡进游戏自己的背景；竖屏时把中间那条放大到屏宽，上下淡出。
+   四周的渐隐是烘在图片透明通道里的（不用 CSS 遮罩：整屏遮罩里再放会动的东西，每一帧都要重新合成）。 */
+.gate.tower { --g-img: url(../assets/gate/tower-scene.webp); --g-strip: .34;
   --g-title-x: 50; --g-title-y: 22.6; --g-title-size: 3.1em; --g-title: #f6d27a; --g-title-edge: #2a1140;
   --g-name-x: 44.2; --g-name-y: 54.6; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
   --g-code-x: 55.9; --g-code-y: 53.6; --g-code-w: 9.4; --g-code-size: 1.6em;
@@ -10,7 +11,7 @@
   --g-go-x: 50; --g-go-y: 78; --g-go-w: 21; --g-go-h: 16; --g-go-size: 2.5em; --g-go-align: end; --g-glow-y: 21%; --g-glow-d: 42%;
   --g-go-ink: #ffe9b0; --g-go-edge: #1c1410; --g-glow: rgba(255, 196, 92, .75); }
 
-.gate.tavern { --g-img: url(../assets/gate/tavern-scene.jpg); --g-strip: .36;
+.gate.tavern { --g-img: url(../assets/gate/tavern-scene.webp); --g-strip: .36;
   --g-title-x: 50; --g-title-y: 24; --g-title-size: 3em; --g-title: #ffe2a0; --g-title-edge: #3a1c08;
   --g-name-x: 44.4; --g-name-y: 52.5; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
   --g-code-x: 55.5; --g-code-y: 51.5; --g-code-w: 9; --g-code-size: 1.6em;
@@ -18,7 +19,7 @@
   --g-go-x: 50; --g-go-y: 76.5; --g-go-w: 12; --g-go-h: 17; --g-go-size: 2.1em; --g-glow-d: 150%;
   --g-go-ink: #ffe9b0; --g-go-edge: #2a1608; --g-glow: rgba(255, 186, 80, .7); }
 
-.gate.council { --g-img: url(../assets/gate/council-scene.jpg); --g-strip: .34;
+.gate.council { --g-img: url(../assets/gate/council-scene.webp); --g-strip: .34;
   --g-title-x: 50; --g-title-y: 19.4; --g-title-size: 2.5em; --g-title: #ffdf8a; --g-title-edge: #0d1640;
   --g-name-x: 44.8; --g-name-y: 53; --g-name-w: 9; --g-name-size: 1.8em; --g-ink: #2a1c0c;
   --g-code-x: 55.2; --g-code-y: 52; --g-code-w: 8.6; --g-code-size: 1.55em;
@@ -29,8 +30,7 @@
 .gate { position: fixed; inset: var(--top, 42px) 0 0 0; overflow: hidden; z-index: 1; }
 .g-scene { --W: min(calc((100dvh - var(--top, 42px)) * 1.5), calc(100vw / var(--g-strip, .46)));
   position: absolute; left: 50%; top: 50%; width: var(--W); aspect-ratio: 3 / 2; translate: -50% -50%; font-size: calc(var(--W) / 100);
-  background: var(--g-img) center / cover no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
+  background: var(--g-img) center / cover no-repeat; }
 .g-scene > * { position: absolute; translate: -50% -50%; }
 .g-scene input { background: none; border: 0; outline: 0; padding: 0; text-align: center; min-width: 0; border-radius: 0; }
 
@@ -48,17 +48,17 @@
 .g-seal:active:not(:disabled) { transform: scale(.9); box-shadow: none; }
 .g-lock.ready .g-seal::before { opacity: .9; animation: g-pulse 1.3s ease-in-out infinite; }
 .g-go { left: calc(var(--g-go-x) * 1%); top: calc(var(--g-go-y) * 1%); width: calc(var(--g-go-w) * 1%); height: calc(var(--g-go-h) * 1%); padding: 0; border: 0; border-radius: 28%; background: none; box-shadow: none; display: grid; place-items: center; }
-.g-go::before { content: ""; position: absolute; left: 50%; top: var(--g-glow-y, 50%); width: var(--g-glow-d, 144%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .25; animation: g-pulse 2.8s ease-in-out infinite; pointer-events: none; }
+.g-go::before { content: ""; position: absolute; left: 50%; top: var(--g-glow-y, 50%); width: var(--g-glow-d, 144%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .25; pointer-events: none; }
+html:not(.door-shut):not(.door-opening) .g-go::before { animation: g-pulse 2.8s ease-in-out infinite; }
 .g-go b { position: relative; align-self: var(--g-go-align, center); font: 900 var(--g-go-size, 2.9em) var(--title, "Noto Serif SC", serif); letter-spacing: .14em; text-indent: .14em; color: var(--g-go-ink); -webkit-text-stroke: .15em var(--g-go-edge); paint-order: stroke fill; text-shadow: 0 0 .55em var(--g-glow); transition: transform .14s cubic-bezier(.2, 1.7, .4, 1); }
 .g-go:hover:not(:disabled) { background: none; } .g-go:hover b { transform: scale(1.1); } .g-go:hover::before { opacity: .85; animation: none; }
 .g-go:active:not(:disabled) { transform: none; box-shadow: none; } .g-go:active b { transform: scale(.93); }
 @keyframes g-pulse { 50% { opacity: .75; transform: scale(1.07); } }
 /* 烛火：贴在画里蜡烛火苗的位置上，轻轻闪 */
-.g-flame { width: 7em; height: 7em; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 130, .55), rgba(255, 190, 100, 0) 70%); pointer-events: none; animation: g-flick 2.3s ease-in-out infinite; }
+.g-flame { width: 7em; height: 7em; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 130, .55), rgba(255, 190, 100, 0) 70%); pointer-events: none; opacity: .55; }
+html:not(.door-shut):not(.door-opening) .g-flame { animation: g-flick 2.3s ease-in-out infinite; }
 @keyframes g-flick { 0%, 100% { opacity: .55; transform: scale(1); } 30% { opacity: .95; transform: scale(1.08); } 55% { opacity: .4; transform: scale(.95); } 80% { opacity: .8; transform: scale(1.04); } }
-/* 门一开：镜头往里推一点，标题落到旗上 */
-html:not(.door-shut) .g-scene { animation: g-push 1.1s cubic-bezier(.2, .7, .2, 1) both; }
-html:not(.door-shut) .g-title { animation: g-title .6s cubic-bezier(.2, 1.4, .4, 1) .35s both; }
-@keyframes g-push { from { scale: 1.12; opacity: 0; } }
-@keyframes g-title { from { opacity: 0; transform: translateY(-.5em) scale(1.25); } }
+/* 门开的时候场景本身不动（整屏的大图跟着缩放淡入，合成开销太大，会拖慢开门）；门开完标题轻轻亮一下就够了 */
+html:not(.door-shut):not(.door-opening) .g-title { animation: g-title .5s ease-out both; }
+@keyframes g-title { from { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .g-flame, .g-go::before { animation: none; } }

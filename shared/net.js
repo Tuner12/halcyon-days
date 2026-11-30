@@ -29,6 +29,13 @@ export function myId() {
   return id;
 }
 
+// 联机库是异步加载的（330KB，不该挡住页面第一屏）；真要连的时候等它到位，最多等 15 秒
+const mqttReady = () => new Promise((resolve, reject) => {
+  const t0 = Date.now();
+  const tick = () => (window.mqtt ? resolve() : Date.now() - t0 > 15000 ? reject(new Error('联机库没有加载成功')) : setTimeout(tick, 50));
+  tick();
+});
+
 // 多中继连接：topics 为要订阅的主题；onMsg(obj) 收到去重后的消息
 function multiConnect(topics, onMsg, onStatus) {
   const seen = new Map(); // mid -> 时间
@@ -84,6 +91,7 @@ function multiConnect(topics, onMsg, onStatus) {
 
 // ---- 房主 ----
 export async function hostRoom(code, { onMessage, onStatus }) {
+  await mqttReady();
   const base = `${NS}/${code}`;
   onStatus?.('正在连接联机中继…');
   const mc = multiConnect([`${base}/up`], (m) => { if (m.from) onMessage(m.from, m); }, onStatus);
@@ -97,6 +105,7 @@ export async function hostRoom(code, { onMessage, onStatus }) {
 
 // ---- 加入者 ----
 export async function joinRoom(code, id, { onMessage, onStatus }) {
+  await mqttReady();
   const base = `${NS}/${code}`;
   onStatus?.('正在连接联机中继…');
   const mc = multiConnect([`${base}/p/${id}`], onMessage, onStatus);

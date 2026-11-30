@@ -107,7 +107,4 @@ dialog b { color: var(--brass-2); }
 .door .leaf { position: absolute; top: 0; bottom: 0; width: 50.1%; background: #17100b right center / cover no-repeat; will-change: transform, opacity; backface-visibility: hidden; }
 .door .leaf.l { left: 0; transform-origin: 0 50%; background-image: var(--l); }
 .door .leaf.r { right: 0; transform-origin: 100% 50%; background-image: var(--r); background-position: left center; }
-.door .leaf b { position: absolute; inset: 0; background: #050302; opacity: 0; will-change: opacity; }
-.door .glow { position: absolute; left: 50%; top: -10%; bottom: -10%; width: 70vmin; margin-left: -35vmin; opacity: 0; will-change: transform, opacity;
-  background: radial-gradient(closest-side, rgba(255, 240, 205, .95), rgba(255, 206, 130, .4) 42%, rgba(255, 190, 110, 0)); }
 html.door-shut { overflow: hidden; }
