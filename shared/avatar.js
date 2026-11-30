@@ -1,6 +1,8 @@
 // 像素头像：在大厅里自己捏，存在自己的浏览器里。
 // 一个头像就是 6 位数字：肤色、发型、发色、眼睛、衣服、帽子。
 
+import { scoped } from './account.js?v=20261130140424';
+
 export const PARTS = [
   { key: 'skin', label: '肤色', colors: ['#f6d2b0', '#e8b98c', '#c98f62', '#9b6a44', '#6e4a2e', '#9fc98a'] },
   { key: 'hair', label: '发型', names: ['短发', '长发', '刺头', '光头', '发髻', '莫西干', '齐刘海'] },
@@ -19,10 +21,10 @@ export function defaultAvatar(name = '') {
   return COUNT.map((n, i) => { const v = (h >>> (i * 4)) % n; return i === 5 ? (v % 3 === 0 ? v : 0) : v; }).join('');
 }
 export function myAvatar(name) {
-  const s = localStorage.getItem('sanren-avatar');
+  const s = localStorage.getItem(scoped('sanren-avatar'));
   return validAvatar(s) ? s : defaultAvatar(name);
 }
-export const saveAvatar = (s) => localStorage.setItem('sanren-avatar', s);
+export const saveAvatar = (s) => localStorage.setItem(scoped('sanren-avatar'), s);
 
 const shade = (hex, k) => {
   const n = parseInt(hex.slice(1), 16);

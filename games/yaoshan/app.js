@@ -1,9 +1,10 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130140053';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130140053';
-import { openPropMenu, playProp } from './props.js?v=20261130140053';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130140053';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130140053';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130140053';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput } from '../../shared/net.js?v=20261130140424';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130140424';
+import { openPropMenu, playProp } from './props.js?v=20261130140424';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130140424';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130140424';
+import { scoped } from '../../shared/account.js?v=20261130140424';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130140424';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -36,7 +37,7 @@ const inviteUrl = (code) => `${location.origin}${location.pathname}?room=${code}
 function getName() { return AS || localStorage.getItem('sanren-name') || ''; }
 
 // ---------- 段位：记在自己的浏览器里 ----------
-const RANK_KEY = 'yaoshan-rank' + (AS ? '-' + AS : '');
+const RANK_KEY = scoped('yaoshan-rank') + (AS ? '-' + AS : '');
 const TIERS = ['见习学徒', '符文术士', '咒法师', '大法师', '贤者', '传奇'];
 function myRank() {
   try { return { stars: 0, games: 0, wins: 0, last: '', ...JSON.parse(localStorage.getItem(RANK_KEY) || '{}') }; } catch { return { stars: 0, games: 0, wins: 0, last: '' }; }

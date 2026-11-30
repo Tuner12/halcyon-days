@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kreon@5/700.css">
-<link rel="stylesheet" href="shared/base.css?v=20261130140053">
+<link rel="stylesheet" href="shared/base.css?v=20261130140424">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -31,6 +31,26 @@
   .pick { display: none; position: absolute; right: 0; top: calc(100% + 10px); padding: 12px; gap: 8px; flex-direction: column; white-space: nowrap; background: #e6d8ba url(assets/magic/parch.jpg) center / cover; border: 3px solid #3a2616; border-radius: 10px; box-shadow: 0 14px 30px rgba(0,0,0,.6); color: #2a1a08; font: 700 14px var(--hand); z-index: 12; }
   .pick.on { display: flex; }
 
+  /* 账号 */
+  .hright { display: flex; align-items: center; gap: 10px; }
+  button.acct { display: flex; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; border-radius: 8px; background: rgba(0,0,0,.4); border: 2px solid #6e4f26; box-shadow: none; color: #f3e6cf; font: 900 15px var(--title); letter-spacing: .06em; white-space: nowrap; }
+  button.acct:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+  button.acct img { width: 30px; height: 30px; image-rendering: pixelated; background: radial-gradient(circle at 50% 35%, #56646b, #1a2024); border-radius: 4px; }
+  button.acct.guest { padding: 6px 14px; }
+  dialog#acctd { width: min(360px, calc(100% - 28px)); padding: 24px 24px 20px; border: 3px solid #3a2616; border-radius: 14px; color: #2a1a08; background: #e6d8ba url(assets/magic/parch.jpg) center / cover; box-shadow: inset 0 0 0 2px rgba(150, 112, 52, .55), 0 24px 60px rgba(0,0,0,.7); }
+  dialog#acctd::backdrop { background: rgba(10, 6, 3, .6); }
+  #acctd h2 { margin: 0 0 14px; text-align: center; font: 900 26px var(--title); letter-spacing: .14em; color: #2a1a08; }
+  #acctd form { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+  #acctd label { display: flex; flex-direction: column; gap: 4px; font: 700 13px var(--hand); color: #6b5536; }
+  #acctd input { background: rgba(255,255,255,.55); border: 2px solid #8a6b3c; color: #2a1a08; font: 700 17px var(--hand); padding: .5em .7em; border-radius: 8px; }
+  #acctd .go { margin-top: 4px; font: 900 17px var(--title); letter-spacing: .1em; padding: .55em; border-radius: 10px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 0 #4f3718; }
+  #acctd .go:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+  #acctd .alt { background: none; box-shadow: none; padding: 0; color: #8a2f1e; font: 700 14px var(--hand); text-decoration: underline; align-self: center; }
+  #acctd .err { min-height: 1.3em; margin: 0; text-align: center; color: #a3261c; font: 700 13px var(--hand); }
+  #acctd .note { margin: 6px 0 0; text-align: center; font: 700 12px var(--hand); color: #8a744f; }
+  #acctd .me { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 14px; font: 900 22px var(--title); }
+  #acctd .me img { width: 64px; height: 64px; image-rendering: pixelated; }
+
   /* 小镇地图：手机上可以像卷轴一样左右拖 */
   .scrollmap { position: fixed; inset: var(--bar) 0 0 0; overflow-x: auto; overflow-y: hidden; display: grid; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .scrollmap::-webkit-scrollbar { display: none; }
@@ -41,22 +61,30 @@
   .map { transition: transform .5s cubic-bezier(.3,0,.2,1), filter .5s; will-change: transform; }
   .map.zoom { transform: scale(2.6); filter: brightness(.25) blur(2px); }
   .spot { position: absolute; z-index: 2; display: block; text-decoration: none; }
-  .spot::before { content: ""; position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 226, 150, .55), rgba(255, 226, 150, 0)); mix-blend-mode: soft-light; opacity: 0; transition: opacity .25s; pointer-events: none; }
-  a.spot:hover::before, a.spot:focus-visible::before { opacity: 1; }
+  /* 建筑本身的悬停：把这一块画面单独叠一层，悬停时变亮、放大一点浮起来，边缘用蒙版渐隐 */
+  .bld { position: absolute; inset: -6%; background: url(assets/town.jpg) no-repeat; opacity: 0; pointer-events: none;
+    -webkit-mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%); mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%);
+    transform-origin: 50% 85%; transition: opacity .2s, transform .28s cubic-bezier(.2,1.4,.4,1), filter .2s; }
+  .spot:hover .bld, .spot:focus-visible .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); filter: brightness(1.28) saturate(1.2) drop-shadow(0 0 14px rgba(255, 226, 150, .55)); }
+  .spot.soon:hover .bld { filter: brightness(1.12) saturate(.75); transform: scale(1.03); }
   .sign { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
-  .plaque { position: relative; display: block; padding: 7px 18px 8px; text-align: center; color: #f6d98a; white-space: nowrap;
-    background: linear-gradient(#6b4527, #4a2e18 60%, #3a2312), #4a2e18; border: 2px solid #2a180b; border-radius: 6px 8px 7px 5px;
-    box-shadow: inset 0 1px 0 rgba(255, 220, 170, .28), inset 0 0 0 1px rgba(0,0,0,.25), 0 4px 0 #1d1108, 0 10px 16px rgba(0,0,0,.55);
-    transform-origin: 50% -14px; transition: filter .2s; }
-  .plaque::before, .plaque::after { content: ""; position: absolute; top: -14px; width: 3px; height: 14px; background: linear-gradient(#8d939a, #4b5157); box-shadow: 0 0 0 1px #17130f; }
-  .plaque::before { left: 18%; } .plaque::after { right: 18%; }
-  .plaque b { display: block; font: 900 22px/1.15 var(--title); letter-spacing: .12em; text-shadow: 0 2px 0 #1d1108; }
-  .plaque small { display: block; margin-top: 2px; font: 700 12px var(--hand); color: #d9c7a6; letter-spacing: .08em; }
-  a.spot:hover .plaque, a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: brightness(1.18); }
-  @keyframes sway { 20% { transform: rotate(7deg); } 45% { transform: rotate(-5deg); } 70% { transform: rotate(3deg); } 100% { transform: none; } }
+  /* 牌匾：每个地点一块画出来的招牌，字叠在中间的空白处 */
+  .plaque { position: relative; display: block; width: var(--pw, 168px); aspect-ratio: var(--ar); background: center / contain no-repeat; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)); transform-origin: 50% 10%; transition: filter .2s; }
+  .plaque .lab { position: absolute; left: 50%; top: var(--ty, 60%); transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
+  .plaque b { display: block; font: 900 21px/1.15 var(--title); letter-spacing: .12em; }
+  .plaque small { display: block; margin-top: 1px; font: 700 12px var(--hand); letter-spacing: .1em; }
+  .p-stone { --ar: 380 / 249; --ty: 62%; background-image: url(assets/sign-stone.png); color: #ffe7a6; }
+  .p-stone b { text-shadow: 0 2px 0 #1a1c24, 0 0 10px rgba(255, 190, 80, .6); } .p-stone small { color: #cfd6e6; }
+  .p-shield { --ar: 380 / 235; --ty: 54%; background-image: url(assets/sign-shield.png); color: #ffd97a; }
+  .p-shield b { text-shadow: 0 2px 0 #0d1640; } .p-shield small { color: #c9d4ff; }
+  .p-barrel { --ar: 380 / 268; --ty: 63%; --pw: 150px; background-image: url(assets/sign-barrel.png); color: #fff0cf; }
+  .p-barrel b { text-shadow: 0 2px 0 #2a1608; } .p-barrel small { color: #e9cf9a; }
+  .p-plank { --ar: 380 / 240; --ty: 62%; --pw: 150px; background-image: url(assets/sign-plank.png); color: #2a1608; }
+  .p-plank b { text-shadow: 0 1px 0 rgba(255, 230, 190, .45); } .p-plank small { color: #4a2e18; }
+  .spot:hover .plaque, a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.12); }
+  @keyframes sway { 20% { transform: rotate(6deg); } 45% { transform: rotate(-4deg); } 70% { transform: rotate(2deg); } 100% { transform: none; } }
   a.spot:active .plaque { transform: scale(.96); }
-  .spot.soon .plaque { color: #cfc5b3; background: linear-gradient(#5d554b, #3f3933); }
-  .spot.soon .plaque b { font-size: 18px; }
+  .spot.soon .plaque b { font-size: 19px; }
   .spot.soon:hover .plaque { animation: nope .4s; }
   @keyframes nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
@@ -87,10 +115,15 @@
     .swipe { display: block; }
     :root { --bar: 46px; }
     .hlogo b { font-size: 19px; } .hlogo img { width: 34px; height: 34px; }
-    .hjoin input { width: 92px; font-size: 14px; }
-    .plaque { padding: 5px 13px 6px; }
+    .hjoin input { width: 78px; font-size: 14px; }
+    .hlogo b { display: none; }
+    .hright { gap: 6px; }
+    button.acct { font-size: 13px; padding-right: 8px; }
+    .plaque { --pw: 132px; }
+    .p-barrel, .p-plank { --pw: 120px; }
     .plaque b { font-size: 17px; }
-    .spot.soon .plaque b { font-size: 14px; }
+    .spot.soon .plaque b { font-size: 15px; }
+    .plaque small { font-size: 11px; }
     .recent { left: 10px; right: 10px; max-width: none; transform: none; }
   }
 </style>
@@ -98,12 +131,16 @@
 <body>
 <header class="hbar">
   <a class="hlogo" href="./"><img src="assets/logo-site.png" alt=""><b>Halcyon Days</b></a>
+  <div class="hright">
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
     <button>加入</button>
     <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button></div>
   </form>
+  <button class="acct guest" id="acct" type="button">登录</button>
+  </div>
 </header>
+<dialog id="acctd"></dialog>
 
 <main class="scrollmap" id="sm">
   <div class="map" id="map"></div>
@@ -114,10 +151,10 @@
 <script>
   // 地图上的地点：x/y/w/h 是建筑在画面里占的范围（百分比），sx/sy 是招牌在这个范围里的位置
   const SPOTS = [
-    { id: 'yaoshan', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', x: 4, y: 0, w: 15, h: 30, sx: 62, sy: 104 },
-    { id: 'holdem', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 112 },
-    { id: 'tavern', name: '酒馆', sub: '待开发', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 26 },
-    { id: 'site', name: '工地', sub: '待开发', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 108 },
+    { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
+    { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
+    { id: 'tavern', sign: 'barrel', name: '酒馆', sub: '待开发', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
+    { id: 'site', sign: 'plank', name: '工地', sub: '待开发', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
   ];
   const SMOKE = [[90, 38.5], [45, 30.5], [69.5, 36], [47.5, 4.5 + 26]];
   const GLINT = [[11.8, 10.5], [85, 61], [93, 52.5]];
@@ -126,7 +163,10 @@
 
   const map = document.getElementById('map');
   map.innerHTML = SPOTS.map((s) => {
-    const inner = `<span class="sign" style="left:${s.sx}%;top:${s.sy}%"><span class="plaque"><b>${s.name}</b><small>${s.sub}</small></span></span>`;
+    // .bld 比建筑范围四周各大 6%，背景图要对齐到整张地图上的同一位置
+    const bw = s.w * 1.12, bh = s.h * 1.12, bx = s.x - s.w * .06, by = s.y - s.h * .06;
+    const bg = `background-size:${10000 / bw}% ${10000 / bh}%;background-position:${bx / (100 - bw) * 100}% ${by / (100 - bh) * 100}%`;
+    const inner = `<span class="bld" style="${bg}"></span><span class="sign" style="left:${s.sx}%;top:${s.sy}%"><span class="plaque p-${s.sign}"><span class="lab"><b>${s.name}</b><small>${s.sub}</small></span></span></span>`;
     const pos = `left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%`;
     return s.href ? `<a class="spot" href="${s.href}" data-id="${s.id}" style="${pos}" aria-label="${s.name}">${inner}</a>` : `<div class="spot soon" style="${pos}" title="还没开张">${inner}</div>`;
   }).join('')
@@ -178,6 +218,51 @@
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
   };
   input.addEventListener('input', () => pick.classList.remove('on'));
+</script>
+<script type="module">
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130140424';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130140424';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
+  let mode = 'login';
+  function paint() {
+    const me = currentAccount();
+    btn.classList.toggle('guest', !me);
+    btn.innerHTML = me ? `<img src="${avatarUrl(myAvatar(me))}" alt="">${esc(me)}` : '登录';
+  }
+  function open() {
+    const me = currentAccount();
+    if (me) {
+      dlg.innerHTML = `<h2>我的账号</h2><div class="me"><img src="${avatarUrl(myAvatar(me))}" alt="">${esc(me)}</div>
+        <form method="dialog"><button class="go" value="close">好</button><button class="alt" type="button" id="out">退出登录</button></form>
+        <p class="note">头像在游戏大厅里捏</p>`;
+      dlg.querySelector('#out').onclick = () => { logout(); mode = 'login'; paint(); dlg.close(); };
+    } else {
+      const reg = mode === 'register';
+      dlg.innerHTML = `<h2>${reg ? '注册' : '登录'}</h2>
+        <form id="af"><label>名字<input id="an" maxlength="10" autocomplete="username" required></label>
+        <label>密码<input id="ap" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" required></label>
+        ${reg ? '<label>再输一次密码<input id="ap2" type="password" autocomplete="new-password" required></label>' : ''}
+        <p class="err" id="ae"></p>
+        <button class="go">${reg ? '注册' : '登录'}</button>
+        <button class="alt" type="button" id="sw">${reg ? '已有账号，去登录' : '没有账号，去注册'}</button></form>
+        <p class="note">账号只存在这台设备上</p>`;
+      dlg.querySelector('#sw').onclick = () => { mode = reg ? 'login' : 'register'; open(); };
+      dlg.querySelector('#af').onsubmit = async (e) => {
+        e.preventDefault();
+        const n = dlg.querySelector('#an').value, p = dlg.querySelector('#ap').value;
+        try {
+          if (reg && p !== dlg.querySelector('#ap2').value) throw new Error('两次密码不一样');
+          await (reg ? register(n, p) : login(n, p));
+          mode = 'login'; paint(); dlg.close();
+        } catch (err) { dlg.querySelector('#ae').textContent = err.message || String(err); }
+      };
+    }
+    if (!dlg.open) dlg.showModal();
+  }
+  btn.onclick = open;
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  paint();
 </script>
 </body>
 </html>
