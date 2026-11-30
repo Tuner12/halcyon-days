@@ -97,7 +97,7 @@ export function avatarUrl(code) {
 export function editorHtml(code) {
   return `
   <div class="aved">
-    <div class="aved-pre"><img src="${avatarUrl(code)}" alt=""><button type="button" class="aved-rand">随机</button></div>
+    <div class="aved-pre"><button type="button" class="aved-rand" title="点一下随机换一个"><img src="${avatarUrl(code)}" alt=""></button><span class="aved-base"></span><small>点头像随机</small></div>
     <div class="aved-rows">${PARTS.map((p, i) => `
       <div class="aved-row"><span>${p.label}</span>${p.colors
         ? `<div class="sw">${p.colors.map((c, k) => `<button type="button" data-i="${i}" data-v="${k}" class="${+code[i] === k ? 'on' : ''}" style="background:${c}" aria-label="${p.label} ${k + 1}"></button>`).join('')}</div>`
@@ -113,7 +113,7 @@ export function bindEditor(root, code, onChange) {
     const b = e.target.closest('button');
     if (!b) return;
     let next = code;
-    if (b.classList.contains('aved-rand')) next = randomAvatar();
+    if (b.classList.contains('aved-rand')) { do { next = randomAvatar(); } while (next === code); }
     else {
       const i = +b.dataset.i, arr = [...code];
       if (b.dataset.v != null) arr[i] = b.dataset.v;

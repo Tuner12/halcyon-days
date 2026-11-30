@@ -1,9 +1,9 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261130122358';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130122358';
-import { openPropMenu, playProp } from '../../shared/fx.js?v=20261130122358';
-import { sfx, soundOn, toggleSound } from './sound.js?v=20261130122358';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130122358';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130122358';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom } from '../../shared/net.js?v=20261130123752';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130123752';
+import { openPropMenu, playProp } from './props.js?v=20261130123752';
+import { sfx, soundOn, toggleSound } from './sound.js?v=20261130123752';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130123752';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130123752';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -73,8 +73,8 @@ const ident = () => ({ name: getName(), stars: myRank().stars, av: myAvatar(getN
 function pushIdent() { if (isHost) hostDo(ME, { type: 'join', ...ident() }); else net?.send({ t: 'hello', ...ident() }); }
 
 const ART = (n) => `../../assets/magic/s${n}.jpg`;
-const stone = (n, cls = '') => `<span class="stone ${cls}" style="--c:${SPELLS[n].color}" title="${n} 号 ${SPELLS[n].name}"><i style="background-image:url(${ART(n)})"></i><b>${n}</b></span>`;
-const stoneBack = (cls = '') => `<span class="stone back ${cls}"></span>`;
+const stone = (n, cls = '') => `<span class="stone ${cls}" style="--c:${SPELLS[n].color}" title="${n} 号 ${SPELLS[n].name}"><span class="rock"></span><i style="background-image:url(${ART(n)})"></i><b>${n}</b></span>`;
+const stoneBack = (cls = '') => `<span class="stone back ${cls}"><span class="rock"></span></span>`;
 
 $('#btnRules').onclick = () => {
   $('.rt').innerHTML = SPELLS.slice(1).map((s) =>
@@ -225,13 +225,15 @@ async function startGuest() {
 
 function relayFx(from, to, kind) {
   const fi = st.players.findIndex((p) => p.id === from);
-  if (fi < 0 || !st.players[to]) return;
+  if (fi < 0 || (to !== -1 && !st.players[to])) return;
   const msg = { t: 'fx', from: fi, to, kind };
   for (const p of st.players) if (p.id !== ME) net.sendTo(p.id, msg);
   showFx(msg);
 }
 function showFx(m) {
-  playProp(app.querySelector(`.seat[data-i="${m.from}"] .av`), app.querySelector(`.seat[data-i="${m.to}"]`), m.kind);
+  const plate = (i) => app.querySelector(`.seat[data-i="${i}"] .plate`);
+  const toEls = (m.to === -1 ? (view?.players || []).map((_, i) => i).filter((i) => i !== m.from) : [m.to]).map(plate).filter(Boolean);
+  playProp({ kind: m.kind, fromEl: plate(m.from), toEls, sceneEl: $('.scene'), fromName: view?.players[m.from]?.name || '' });
 }
 let lastFx = 0;
 function sendFx(i, k) {
@@ -254,26 +256,52 @@ let dragging = false, pendingRender = false;
 let lastEvK = -1, fxUntil = 0, wasMyTurn = false, prevRound = 0, prevPhase = '';
 const baseTitle = document.title;
 
+const TIPS = [
+  '点别人的头像，可以丢火球、行吻手礼',
+  '点自己的头像，可以请全桌喝咖啡',
+  '牌可以直接往上拖出去施放',
+  '编号越小的符石越少：1 号全场只有 1 块',
+  '一回合连续成功 3 次，额外得 1 分',
+  '别人手里看得见的，就不在你手里',
+];
+let tipTimer = null;
 function renderLobby(v) {
   const n = v.players.length;
+  const code = myAvatar(getName());
   app.innerHTML = `
   <section class="panel lobby">
-    <h1>${GAME}</h1>
-    <div class="roomcode">房间 <b>${esc(v.room)}</b></div>
-    <div class="row"><input readonly value="${esc(inviteUrl(v.room))}"><button id="cp" class="btn">复制链接</button></div>
-    <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span>${esc(p.name)}${i === v.me ? '（你）' : ''}${i === 0 ? ' · 房主' : ''}${p.online ? '' : ' · 掉线'}</span>${tierHtml(p.stars)}${v.isHost && i > 0 ? `<button class="kick" data-k="${i}">移出</button>` : ''}</li>`).join('')}
-      ${Array.from({ length: Math.max(0, 3 - n) }, () => '<li class="empty"><span class="av"></span>空位</li>').join('')}</ol>
-    <div class="mylook"><h3>我的形象</h3>${editorHtml(myAvatar(getName()))}</div>
-    <label class="advrow"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><span><b>进阶规则</b>开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分</span></label>
-    ${v.isHost
-      ? `<button id="go" class="btn primary" ${n < MIN_P ? 'disabled' : ''}>开始（${n} 人）</button>`
-      : '<p class="sub">等房主开始</p>'}
+    <div class="lobby-l">
+      <h1>${GAME}</h1>
+      <div class="seal"><i></i><span>房间</span><b>${esc(v.room)}</b></div>
+      <button id="cp" class="btn invite"><svg viewBox="0 0 32 32"><path d="M13 19l6-6M11.500 14.500l-3 3a4.600 4.600 0 006.500 6.500l3-3M20.500 17.500l3-3A4.600 4.600 0 0017 8l-3 3"/></svg><span>复制邀请链接</span></button>
+      <ol class="crew">${v.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${avatar(p, i)}<span class="cnm">${esc(p.name)}<small>${i === v.me ? '你' : ''}${i === 0 ? `${i === v.me ? ' · ' : ''}房主` : ''}${p.online ? '' : ' · 掉线'}</small></span>${tierHtml(p.stars)}${v.isHost && i > 0 ? `<button class="kick" data-k="${i}">移出</button>` : ''}</li>`).join('')}
+        ${Array.from({ length: Math.max(0, Math.min(MAX_P, 3) - n) }, () => '<li class="empty"><span class="candle"><i></i></span><span class="cnm wait">等一位法师入座<em>.</em><em>.</em><em>.</em></span></li>').join('')}</ol>
+      <label class="advrow"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><i class="rune"></i><span><b>进阶规则</b>开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分</span></label>
+      ${v.isHost
+        ? `<button id="go" class="btn primary big" ${n < MIN_P ? 'disabled' : ''}>${n < MIN_P ? `至少 ${MIN_P} 人才能开始` : `开始对局（${n} 人）`}</button>`
+        : '<p class="sub">等房主开始对局</p>'}
+      <p class="tip" id="tip"></p>
+    </div>
+    <div class="lobby-r">
+      <h3>我的形象</h3>
+      ${editorHtml(code)}
+    </div>
   </section>`;
-  $('#cp').onclick = () => $('#btnInvite').click();
+  $('#cp').onclick = async () => {
+    const url = inviteUrl(v.room);
+    try { await navigator.clipboard.writeText(url); } catch { prompt('复制这个链接发给朋友：', url); return; }
+    const b = $('#cp'); if (!b) return;
+    b.classList.add('done'); b.querySelector('span').textContent = '已复制，发到群里吧'; sfx.stone();
+    setTimeout(() => { const x = $('#cp'); if (x) { x.classList.remove('done'); x.querySelector('span').textContent = '复制邀请链接'; } }, 1800);
+  };
   $('#go')?.addEventListener('click', () => send({ type: 'start' }));
-  if (v.isHost) $('#adv').onchange = (e) => send({ type: 'config', adv: e.target.checked });
-  bindEditor(app, myAvatar(getName()), (code) => { saveAvatar(code); sfx.tick(); pushIdent(); if (view) render(); });
+  if (v.isHost) $('#adv').onchange = (e) => { sfx.tick(); send({ type: 'config', adv: e.target.checked }); };
+  bindEditor(app, code, (c) => { saveAvatar(c); sfx.tick(); pushIdent(); if (view) render(); });
   app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
+  const showTip = () => { const t = $('#tip'); if (t) { t.textContent = TIPS[Math.floor(Date.now() / 5000) % TIPS.length]; t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); } };
+  showTip();
+  clearInterval(tipTimer);
+  tipTimer = setInterval(() => { if ($('#tip')) showTip(); else clearInterval(tipTimer); }, 5000);
 }
 
 const owlCount = (p) => (Array.isArray(p.owl) ? p.owl.length : p.owl) || 0;
@@ -291,7 +319,7 @@ function seatHtml(v, i, hp) {
   const turn = v.phase === 'play' && v.turn === i;
   const known = mine ? (v.known || []) : [];
   const tiles = p.hand ? p.hand.map((n) => stone(n)).join('') : known.map((n) => stone(n, 'known')).join('') + stoneBack().repeat(Math.max(0, p.count - known.length));
-  const rel = mine ? `你 · 符石 ${p.count}` : relOf(v, i);
+  const rel = mine ? '你' : relOf(v, i);
   const tal = p.talent ? TALENTS[p.talent] : null;
   return `
   <div class="seat ${mine ? 'mine' : ''} ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''} ${p.online ? '' : 'off'}" data-i="${i}">
@@ -302,7 +330,7 @@ function seatHtml(v, i, hp) {
         ${hpbar(hp, p.maxHp)}
       </div>
       <div class="score" title="得分，先到 ${WIN} 分获胜 · 段位：${tierOf(p.stars).name}"><svg viewBox="0 0 32 32"><path d="M16 4l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300L16 23.100 8.600 27l1.400-8.300-6-5.900 8.300-1.200z"/></svg><b>${p.score}</b><small>/${WIN}</small></div>
-      ${turn ? `<span class="flag">${mine ? '你的回合' : '施法中'}</span>` : ''}
+      ${turn && !mine ? '<span class="flag">施法中</span>' : ''}
     </div>
     <div class="rack">${tiles || '<span class="none">符石用完了</span>'}${owlHtml(p)}</div>
   </div>`;
@@ -379,16 +407,12 @@ function renderGame(v) {
     </div>`).join('');
 
   const sp = sel ? SPELLS[sel] : null;
-  let prompt;
-  if (v.phase !== 'play') prompt = '';
-  else if (sp) {
-    const f = info(sel);
-    prompt = `<b>${sel} 号 · ${sp.name}</b>${sp.desc}<small>共 ${sel} 块 · 已用 ${f.used} · 看得见 ${f.seen} · 可能在你手里 ${f.unknown}${f.sure ? ` · 先知：你确定有 ${f.sure} 块` : ''}${playable(sel) && sel !== 1 ? ' · 没有的话 -1 生命' : ''}</small>`;
-  } else if (myTurn) {
-    prompt = v.lastCast
-      ? `<b>继续施法，或结束回合</b>刚施放了 ${v.lastCast} 号，接下来只能施放 ${v.lastCast} 号及以上`
-      : '<b>你的回合</b>选一张法术点「施放」，或者直接把牌往上拖出去';
-  } else prompt = `<b>${esc(cur.name)} 的回合</b>${v.lastCast ? `刚施放了 ${v.lastCast} 号` : '等他施法'}`;
+  // 桌面中间只说牌面上没有的事：能接几号。其余信息牌上、铭牌上都有了
+  let prompt = '';
+  if (v.phase === 'play' && myTurn && !sp) {
+    if (v.lastCast) prompt = `<small>接下来只能施放 <em>${v.lastCast}</em> 号及以上，或者结束回合</small>`;
+    else if (v.round === 1) prompt = '<small>选一张牌，拖到桌上</small>';
+  }
 
   const dealt = v.round !== prevRound;
   app.innerHTML = `
@@ -403,19 +427,20 @@ function renderGame(v) {
       <div class="prompt ${myTurn ? 'go' : ''}">${prompt}</div>
       ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
       <div class="ctrl">
-        ${myTurn && sp && playable(sel) ? `<button id="castT" class="btn primary big">施放 ${sel} 号 · ${sp.name}</button>` : ''}
+        ${myTurn && sp && playable(sel) ? '<button id="castT" class="btn primary big cast">施放</button>' : ''}
         ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="btn">替掉线的人结束回合</button>' : ''}
       </div>
       <div class="dropzone">松手施放</div>
     </div>
     <div class="merow">
       ${seatHtml(v, me, shown[me])}
-      <button id="endT" class="btn endturn ${myTurn && v.casted ? 'ready' : ''}" ${myTurn && v.casted ? '' : 'disabled'}>${myTurn ? '结束回合' : '对手回合'}</button>
+      <button id="endT" class="btn endturn ${myTurn && v.casted ? 'ready' : ''}" ${myTurn && v.casted ? '' : 'disabled'}>结束回合</button>
     </div>
+    <aside class="logside"><h3>施法记录</h3><ol>${logHtml(v)}</ol></aside>
     <div class="hand ${myTurn ? 'live' : ''}">${cards}</div>
   </div>
   ${v.phase === 'roundEnd' || v.phase === 'over' ? overlay(v) : ''}`;
-  $('#logd ol').innerHTML = v.log.slice().reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join('');
+  $('#logd ol').innerHTML = logHtml(v);
 
   layoutHand();
   bindHand(v, playable);
@@ -425,11 +450,10 @@ function renderGame(v) {
   $('#nextR')?.addEventListener('click', () => send({ type: 'start' }));
   app.querySelectorAll('.seat').forEach((el) => {
     const i = +el.dataset.i;
-    if (i === me) return;
     const av = el.querySelector('.av');
     av.classList.add('clickable');
-    av.title = '扔个道具';
-    av.onclick = (e) => { e.stopPropagation(); openPropMenu(av, (k) => sendFx(i, k)); };
+    av.title = i === me ? '请全桌喝一杯' : '丢个元素，或者行个礼';
+    av.onclick = (e) => { e.stopPropagation(); openPropMenu(av, (k) => sendFx(k === 'coffee' ? -1 : i, k), i === me ? 'all' : ''); };
   });
 
   if (dealt && !first) sfx.deal(HAND);
@@ -446,6 +470,14 @@ function renderGame(v) {
   wasMyTurn = myTurn;
   prevPhase = v.phase;
   prevRound = v.round;
+}
+
+// 记录：把「3 号「月神的祷言」」换成带颜色的编号徽记，读起来短
+function logHtml(v) {
+  return v.log.slice().reverse().map((l) => {
+    const t = esc(l.text).replace(/(\d) 号「([^」]+)」/g, (_, n, name) => `<b class="ln" style="--c:${SPELLS[+n].color}">${n}</b>${name}`);
+    return `<li class="${l.kind}">${t}</li>`;
+  }).join('');
 }
 
 function cast(n) {
@@ -544,7 +576,7 @@ function renderDraft(v) {
   app.innerHTML = `
   <section class="panel draft">
     <h1>选一个天赋</h1>
-    <p class="sub">这一整局都有效，其他人也看得到你选了什么</p>
+    <p class="sub">整局有效</p>
     ${v.offer ? `<div class="offers">${v.offer.map((id) => `<button class="offer" data-id="${id}"><b>${TALENTS[id].name}</b><span>${TALENTS[id].desc}</span></button>`).join('')}</div>`
       : `<div class="picked">你选了「${TALENTS[mine.talent].name}」<small>${TALENTS[mine.talent].desc}</small></div>`}
     <p class="sub">${waiting.length ? `还在选：${waiting.join('、')}` : '发符石中…'}</p>
@@ -592,7 +624,10 @@ function render() {
   paintTop(view);
   ['#roomTag', '#btnInvite'].forEach((s) => $(s).classList.remove('hidden'));
   document.body.classList.toggle('ingame', view.phase !== 'lobby' && view.phase !== 'draft' && view.me >= 0);
-  $('#btnLog').classList.toggle('hidden', view.phase === 'lobby');
+  const pre = view.phase === 'lobby' || view.phase === 'draft';
+  $('#btnLog').classList.toggle('hidden', pre);
+  $('#roomTag').classList.toggle('hidden', view.phase === 'lobby');
+  $('#btnInvite').classList.toggle('hidden', view.phase === 'lobby');
   if (view.me < 0) { app.innerHTML = '<section class="panel"><h1>你不在这局里</h1><a href="./"><button class="btn">回首页</button></a></section>'; return; }
   if (view.phase === 'lobby') renderLobby(view); else if (view.phase === 'draft') renderDraft(view); else renderGame(view);
 }
