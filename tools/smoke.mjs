@@ -13,6 +13,12 @@ for (const g of GAMES) {
     const entry = await b.js("JSON.stringify({ gate: !!document.querySelector('.gate'), title: document.querySelector('.g-title')?.textContent, go: !!document.querySelector('.g-go') })");
     await b.shot(`${out}/smoke-${g}-entry.jpg`);
     await b.js("document.querySelector('.g-go')?.click(); 1"); await sleep(4500);
+    // 德州的大厅：点空画框，菜单里选“请机器人入座”
+    for (let k = 0; k < 2; k++) {
+      if (!await b.js("!!document.querySelector('.h-face[data-empty]')")) break;
+      await b.js("document.querySelector('.h-face[data-empty]').click()"); await sleep(400);
+      await b.js("(() => { const x = [...document.querySelectorAll('[data-k]')].find(e => e.dataset.k === 'bot'); x && x.click(); })()"); await sleep(900);
+    }
     const bots = await b.js("(() => { let n = 0; for (let k = 0; k < 2; k++) { const x = document.querySelector('.addbot, [data-act=bot], button.bot') || [...document.querySelectorAll('button')].find(e => /机器人/.test(e.textContent)); if (x) { x.click(); n++; } } return n; })()");
     await sleep(1500);
     await b.js("(() => { const x = [...document.querySelectorAll('button')].find(e => /机器人/.test(e.textContent)); if (x) x.click(); })()"); await sleep(1200);
