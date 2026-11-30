@@ -1,0 +1,8 @@
+/* 自带的字体（tools/fonts.py 生成，别手改）：只含游戏里用到的字，没裁进去的字退回系统字体 */
+@font-face { font-family: 'LXGW WenKai'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/wenkai-400.woff2) format('woff2'); }
+@font-face { font-family: 'LXGW WenKai'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/wenkai-700-more.woff2) format('woff2'); unicode-range: U+3400-4dbf,U+4e00-9fff,U+f900-faff; }
+@font-face { font-family: 'LXGW WenKai'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/wenkai-700.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 900; font-display: swap; src: url(../assets/fonts/notoserif-900-more.woff2) format('woff2'); unicode-range: U+3400-4dbf,U+4e00-9fff,U+f900-faff; }
+@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 900; font-display: swap; src: url(../assets/fonts/notoserif-900.woff2) format('woff2'); }
+@font-face { font-family: 'Kreon'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/kreon-700.woff2) format('woff2'); }
+@font-face { font-family: 'Uncial Antiqua'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/uncial-400.woff2) format('woff2'); }
