@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIRS = ['assets', 'shared', 'games']
-EXTS = {'.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2', '.json', '.mp3', '.ogg', '.wav'}
+EXTS = {'.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2', '.json', '.mp3', '.ogg', '.wav', '.m4a'}
 SKIP = re.compile(r'(^|/)(\.|art-src/)|/shots/|/licenses/')
 
 manifest = {}

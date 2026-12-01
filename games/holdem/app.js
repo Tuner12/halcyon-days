@@ -1,11 +1,11 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130170618';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130170618';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130170618';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261130170618';
-import * as engine from './engine.js?v=20261130170618';
-import { runTable } from './host.js?v=20261130170618';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130170618';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261130170618';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130202552';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130202552';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130202552';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261130202552';
+import * as engine from './engine.js?v=20261130202552';
+import { runTable } from './host.js?v=20261130202552';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130202552';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261130202552';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -13,7 +13,7 @@ const app = $('#app');
 const params = new URLSearchParams(location.search);
 const AS = params.get('as');
 const ME = AS ? 'dbg_' + AS : myId();
-const ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const PREFIX = 'holdem';
 const ART = '../../assets/council/';
 
@@ -74,14 +74,14 @@ function renderHome() {
   bindGate(app, {
     onFail: () => sfx.fail(),
     normalize: normalizeCode,
-    onAction: (n) => { keepName(n); const c = 'H' + genCode(4); localStorage.setItem(`${PREFIX}-host-${c}`, '1'); location.search = `?room=${c}`; },
-    onJoin: (c, n) => { keepName(n); location.search = `?room=${c}`; },
+    onAction: (n) => { keepName(n); const c = 'H' + genCode(4); localStorage.setItem(`${PREFIX}-host-${c}`, '1'); enterRoom(c); },
+    onJoin: (c, n) => { keepName(n); enterRoom(c); },
   });
 }
 function renderNameGate() {
   app.innerHTML = gateHtml({ ...GATE, extra: coinsExtra(), action: '入座', lock: false });
   bindCoins();
-  bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); start(); } });
+  bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); swapIn(start); } });
 }
 
 // ---------- 大厅：议事厅后墙的九个画框是座位，桌上的金币、徽章、蜡烛是设置，桌前徽记是开局 ----------
@@ -706,8 +706,16 @@ function paintRoster() {
   $('#opt4c')?.addEventListener('change', (e) => { fourColor = e.target.checked; localStorage.setItem('holdem-4c', fourColor ? '1' : '0'); render(); });
 }
 
+// 大厅 ↔ 牌桌、等待 → 大厅这类整屏换场景时走视图过渡；同一场景内的更新直接画
+let lastScene = '';
 function render() {
   if (!view) return;
+  const scene = view.me < 0 ? 'out' : view.phase === 'lobby' ? 'lobby' : 'table';
+  if (lastScene && scene !== lastScene && !render.inSwap) { lastScene = scene; swapIn(paint); return; }
+  lastScene = scene;
+  paint();
+}
+function paint() {
   $('#roomTag').textContent = view.room;
   const lobby = view.phase === 'lobby';
   $('#roomTag').classList.toggle('hidden', lobby);
@@ -723,11 +731,30 @@ let resizeT = null;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (view && view.phase !== 'lobby') { const p = prev; prev = null; renderTable(view); prev = view; void p; } }, 120); });
 
 let pending = false;
+// 进房间不整页重载：只改地址栏，在页面里换场景（浏览器后退时再整页回去）
+function enterRoom(code) {
+  history.pushState(null, '', `?room=${encodeURIComponent(code)}${AS ? `&as=${encodeURIComponent(AS)}` : ''}`);
+  ROOM = code;
+  // 回调里不能等联机（视图过渡会冻在旧画面上）：房主的大厅在 start() 第一次等待之前就画好了
+  swapIn(() => { if (getName()) start(); else renderNameGate(); });
+}
+addEventListener('popstate', () => location.reload());
+function sceneSwap(update) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduced || document.documentElement.classList.contains('door-shut')) { update(); return; }
+  document.documentElement.classList.add('vt-scene');
+  const t = document.startViewTransition(update);
+  t.finished.finally(() => document.documentElement.classList.remove('vt-scene'));
+}
+const swapIn = (fn) => sceneSwap(() => { render.inSwap = true; try { fn(); } finally { render.inSwap = false; } });
+
 function start() {
+  lastScene = 'wait';
   rememberRoom('holdem', ROOM, !AS && !!localStorage.getItem(`${PREFIX}-host-${ROOM}`));
   app.innerHTML = '<div class="wait"><img src="../../assets/council/seal.webp" alt=""></div>';
   room = runTable({
     prefix: PREFIX, room: ROOM, me: ME, ident,
+    onApi: (a) => { room = a; },
     busyUntil: () => tl.busy,
     onView(v) {
       view = v;

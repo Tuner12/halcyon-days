@@ -8,11 +8,11 @@ for (const g of GAMES) {
   try {
     await b.send('Runtime.enable');
     const ws = (await b.js('1'), null); void ws;
-    await b.goto(`${HOME}games/${g}/?as=${encodeURIComponent('阿岚')}`, 3500);
+    await b.goto(`${HOME}games/${g}/`, 3500);
     await b.js("Object.keys(localStorage).filter(k => /rules-seen/.test(k)).length; document.querySelectorAll('dialog[open]').forEach(d => d.close()); 1");
     const entry = await b.js("JSON.stringify({ gate: !!document.querySelector('.gate'), title: document.querySelector('.g-title')?.textContent, go: !!document.querySelector('.g-go') })");
     await b.shot(`${out}/smoke-${g}-entry.jpg`);
-    await b.js("document.querySelector('.g-go')?.click(); 1"); await sleep(4500);
+    await b.js("(() => { const n = document.querySelector('.g-name'); if (n) { n.value = '阿岚'; n.dispatchEvent(new Event('input')); } document.querySelector('.g-go')?.click(); })(); 1"); await sleep(4500);
     // 德州的大厅：点空画框，菜单里选“请机器人入座”
     for (let k = 0; k < 2; k++) {
       if (!await b.js("!!document.querySelector('.h-face[data-empty]')")) break;

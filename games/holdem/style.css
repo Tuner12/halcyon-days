@@ -677,3 +677,56 @@ button.h-face[data-empty]:hover::before { opacity: 1; }
 .h-stack:not(.ro):active .coins img, .h-blinds:not(.ro):active img { filter: brightness(1.2); }
 dialog#facesd { max-width: 400px; border: 3px solid; border-image: var(--brass) 1; border-radius: 0; color: var(--cream); background: var(--stone); box-shadow: 0 0 0 2px #07080c, 0 24px 60px rgba(0,0,0,.7); }
 dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--title); letter-spacing: .24em; color: #f3c64e; text-shadow: 0 2px 0 #07080c; }
+
+/* ---------- 帧率：会动的元素不挂 filter（每帧都要重算），阴影垫在背后、发光只切透明度 ---------- */
+/* 飞行的硬币、飞牌 */
+.fx-coin img { filter: none; border-radius: 50%; box-shadow: 0 3px 4px rgba(0,0,0,.5); }
+/* 行动区：容器不加滤镜；按钮阴影用 box-shadow，悬停的提亮是一层叠上去的光，只切透明度 */
+.dock { filter: none; }
+.act, .act:hover:not(:disabled), .act:active:not(:disabled) { filter: none; border-radius: 9% / 28%; }
+.act { position: relative; box-shadow: 0 7px 8px -3px rgba(0,0,0,.6); }
+.act:hover:not(:disabled) { box-shadow: 0 10px 10px -3px rgba(0,0,0,.6); }
+.act:active:not(:disabled) { box-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.act::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(255, 244, 210, .32), rgba(255, 244, 210, 0) 70%); opacity: 0; transition: opacity .15s; }
+.act:hover:not(:disabled)::after { opacity: 1; }
+.act:active:not(:disabled)::after { opacity: .4; }
+.pre, .pre:hover:not(:disabled), .pre.on, .pa { filter: none; }
+.pre, .pa { position: relative; border-radius: 6px; box-shadow: 0 3px 3px -1px rgba(0,0,0,.55); }
+.pre::after, .pa::after { content: ""; position: absolute; inset: -2px; border-radius: 8px; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.pre::after { box-shadow: 0 0 10px 2px rgba(246, 207, 90, .85); }
+.pre:hover:not(:disabled)::after { opacity: .45; }
+.pre.on::after { opacity: 1; }
+.step, .step:hover:not(:disabled) { filter: none; box-shadow: 0 3px 3px rgba(0,0,0,.55); }
+.step::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 244, 210, .4), transparent); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.step { position: relative; }
+.step:hover:not(:disabled)::after { opacity: 1; }
+.track { filter: none; }
+/* 庄家火漆印、盲注徽章：落座时有一下弹入动画 */
+.seat .dseal, .seat .blind { filter: none; border-radius: 50%; box-shadow: 0 3px 4px rgba(0,0,0,.5); }
+/* 全下、轮到谁、赢家的光：画在垫层上，只动透明度 */
+.seat.allin .plate { animation: none; }
+.seat .plate::after { content: ""; position: absolute; inset: 10% 2% 0; border-radius: 6px; pointer-events: none; opacity: 0; }
+.seat.allin .plate::after { box-shadow: 0 0 14px 4px rgba(255, 80, 50, .85); animation: glowPulse 1.2s ease-in-out infinite; }
+@keyframes glowPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.seat.turn .ava, .seat.win .ava { animation: none; box-shadow: 0 0 0 2px #07080c, 0 0 0 5px #f6d264, 0 4px 8px rgba(0,0,0,.6); }
+.seat .ava::after { content: ""; position: absolute; inset: -3px; pointer-events: none; opacity: 0; }
+.seat.turn .ava::after { box-shadow: 0 0 34px 10px rgba(246, 210, 100, .75); animation: glowPulse 1.4s ease-in-out infinite; }
+.seat.win .ava::after { box-shadow: 0 0 44px 14px rgba(246, 210, 100, .85); animation: glowPulse 1.6s ease-in-out var(--hi) infinite both; }
+/* 大厅桌上的物件、入口金币：悬停光晕是垫在后面的一层 */
+.h-obj, .h-obj:hover:not(:disabled), .g-coin, .g-coin:hover:not(:disabled) { filter: none; }
+.h-obj::before, .g-coin::before { content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 226, 150, .45), transparent 70%); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.h-obj:not(.ro):hover::before, .g-coin:hover::before { opacity: 1; }
+.g-coin img { filter: none; border-radius: 50%; box-shadow: 0 .25em .3em rgba(0,0,0,.55); }
+
+/* ---------- 字号下限：大厅名字和小标签不小于 13px，手机牌桌上的字 12–13px ---------- */
+.h-name { font-size: max(13px, 1.15em); max-width: none; width: 136%; color: #f8ecd2; text-shadow: 0 0 3px #0b0704, 0 1px 2px #0b0704, 0 0 6px rgba(11, 7, 4, .8); }
+.h-face .tl { font-size: max(13px, 1.05em); }
+.h-val { font-size: max(13px, 1.3em); }
+.small .plate .nm { font-size: 13px; }
+.small .chips b { font-size: 12.5px; }
+.small .bet b { font-size: 12px; }
+.small .seat .hname { font-size: 12px; }
+.small .strength { font-size: 12.5px; }
+.small .verdict b { font-size: 15px; }
+.small .verdict span { font-size: 13px; }
+.xs .plate .nm { font-size: 12.5px; }

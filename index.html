@@ -8,8 +8,8 @@
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261130170618">
-<link rel="stylesheet" href="shared/base.css?v=20261130170618">
+<link rel="stylesheet" href="shared/fonts.css?v=20261130202552">
+<link rel="stylesheet" href="shared/base.css?v=20261130202552">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -33,6 +33,13 @@
 
   /* 账号 */
   .hright { display: flex; align-items: center; gap: 10px; }
+  button.mus { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 8px; background: rgba(0,0,0,.4); border: 2px solid #6e4f26; box-shadow: none; }
+  button.mus:hover:not(:disabled) { background: rgba(0,0,0,.55); border-color: #c9a55a; }
+  button.mus svg { width: 20px; height: 20px; fill: none; stroke: #f3d68a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  button.mus .x { display: none; stroke: #ff8a7a; }
+  button.mus.off svg { opacity: .75; } button.mus.off .x { display: inline; }
+  button.mus.playing svg { animation: musbob 2.4s ease-in-out infinite; }
+  @keyframes musbob { 50% { transform: translateY(-1.5px) rotate(-4deg); } }
   button.acct { display: flex; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; border-radius: 8px; background: rgba(0,0,0,.4); border: 2px solid #6e4f26; box-shadow: none; color: #f3e6cf; font: 900 15px var(--title); letter-spacing: .06em; white-space: nowrap; }
   button.acct:hover:not(:disabled) { background: rgba(255,255,255,.08); }
   button.acct img { width: 30px; height: 30px; object-fit: cover; background: radial-gradient(circle at 50% 35%, #56646b, #1a2024); border-radius: 4px; }
@@ -149,6 +156,7 @@
     <button>加入</button>
     <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button><button type="button" data-g="tavern">大话酒馆</button></div>
   </form>
+  <button class="mus" id="mus" type="button" aria-label="背景音乐" title="背景音乐"><svg viewBox="0 0 32 32"><path d="M12 22.5V8.5l12-3v13"/><circle cx="9" cy="22.5" r="3.4"/><circle cx="21" cy="18.5" r="3.4"/><path class="x" d="M6 6l20 20"/></svg></button>
   <button class="acct guest" id="acct" type="button">登录</button>
   </div>
 </header>
@@ -197,7 +205,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261130170618', 'shared/gate.css?v=20261130170618', 'shared/door.js?v=20261130170618', 'games/yaoshan/style.css?v=20261130170618', 'games/yaoshan/app.js?v=20261130170618', 'games/yaoshan/engine.js?v=20261130170618', 'games/yaoshan/vfx.js?v=20261130170618', 'games/yaoshan/props.js?v=20261130170618', 'games/yaoshan/sound.js?v=20261130170618', 'shared/net.js?v=20261130170618', 'shared/gate.js?v=20261130170618', 'shared/avatar.js?v=20261130170618', 'shared/account.js?v=20261130170618',
+  const WARM = ['shared/base.css?v=20261130202552', 'shared/gate.css?v=20261130202552', 'shared/door.js?v=20261130202552', 'games/yaoshan/style.css?v=20261130202552', 'games/yaoshan/app.js?v=20261130202552', 'games/yaoshan/engine.js?v=20261130202552', 'games/yaoshan/vfx.js?v=20261130202552', 'games/yaoshan/props.js?v=20261130202552', 'games/yaoshan/sound.js?v=20261130202552', 'shared/net.js?v=20261130202552', 'shared/gate.js?v=20261130202552', 'shared/avatar.js?v=20261130202552', 'shared/account.js?v=20261130202552',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -262,8 +270,15 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130170618';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130170618';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130202552';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130202552';
+  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261130202552';
+  // 背景音乐：小镇的两首；顶栏按钮开关，鼠标停上去显示曲名和致谢
+  const musBtn = document.getElementById('mus');
+  const paintMus = () => { musBtn.classList.toggle('off', !musicOn()); musBtn.classList.toggle('playing', musicOn() && !!nowPlaying()); musBtn.title = (musicOn() && nowPlaying() ? nowPlaying() + ' · ' : '') + MUSIC_CREDIT; };
+  musBtn.onclick = () => setMusicOn(!musicOn());
+  onMusicChange(paintMus); paintMus();
+  startMusic('town');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('acct'), dlg = document.getElementById('acctd');
   let mode = 'login';

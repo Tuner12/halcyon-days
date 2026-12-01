@@ -1,18 +1,18 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130170618';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261130170618';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130170618';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130170618';
-import { scoped } from '../../shared/account.js?v=20261130170618';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130170618';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261130170618';
-import { mid, rand, flyCard, flyCoin, burst, stamp, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261130170618';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130202552';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261130202552';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130202552';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130202552';
+import { scoped } from '../../shared/account.js?v=20261130202552';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130202552';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261130202552';
+import { mid, rand, flyCard, flyCoin, burst, stamp, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261130202552';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const params = new URLSearchParams(location.search);
 const AS = params.get('as'); // 调试：同一浏览器里扮演不同玩家
 const ME = AS ? 'dbg_' + AS : myId();
-const ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const HOST_KEY = (c) => `tavern-host-${c}`;
 const STATE_KEY = (c) => `tavern-state-${c}`;
 const GAME = '大话酒馆';
@@ -124,8 +124,8 @@ function renderHome() {
   bindGate(app, {
     onFail: () => gun.click(),
     normalize: normCode,
-    onAction: (n) => { keepName(n); const code = 'T' + genCode(4); localStorage.setItem(HOST_KEY(code), '1'); location.search = `?room=${code}`; },
-    onJoin: (c, n) => { keepName(n); location.search = `?room=${c}`; },
+    onAction: (n) => { keepName(n); const code = 'T' + genCode(4); localStorage.setItem(HOST_KEY(code), '1'); enterRoom(code); },
+    onJoin: (c, n) => { keepName(n); enterRoom(c); },
   });
 }
 function renderNameGate() {
@@ -133,7 +133,7 @@ function renderNameGate() {
   setTimeout(warmNet, 2500);
   app.innerHTML = gateHtml({ ...GATE, extra: coinToy(), action: '入座', lock: false });
   bindToy();
-  bindGate(app, { onFail: () => gun.click(), onAction: (n) => { keepName(n); start(); } });
+  bindGate(app, { onFail: () => gun.click(), onAction: (n) => { keepName(n); sceneSwap(() => { start(); }); } });
 }
 
 // ---------- 房主 ----------
@@ -151,7 +151,7 @@ function broadcast() {
   botStep();
 }
 const KICK_KEY = () => `tavern-kicked-${ROOM}`;
-const kicked = new Set(JSON.parse(localStorage.getItem(KICK_KEY()) || '[]'));
+let kicked = new Set();
 function hostDo(pid, a) {
   if (a.type === 'join' && kicked.has(pid)) { net?.sendTo(pid, { t: 'err', text: '你被房主请出了酒馆', fatal: true }); return; }
   const err = act(st, pid, a);
@@ -197,6 +197,7 @@ function botStep() {
 
 async function startHost() {
   isHost = true;
+  try { kicked = new Set(JSON.parse(localStorage.getItem(KICK_KEY()) || '[]')); } catch { kicked = new Set(); }
   const saved = localStorage.getItem(STATE_KEY(ROOM));
   st = saved ? JSON.parse(saved) : newGame(ROOM, ME);
   // 先用本地状态把牌桌画出来（门等的就是这一下），再去连联机中继
@@ -236,7 +237,7 @@ async function startHost() {
 // ---------- 加入者 ----------
 let lastHostMsg = 0;
 async function startGuest() {
-  app.innerHTML = `<section class="panel"><h1>${GAME}</h1><p class="sub">正在找房间 ${esc(ROOM)}…</p></section>`;
+  app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="center lobby-center"><div class="deckbtn idle">${deckPile()}<b>${esc(ROOM)}</b></div></div></div></div>`;
   net = await joinRoom(ROOM, ME, {
     onStatus: setStatus,
     onMessage(m) {
@@ -814,7 +815,26 @@ function animPull(v, ev) {
 }
 
 // ---------- 启动 ----------
+// 进房间不整页重载：只改地址栏，在页面里换场景（浏览器后退时再整页回去）
+function enterRoom(code) {
+  history.pushState(null, '', `?room=${encodeURIComponent(code)}${params.has('debug') ? '&debug=1' : ''}`);
+  ROOM = code;
+  // 视图过渡的回调里不能等联机：start() 在第一次等待之前就把大厅画好了
+  sceneSwap(() => { if (getName()) start(); else renderNameGate(); });
+}
+addEventListener('popstate', () => location.reload());
+
+// 换场景用浏览器原生的视图过渡：旧画面推远淡出，新画面迎上来（样式在 shared/base.css 的 html.vt-scene）
+function sceneSwap(update) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduced || document.documentElement.classList.contains('door-shut')) { update(); return; }
+  document.documentElement.classList.add('vt-scene');
+  const t = document.startViewTransition(update);
+  t.finished.finally(() => document.documentElement.classList.remove('vt-scene'));
+}
+
 async function start() {
+  document.body.classList.remove('gatepage');
   rememberRoom('tavern', ROOM, !AS && !!localStorage.getItem(HOST_KEY(ROOM)));
   try {
     if (!AS && localStorage.getItem(HOST_KEY(ROOM))) await startHost();

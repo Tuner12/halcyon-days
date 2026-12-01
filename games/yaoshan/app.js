@@ -1,11 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130170618';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130170618';
-import { openPropMenu, playProp } from './props.js?v=20261130170618';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130170618';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130170618';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130170618';
-import { scoped } from '../../shared/account.js?v=20261130170618';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130170618';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130202552';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130202552';
+import { openPropMenu, playProp } from './props.js?v=20261130202552';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130202552';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130202552';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130202552';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261130202552';
+import { scoped } from '../../shared/account.js?v=20261130202552';
+import { playCast, turnBanner, mid } from './vfx.js?v=20261130202552';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -96,8 +97,18 @@ $('#btnSet').onclick = () => {
   snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.tick(); };
   vol.oninput = () => setVolume(vol.value / 100);
   vol.onchange = () => sfx.stone();
+  const mus = $('#setMus'), mvol = $('#setMusVol'), now = $('#setNow');
+  const paintMusic = () => { mus.checked = musicOn(); mvol.disabled = !musicOn(); now.textContent = musicOn() && nowPlaying() ? nowPlaying() : ''; };
+  mvol.value = Math.round(musicVolume() * 100);
+  mus.onchange = () => { setMusicOn(mus.checked); sfx.tick(); paintMusic(); };
+  mvol.oninput = () => setMusicVolume(mvol.value / 100);
+  $('#setCredit').textContent = MUSIC_CREDIT;
+  const off = onMusicChange(paintMusic);
+  d.addEventListener('close', off, { once: true });
+  paintMusic();
   d.showModal();
 };
+startMusic('tower');
 $('#btnLog').onclick = () => $('#logd').showModal();
 
 // ---------- 进门 ----------

@@ -1,12 +1,12 @@
 // 德州扑克 · 房间：房主浏览器做裁判、心跳、掉线检测、道具转发，外加机器人。
 // 和 shared/room.js 同一套协议，多了两件事：机器人不发消息、不算掉线；轮到机器人时由房主页面替它决策。
-import { hostRoom, joinRoom } from '../../shared/net.js?v=20261130170618';
-import * as engine from './engine.js?v=20261130170618';
-import { decide, BOT_NAMES } from './bots.js?v=20261130170618';
+import { hostRoom, joinRoom } from '../../shared/net.js?v=20261130202552';
+import * as engine from './engine.js?v=20261130202552';
+import { decide, BOT_NAMES } from './bots.js?v=20261130202552';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 
-export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onError, onFatal, busyUntil = () => 0 }) {
+export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onError, onFatal, onApi = () => {}, busyUntil = () => 0 }) {
   const HOST_KEY = `${prefix}-host-${room}`;
   const STATE_KEY = `${prefix}-state-${room}`;
   const isHost = !me.startsWith('dbg_') && !!localStorage.getItem(HOST_KEY);
@@ -18,14 +18,14 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
   function save() { try { localStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch {} }
   function broadcast() {
     save();
-    for (const p of humans()) net.sendTo(p.id, { t: 'view', v: engine.viewFor(st, p.id) });
+    if (net) for (const p of humans()) net.sendTo(p.id, { t: 'view', v: engine.viewFor(st, p.id) });
     onView(engine.viewFor(st, me));
     botStep();
   }
   function hostDo(pid, a) {
     const err = engine.act(st, pid, a);
     if (err) {
-      if (pid === me) onError(err); else if (!pid.startsWith('bot_')) net.sendTo(pid, { t: 'err', text: err });
+      if (pid === me) onError(err); else if (!pid.startsWith('bot_')) net?.sendTo(pid, { t: 'err', text: err });
       if (a.type === 'join') return;
     }
     broadcast();
@@ -34,7 +34,7 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
     const fi = st.players.findIndex((p) => p && p.id === from);
     if (fi < 0 || (to !== -1 && !st.players[to])) return;
     const msg = { t: 'fx', from: fi, to, kind };
-    for (const p of humans()) net.sendTo(p.id, msg);
+    if (net) for (const p of humans()) net.sendTo(p.id, msg);
     onFx(msg);
   }
 
@@ -60,6 +60,9 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
     const saved = localStorage.getItem(STATE_KEY);
     st = saved ? JSON.parse(saved) : engine.newGame(room, me);
     st = engine.fix(st);
+    // 大厅用本机的状态立刻画出来，联机在后台连；连上以后再把视图发给别人
+    engine.act(st, me, { type: 'join', ...ident() });
+    broadcast();
     net = await hostRoom(room, {
       onStatus,
       onMessage(from, m) {
@@ -76,7 +79,6 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
         if (m.t === 'fx') relayFx(from, m.to | 0, String(m.kind));
       },
     });
-    engine.act(st, me, { type: 'join', ...ident() });
     broadcast();
     setInterval(() => {
       let changed = false;
@@ -112,9 +114,8 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
     }, 3000);
   }
 
-  const ready = (isHost ? startHost() : startGuest()).catch((e) => onStatus('连不上联机服务：' + (e.message || e) + '，检查网络后刷新'));
-  return {
-    isHost, ready,
+  const api = {
+    isHost,
     send(a) { if (isHost) hostDo(me, a); else net?.send({ t: 'act', a }); },
     fx(to, kind) { if (isHost) relayFx(me, to, kind); else net?.send({ t: 'fx', to, kind }); },
     hostAct(a) { if (isHost && st) hostDo(me, a); },
@@ -134,4 +135,7 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
     poke: () => botStep(),
     get state() { return st; },
   };
+  onApi(api);
+  api.ready = (isHost ? startHost() : startGuest()).catch((e) => onStatus('连不上联机服务：' + (e.message || e) + '，检查网络后刷新'));
+  return api;
 }
