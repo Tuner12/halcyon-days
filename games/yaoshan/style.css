@@ -922,3 +922,19 @@ button.ib .pi2 { width: 30px; height: 30px; }
 .pinfo .gems i { width: 20px; height: 20px; }
 @media (max-width: 700px) { .pinfo .gems i { width: 13px; height: 13px; } }
 @media (max-width: 700px) { body.ingame #btnInvite { display: none !important; } }
+
+/* 巡查修正 2026-12-01 */
+/* 竖屏手机：大厅画面放大到只留中间 42%（雪鸮到水晶球都还在），上下少一大片模糊 */
+.gate.hall { --g-strip: .42; }
+@media (max-aspect-ratio: 3/4) { .gate.hall::before { filter: blur(26px) brightness(.55) saturate(1.05); } }
+/* 咒语记录里的系统行（第几轮、谁先手）在撕边羊皮纸上太淡 */
+.logside li.sys { color: #5e4528; }
+/* 手机：明置的符石一行放不下时缩小一点，还不够就折行 */
+@media (max-width: 700px) {
+  .row2 { flex-wrap: wrap; max-width: calc(100vw - 20px); gap: 4px; }
+  .row2 .stone.sm { --w: 26px; }
+  /* 规则表：说明另起一行，不再挤成一字一行 */
+  dialog#rules tr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(214, 180, 106, .16); }
+  dialog#rules td { border: 0; padding: 0; }
+  dialog#rules td:last-child { grid-column: 2 / -1; white-space: normal; }
+}

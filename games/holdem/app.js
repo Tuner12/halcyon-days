@@ -1,12 +1,12 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261201011804';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201011804';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261201011804';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261201011804';
-import * as engine from './engine.js?v=20261201011804';
-import { runTable } from './host.js?v=20261201011804';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201011804';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201011804';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261201011804';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261201144827';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201144827';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261201144827';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261201144827';
+import * as engine from './engine.js?v=20261201144827';
+import { runTable } from './host.js?v=20261201144827';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201144827';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201144827';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261201144827';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -65,7 +65,7 @@ startMusic('council');
 $('#btnRoster').onclick = () => { paintRoster(); $('#roster').showModal(); };
 
 // ---------- 进门：共用的场景式入口（议事厅讲台上的名册） ----------
-const GATE = { theme: 'council', title: "Texas Hold'em" };
+const GATE = { theme: 'council', title: "Texas hold'em" };
 const keepName = (n) => localStorage.setItem('sanren-name', n);
 // 讲台角上和地毯边各一枚金币，点一下翻个面
 const coinsExtra = () => [['gold', 'a'], ['royal', 'b']].map(([k, c]) => `<button type="button" class="g-coin ${c}" aria-hidden="true" tabindex="-1"><img src="${ART}coin-${k}.webp" alt=""></button>`).join('');

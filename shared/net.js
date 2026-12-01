@@ -33,7 +33,7 @@ export function myId() {
 let mqttLoading = null;
 const mqttReady = () => (window.mqtt ? Promise.resolve() : (mqttLoading ||= new Promise((resolve, reject) => {
   const s = document.createElement('script');
-  s.src = new URL('./mqtt.min.js?v=20261201011804', import.meta.url).href;
+  s.src = new URL('./mqtt.min.js?v=20261201144827', import.meta.url).href;
   s.onload = () => (window.mqtt ? resolve() : reject(new Error('联机库没有加载成功')));
   s.onerror = () => { mqttLoading = null; reject(new Error('联机库没有加载成功')); };
   document.head.append(s);

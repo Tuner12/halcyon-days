@@ -2,7 +2,7 @@
 // 曲目都是 OpenGameArt 上的 CC0 作品（RandomMind，对局紧张时那首是 Spring Spring）（来源记在 art-src/music-src/SOURCES.txt）。
 // 设置（开关、音量）存在 localStorage，所有页面共用一份。
 //
-// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261201011804';
+// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261201144827';
 //       startMusic('tower')   // 'town' | 'tower' | 'council' | 'tavern' | 'battle'（对局） | 'tense'（有人快赢）
 //       playSting('victory')  // 'victory' | 'defeat'：结算时放一段短尾声，之后安静，直到下一次 startMusic
 

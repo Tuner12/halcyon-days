@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261201011804';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261201011804';
-import { openPropMenu, playProp } from './props.js?v=20261201011804';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201011804';
-import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261201011804';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201011804';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201011804';
-import { scoped } from '../../shared/account.js?v=20261201011804';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261201011804';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261201144827';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261201144827';
+import { openPropMenu, playProp } from './props.js?v=20261201144827';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201144827';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261201144827';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201144827';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201144827';
+import { scoped } from '../../shared/account.js?v=20261201144827';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261201144827';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -536,8 +536,7 @@ function renderGame(v) {
   // 桌面中间只说牌面上没有的事：能接几号。其余信息牌上、铭牌上都有了
   let prompt = '';
   if (v.phase === 'play' && myTurn && !sp) {
-    if (v.lastCast) prompt = `<small>接下来只能施放 <em>${v.lastCast}</em> 号及以上，或者结束回合</small>`;
-    else if (v.round === 1) prompt = '<small>选一张牌，往上拖出</small>';
+    if (v.lastCast) prompt = `<small>只能接 <em>${v.lastCast}</em> 号及以上</small>`;
   }
 
   const dealt = v.round !== prevRound;
