@@ -5,29 +5,38 @@
    四周的渐隐是烘在图片透明通道里的（不用 CSS 遮罩：整屏遮罩里再放会动的东西，每一帧都要重新合成）。 */
 .gate.tower { --g-img: url(../assets/gate/tower-scene.webp); --g-strip: .34;
   --g-title-x: 50; --g-title-y: 22.6; --g-title-size: 3.1em; --g-title: #f6d27a; --g-title-edge: #2a1140;
-  --g-name-x: 44.2; --g-name-y: 54.6; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
-  --g-code-x: 55.9; --g-code-y: 53.6; --g-code-w: 9.4; --g-code-size: 1.6em;
+  --g-name-x: 44.2; --g-name-y: 54.6; --g-name-w: 9.6; --g-name-size: 2.25em; --g-ink: #2f1c0a;
+  --g-code-x: 55.9; --g-code-y: 53.6; --g-code-w: 9.4; --g-code-size: 1.9em;
   --g-seal-x: 59.6; --g-seal-y: 58.6; --g-seal-d: 3.4;
-  --g-go-x: 50; --g-go-y: 78; --g-go-w: 21; --g-go-h: 16; --g-go-size: 2.5em; --g-go-align: end; --g-glow-y: 21%; --g-glow-d: 42%;
+  --g-go-x: 50; --g-go-y: 73.6; --g-go-w: 6.6; --g-go-h: 10.4; --g-go-size: 1.45em; --g-glow-d: 175%;
   --g-go-ink: #ffe9b0; --g-go-edge: #1c1410; --g-glow: rgba(255, 196, 92, .75); }
 
 .gate.tavern { --g-img: url(../assets/gate/tavern-scene.webp); --g-strip: .36;
   --g-title-x: 50; --g-title-y: 24; --g-title-size: 3em; --g-title: #ffe2a0; --g-title-edge: #3a1c08;
-  --g-name-x: 44.4; --g-name-y: 52.5; --g-name-w: 9.6; --g-name-size: 1.85em; --g-ink: #2f1c0a;
-  --g-code-x: 55.5; --g-code-y: 51.5; --g-code-w: 9; --g-code-size: 1.6em;
+  --g-name-x: 44.4; --g-name-y: 52.5; --g-name-w: 9.6; --g-name-size: 2.25em; --g-ink: #2f1c0a;
+  --g-code-x: 55.5; --g-code-y: 51.5; --g-code-w: 9; --g-code-size: 1.9em;
   --g-seal-x: 60.5; --g-seal-y: 56.9; --g-seal-d: 3.4;
-  --g-go-x: 50; --g-go-y: 76.5; --g-go-w: 12; --g-go-h: 17; --g-go-size: 2.1em; --g-glow-d: 150%;
+  --g-go-x: 50; --g-go-y: 76; --g-go-w: 10.4; --g-go-h: 16; --g-go-size: 2.1em; --g-glow-d: 150%; --g-go-ink: #4a2a10; --g-engrave: dark;
   --g-go-ink: #ffe9b0; --g-go-edge: #2a1608; --g-glow: rgba(255, 186, 80, .7); }
 
 .gate.council { --g-img: url(../assets/gate/council-scene.webp); --g-strip: .34;
   --g-title-x: 50; --g-title-y: 19.4; --g-title-size: 2.5em; --g-title: #ffdf8a; --g-title-edge: #0d1640;
-  --g-name-x: 44.8; --g-name-y: 53; --g-name-w: 9; --g-name-size: 1.8em; --g-ink: #2a1c0c;
-  --g-code-x: 55.2; --g-code-y: 52; --g-code-w: 8.6; --g-code-size: 1.55em;
+  --g-name-x: 44.8; --g-name-y: 53; --g-name-w: 9; --g-name-size: 2.2em; --g-ink: #2a1c0c;
+  --g-code-x: 55.2; --g-code-y: 52; --g-code-w: 8.6; --g-code-size: 1.85em;
   --g-seal-x: 59.4; --g-seal-y: 56.4; --g-seal-d: 3.2;
-  --g-go-x: 50; --g-go-y: 76; --g-go-w: 20; --g-go-h: 17; --g-go-size: 2.4em; --g-go-align: end; --g-glow-y: 27%; --g-glow-d: 46%;
+  --g-go-x: 50; --g-go-y: 72.5; --g-go-w: 6; --g-go-h: 8.6; --g-go-size: 1.3em; --g-glow-d: 190%;
   --g-go-ink: #ffe9b0; --g-go-edge: #23140a; --g-glow: rgba(255, 206, 110, .75); }
 
 .gate { position: fixed; inset: var(--top, 42px) 0 0 0; overflow: hidden; z-index: 1; }
+.gate::before { content: ""; position: absolute; inset: -40px; background: var(--g-img) center / cover no-repeat; filter: blur(22px) brightness(.5) saturate(1.1); pointer-events: none; }
+.gate.hall::before { background-image: var(--g-hall-img, none); }
+/* 烛光在讲台上起伏，光尘从烛火旁慢慢飘起来 */
+.g-light { left: 50%; top: 52%; width: 46%; aspect-ratio: 1.3; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 196, 110, .16), transparent 70%); pointer-events: none; }
+.g-mote { width: .42em; height: .42em; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 190, .95), rgba(255, 200, 120, 0)); pointer-events: none; opacity: 0; }
+html:not(.door-shut):not(.door-opening) .g-light { animation: g-candle 3.1s ease-in-out infinite; }
+html:not(.door-shut):not(.door-opening) .g-mote { animation: g-rise var(--d, 7s) linear var(--delay, 0s) infinite; }
+@keyframes g-candle { 0%, 100% { opacity: .8; } 23% { opacity: 1; } 41% { opacity: .62; } 64% { opacity: .95; } 82% { opacity: .72; } }
+@keyframes g-rise { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: .9; } 70% { opacity: .5; } 100% { opacity: 0; transform: translate(var(--dx, 1em), -9em) scale(1.1); } }
 .g-scene { --W: min(calc((100dvh - var(--top, 42px)) * 1.5), calc(100vw / var(--g-strip, .46)));
   position: absolute; left: 50%; top: 50%; width: var(--W); aspect-ratio: 3 / 2; translate: -50% -50%; font-size: calc(var(--W) / 100);
   background: var(--g-img) center / cover no-repeat; }
@@ -35,24 +44,31 @@
 .g-scene input { background: none; border: 0; outline: 0; padding: 0; text-align: center; min-width: 0; border-radius: 0; }
 
 .g-title { left: calc(var(--g-title-x) * 1%); top: calc(var(--g-title-y) * 1%); margin: 0; white-space: nowrap; text-align: center; font: 400 var(--g-title-size, 4.3em)/1.02 "Uncial Antiqua", var(--num, "Kreon", Georgia, serif); letter-spacing: .02em;
-  color: var(--g-title); -webkit-text-stroke: .1em var(--g-title-edge); paint-order: stroke fill; text-shadow: 0 .06em 0 var(--g-title-edge), 0 0 .5em rgba(246, 207, 90, .4); }
-.g-name { left: calc(var(--g-name-x) * 1%); top: calc(var(--g-name-y) * 1%); width: calc(var(--g-name-w) * 1%); font: 700 var(--g-name-size, 2.3em) var(--hand, "LXGW WenKai", serif); color: var(--g-ink); caret-color: #7a2f1e; border-bottom: .06em dashed color-mix(in srgb, var(--g-ink) 40%, transparent) !important; padding-bottom: .1em !important; }
-.g-name::placeholder, .g-code::placeholder { color: color-mix(in srgb, var(--g-ink) 42%, transparent); }
+  color: var(--g-title); background: linear-gradient(175deg, #fff6d2 8%, var(--g-title) 46%, color-mix(in srgb, var(--g-title) 55%, #5a3410) 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 .05em 0 var(--g-title-edge)) drop-shadow(0 .02em .05em rgba(0,0,0,.55)) drop-shadow(0 0 .35em rgba(246, 207, 90, .22)); }
+.g-name, .g-code { color: var(--g-ink); caret-color: var(--g-ink); mix-blend-mode: multiply; border: 0 !important; padding: 0 !important;
+  text-shadow: 0 0 .05em color-mix(in srgb, var(--g-ink) 55%, transparent), .02em .03em 0 color-mix(in srgb, var(--g-ink) 18%, transparent);
+  transform: perspective(26em) rotateX(var(--g-page-tilt, 18deg)) rotate(var(--g-page-rot, 0deg)); transform-origin: 50% 60%; }
+.g-name { left: calc(var(--g-name-x) * 1%); top: calc(var(--g-name-y) * 1%); width: calc(var(--g-name-w) * 1%); font: 700 var(--g-name-size, 2.3em) var(--hand, "LXGW WenKai", serif); --g-page-rot: -1.2deg; }
+.g-code { left: calc(var(--g-code-x) * 1%); top: calc(var(--g-code-y) * 1%); width: calc(var(--g-code-w) * 1%); font: 700 var(--g-code-size, 2.2em) var(--hand, "LXGW WenKai", serif); letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; --g-page-rot: 1.2deg; }
+/* 还没写字时，只有一道很淡的铅笔字 */
+.g-name::placeholder, .g-code::placeholder { color: var(--g-ink); opacity: .3; font-weight: 400; letter-spacing: .12em; text-transform: none; }
 .g-lock { left: 0; top: 0; translate: none; width: 100%; height: 100%; pointer-events: none; }
 .g-lock > * { position: absolute; translate: -50% -50%; pointer-events: auto; }
-.g-code { left: calc(var(--g-code-x) * 1%); top: calc(var(--g-code-y) * 1%); width: calc(var(--g-code-w) * 1%); font: 700 var(--g-code-size, 2.2em) var(--num, "Kreon", Georgia, serif); letter-spacing: .16em; text-indent: .16em; text-transform: uppercase; color: var(--g-ink); caret-color: #7a2f1e; }
-.g-code::placeholder { font: 700 .9em var(--hand, "LXGW WenKai", serif); letter-spacing: .1em; }
 .g-seal { left: calc(var(--g-seal-x) * 1%); top: calc(var(--g-seal-y) * 1%); width: calc(var(--g-seal-d) * 1%); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
 .g-seal::before { content: ""; position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 120, 90, .8), rgba(255, 120, 90, 0) 70%); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .g-seal:hover:not(:disabled) { background: none; } .g-seal:hover::before { opacity: .6; }
 .g-seal:active:not(:disabled) { transform: scale(.9); box-shadow: none; }
 .g-lock.ready .g-seal::before { opacity: .9; animation: g-pulse 1.3s ease-in-out infinite; }
-.g-go { left: calc(var(--g-go-x) * 1%); top: calc(var(--g-go-y) * 1%); width: calc(var(--g-go-w) * 1%); height: calc(var(--g-go-h) * 1%); padding: 0; border: 0; border-radius: 28%; background: none; box-shadow: none; display: grid; place-items: center; }
-.g-go::before { content: ""; position: absolute; left: 50%; top: var(--g-glow-y, 50%); width: var(--g-glow-d, 144%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .25; pointer-events: none; }
-html:not(.door-shut):not(.door-opening) .g-go::before { animation: g-pulse 2.8s ease-in-out infinite; }
-.g-go b { position: relative; align-self: var(--g-go-align, center); font: 900 var(--g-go-size, 2.9em) var(--title, "Noto Serif SC", serif); letter-spacing: .14em; text-indent: .14em; color: var(--g-go-ink); -webkit-text-stroke: .15em var(--g-go-edge); paint-order: stroke fill; text-shadow: 0 0 .55em var(--g-glow); transition: transform .14s cubic-bezier(.2, 1.7, .4, 1); }
-.g-go:hover:not(:disabled) { background: none; } .g-go:hover b { transform: scale(1.1); } .g-go:hover::before { opacity: .85; animation: none; }
-.g-go:active:not(:disabled) { transform: none; box-shadow: none; } .g-go:active b { transform: scale(.93); }
+.g-go { left: calc(var(--g-go-x) * 1%); top: calc(var(--g-go-y) * 1%); width: calc(var(--g-go-w) * 1%); height: calc(var(--g-go-h) * 1%); padding: 0; border: 0; border-radius: 30%; background: none; box-shadow: none; display: grid; place-items: center; }
+.g-go::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--g-glow-d, 170%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .3; pointer-events: none; transition: opacity .25s; }
+html:not(.door-shut):not(.door-opening) .g-go::before { animation: g-pulse 3.2s ease-in-out infinite; }
+.g-go b { position: relative; white-space: nowrap; font: 400 var(--g-go-size, 1.6em)/1 "Uncial Antiqua", var(--title, serif); letter-spacing: .02em;
+  color: #f0cd76; background: linear-gradient(#fff3c8 10%, #f0cd76 48%, #b7822e 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 -.05em 0 rgba(0,0,0,.8)) drop-shadow(0 .05em 0 rgba(255, 236, 190, .28)); transition: filter .25s, transform .14s cubic-bezier(.2, 1.7, .4, 1); }
+.gate.tavern .g-go b { background-image: linear-gradient(#ffe7b0 10%, #e9b866 50%, #9d6420 92%); filter: drop-shadow(0 -.05em 0 rgba(40, 18, 4, .9)) drop-shadow(0 .06em 0 rgba(255, 220, 160, .3)); }
+.g-go:hover:not(:disabled) { background: none; } .g-go:hover::before { opacity: .9; animation: none; }
+.g-go:hover b { transform: scale(1.06); filter: drop-shadow(0 -.05em 0 rgba(0,0,0,.6)) drop-shadow(0 0 .35em rgba(255, 214, 120, .95)); }
+.g-go:active:not(:disabled) { transform: none; box-shadow: none; } .g-go:active b { transform: scale(.94); }
 @keyframes g-pulse { 50% { opacity: .75; transform: scale(1.07); } }
 /* 烛火：贴在画里蜡烛火苗的位置上，轻轻闪 */
 .g-flame { width: 7em; height: 7em; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 130, .55), rgba(255, 190, 100, 0) 70%); pointer-events: none; opacity: .55; }
@@ -61,4 +77,7 @@ html:not(.door-shut):not(.door-opening) .g-flame { animation: g-flick 2.3s ease-
 /* 门开的时候场景本身不动（整屏的大图跟着缩放淡入，合成开销太大，会拖慢开门）；门开完标题轻轻亮一下就够了 */
 html:not(.door-shut):not(.door-opening) .g-title { animation: g-title .5s ease-out both; }
 @keyframes g-title { from { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { .g-flame, .g-go::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .g-flame, .g-go::before, .g-light, .g-mote { animation: none !important; } }
+/* 门推开时镜头往前走：门后的房间从稍远处迎上来（和门的镜头前推是同一个动作） */
+html.door-opening .g-scene { animation: g-enter 1.25s cubic-bezier(.35, 0, .2, 1) both; will-change: transform; }
+@keyframes g-enter { 0%, 12% { scale: .9; } 100% { scale: 1; } }

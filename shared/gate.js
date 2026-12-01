@@ -5,11 +5,28 @@ const shake = (el) => el.animate([{ translate: '-50% -50%' }, { translate: 'calc
 // 各主题里烛火的位置（x 是图宽的百分比，y 是图高的百分比）
 const FLAMES = { tower: [[37, 44.6], [39.1, 40.2], [60.8, 39.9], [62.8, 44.6]], tavern: [[35.9, 38.6], [64, 38.6]], council: [[39.1, 36.1], [60.8, 36.1]] };
 
+// 光尘：从几支蜡烛旁边慢慢飘起来，每颗速度、方向、起飞时间都不一样
+function motes(theme) {
+  const src = FLAMES[theme] || [];
+  if (!src.length) return '';
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  return Array.from({ length: 14 }, (_, i) => {
+    const [x, y] = src[i % src.length];
+    return `<i class="g-mote" style="left:${(x + (rnd() - .5) * 6).toFixed(1)}%;top:${(y + 4 + rnd() * 6).toFixed(1)}%;--d:${(6 + rnd() * 5).toFixed(1)}s;--delay:${(-rnd() * 10).toFixed(1)}s;--dx:${((rnd() - .5) * 4).toFixed(1)}em"></i>`;
+  }).join('');
+}
+
 // theme: 'tower' | 'tavern' | 'council'；title 用英文，空格处会折成两行；action 是大石牌上的字；lock=false 时不放房间号；extra 是游戏自己加的小玩意
-export function gateHtml({ theme, title, name = '', action = '开一桌', lock = true, extra = '' }) {
+// 徽记上的字用英文，刻在徽记里（中文的按钮字放在画里显得像贴上去的）
+const WORDS = { 开一桌: 'Play', 入座: 'Enter', 开始: 'Play', Begin: 'Play' };
+export function gateHtml({ theme, title, name = '', action = 'Play', lock = true, extra = '' }) {
+  action = WORDS[action] || action;
   return `
   <section class="gate ${theme}"><div class="g-scene">
     ${(FLAMES[theme] || []).map(([x, y], i) => `<i class="g-flame" style="left:${x}%;top:${y}%;animation-delay:${-i * .7}s"></i>`).join('')}
+    <i class="g-light"></i>
+    ${motes(theme)}
     <h1 class="g-title">${esc(title).replace(/ /g, '<br>')}</h1>
     <input class="g-name" maxlength="10" placeholder="名字" value="${esc(name)}" autocomplete="off" spellcheck="false">
     ${lock ? '<form class="g-lock"><input class="g-code" maxlength="5" placeholder="房间号" autocomplete="off" spellcheck="false"><button class="g-seal" aria-label="加入"></button></form>' : ''}
@@ -23,7 +40,8 @@ export function bindGate(root, { onAction, onJoin, normalize = (s) => s.trim().t
   const gate = root.querySelector('.gate');
   const nm = gate.querySelector('.g-name'), code = gate.querySelector('.g-code'), lock = gate.querySelector('.g-lock'), go = gate.querySelector('.g-go');
   // 名字长了就把字缩小，始终写在那一页里
-  const fit = () => { const n = [...nm.value].length; nm.style.fontSize = n > 4 ? `calc(var(--g-name-size, 2.3em) * ${Math.max(.5, 4 / n)})` : ''; };
+  // 汉字按一个字宽算，字母数字按半个
+  const fit = () => { const n = [...nm.value].reduce((a, c) => a + (c.codePointAt(0) > 0x2e80 ? 1 : .55), 0); nm.style.fontSize = n > 4.5 ? `calc(var(--g-name-size, 2.3em) * ${Math.max(.5, 4.5 / n)})` : ''; };
   nm.addEventListener('input', fit); fit();
   const name = () => {
     const v = nm.value.trim();

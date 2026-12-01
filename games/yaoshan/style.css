@@ -619,16 +619,19 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .crew .addbot, .crew .kick { margin-left: auto; background: none; box-shadow: none; color: #8a2f1e; font: 700 13px var(--hand); padding: 0 4px; text-decoration: underline; }
 .crew .addbot:hover:not(:disabled), .crew .kick:hover:not(:disabled) { background: none; color: #5a1a0e; }
 
-/* 入口场景两侧飘着的符石（入口本体在 shared/gate.css），点一下会翻成下一种法术 */
-.g-drift { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; font-size: max(1em, 11px); transition: filter .2s; }
-html:not(.door-shut):not(.door-opening) .g-drift { animation: g-bob 5s ease-in-out infinite; }
-.g-drift:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .8)); } .g-drift:active:not(:disabled) { transform: none; box-shadow: none; }
-.g-drift .stone { display: block; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1); }
-.g-drift:hover .stone { transform: scale(1.14) rotate(-6deg); }
-.g-drift.a { left: 22%; top: 30%; } .g-drift.b { left: 78%; top: 36%; animation-duration: 6.2s; animation-delay: -2s; }
-.g-drift.c { left: 17%; top: 62%; animation-duration: 5.6s; animation-delay: -1s; } .g-drift.d { left: 83%; top: 66%; animation-duration: 6.8s; animation-delay: -3s; }
-.g-drift.e { left: 30%; top: 88%; animation-duration: 4.8s; animation-delay: -2.5s; }
-@keyframes g-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-.9em) rotate(3deg); } }
+/* 入口场景里被魔法托起的符石：没有编号角标，有远有近，各自带着本色的微光，绕着讲台慢慢漂；点一下翻成下一种法术 */
+.g-drift { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; perspective: 400px; font-size: max(1em, 11px); transition: opacity .3s; }
+.g-drift:hover:not(:disabled) { background: none; } .g-drift:active:not(:disabled) { transform: none; box-shadow: none; }
+.g-drift .stone { display: block; transition: transform .25s cubic-bezier(.2, 1.6, .4, 1); filter: none; }
+.g-drift .stone b { display: none; }
+.g-drift .stone::after { content: ""; position: absolute; inset: -45%; border-radius: 50%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 75%, transparent), transparent 70%); opacity: .55; transition: opacity .25s; }
+.g-drift:hover .stone { transform: scale(1.15); } .g-drift:hover .stone::after { opacity: 1; }
+.g-drift.a { left: 35%; top: 24%; scale: .85; } .g-drift.b { left: 65.5%; top: 30%; scale: .62; opacity: .78; }
+.g-drift.c { left: 30%; top: 50%; scale: .55; opacity: .7; } .g-drift.d { left: 70%; top: 52%; scale: .9; }
+.g-drift.e { left: 25%; top: 78%; scale: .7; opacity: .85; }
+html:not(.door-shut):not(.door-opening) .g-drift { animation: g-orbit var(--t, 11s) ease-in-out infinite; }
+.g-drift.b { --t: 13s; animation-delay: -3s !important; } .g-drift.c { --t: 9.5s; animation-delay: -6s !important; } .g-drift.d { --t: 12s; animation-delay: -2s !important; } .g-drift.e { --t: 10.5s; animation-delay: -8s !important; }
+@keyframes g-orbit { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 25% { transform: translate(.6em, -1.1em) rotate(3deg); } 50% { transform: translate(-.2em, -1.8em) rotate(6deg); } 75% { transform: translate(-.8em, -.7em) rotate(-1deg); } }
 
 /* 选肖像：上面是当前的一张，下面十六张小的挑 */
 .aved { flex-direction: column; align-items: center; gap: 12px; }
@@ -675,13 +678,14 @@ dialog#setd { max-width: 340px; }
 .card .may { font: 700 13px/1.2 var(--num); letter-spacing: .04em; padding: 2px 7px; }
 .card .may b { font-size: 16px; }
 
-/* ---------- 大厅：塔里的肖像墙（场景图 assets/gate/tower-hall.webp，定位方式同 shared/gate.css） ---------- */
-.gate.hall { --g-strip: .47; --g-go-x: 49.9; --g-go-y: 81; --g-go-w: 9; --g-go-h: 11.5; --g-go-size: 2em; --g-glow-d: 190%; --g-go-ink: #ffe9b0; --g-go-edge: #1c1410; --g-glow: rgba(255, 196, 92, .75); }
-.gate.hall .g-scene { background: url(../../assets/gate/tower-hall.webp) center / cover no-repeat; }
-.g-go.idle::before { animation: none !important; opacity: .08; } .g-go.idle b { opacity: .5; }
-.h-code { left: 50%; top: 7.7%; font: 700 2.5em var(--num); letter-spacing: .3em; text-indent: .3em; color: #33200a; text-shadow: 0 1px 0 rgba(255, 232, 160, .55); }
-.h-seat { width: 9.7%; height: 13%; }
-.h-seat.s0 { left: 41.75%; top: 22%; } .h-seat.s1 { left: 58.1%; top: 22%; } .h-seat.s2 { left: 41.75%; top: 44.9%; } .h-seat.s3 { left: 58.1%; top: 44.9%; }
+/* ---------- 大厅：晴天的塔顶露台，石墙上挂着四个画框（场景图 assets/gate/tower-hall-day.webp，定位方式同 shared/gate.css） ---------- */
+.gate.hall { --g-strip: .58; --g-hall-img: url(../../assets/gate/tower-hall-day.webp); --g-go-x: 50; --g-go-y: 76; --g-go-w: 8.1; --g-go-h: 10.6; --g-go-size: 1.7em; --g-glow-d: 190%; --g-glow: rgba(255, 214, 120, .8); }
+.gate.hall .g-scene { background: url(../../assets/gate/tower-hall-day.webp) center / cover no-repeat; }
+.gate.hall::before { filter: blur(22px) brightness(.85) saturate(1.1); }
+.g-go.idle::before { animation: none !important; opacity: .08; } .g-go.idle b { opacity: .55; }
+.h-code { left: 49.8%; top: 9.3%; font: 700 2.4em var(--hand); letter-spacing: .3em; text-indent: .3em; color: #3a2408; text-shadow: 0 .05em 0 rgba(255, 238, 180, .7), 0 -.04em 0 rgba(90, 50, 10, .35); }
+.h-seat { width: 9.1%; height: 12.2%; }
+.h-seat.s0 { left: 42.2%; top: 23.9%; } .h-seat.s1 { left: 57.6%; top: 23.9%; } .h-seat.s2 { left: 42.2%; top: 45.9%; } .h-seat.s3 { left: 57.6%; top: 45.9%; }
 .h-face { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 2px; background: none; box-shadow: none; overflow: hidden; display: block; }
 .h-face:hover:not(:disabled) { background: none; } .h-face:active:not(:disabled) { transform: none; box-shadow: none; }
 .h-face img { display: block; width: 100%; height: 100%; object-fit: cover; animation: h-in .45s cubic-bezier(.2, .8, .3, 1) both; }
@@ -693,18 +697,18 @@ dialog#setd { max-width: 340px; }
 .h-face .tl { position: absolute; left: 0; top: 0; padding: .1em .5em; font: 700 max(1.15em, 12.5px) var(--hand); font-style: normal; color: #f3e6cf; background: rgba(12, 9, 16, .78); border-bottom-right-radius: .5em; }
 .h-tier { position: absolute; left: 0; right: 0; bottom: 0; padding: .9em .2em .2em; text-align: center; white-space: nowrap; font: 700 max(1.1em, 12.5px) var(--hand); color: #f3e6cf; background: linear-gradient(transparent, rgba(8, 6, 12, .9)); }
 .h-tier i { font-style: normal; color: #f6cf5a; margin-left: .3em; letter-spacing: .05em; }
-.h-name { position: absolute; left: 50%; top: 100%; margin-top: 1.55em; translate: -50% 0; width: 86%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 900 1.45em/1.25 var(--title); letter-spacing: .04em; color: #33200a; text-shadow: 0 1px 0 rgba(255, 232, 160, .5); }
+.h-name { position: absolute; left: 50%; top: 136%; translate: -50% -50%; width: 86%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 700 1.5em/1.2 var(--hand); letter-spacing: .04em; color: #3a2408; text-shadow: 0 .05em 0 rgba(255, 238, 180, .7), 0 -.04em 0 rgba(90, 50, 10, .35); }
 .h-kick { position: absolute; right: -.9em; top: -.9em; width: 2em; height: 2em; padding: 0; border: 0; border-radius: 50%; background: #5a1a14; box-shadow: 0 0 0 .14em #e3c47c, 0 .2em .4em rgba(0,0,0,.6); opacity: 0; transition: opacity .15s, transform .12s; }
 .h-kick::before, .h-kick::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 8%; background: #f3e6cf; transform: rotate(45deg); } .h-kick::after { transform: rotate(-45deg); }
 .h-seat:hover .h-kick, .h-kick:focus-visible { opacity: 1; } .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); }
 .h-face.addbot { display: grid; place-items: center; }
-.h-face.addbot span { font: 700 1.25em var(--hand); letter-spacing: .1em; color: rgba(243, 230, 207, .55); transition: color .15s, transform .15s; }
-.h-face.addbot::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(246, 207, 90, .35), transparent 70%); opacity: .5; animation: g-pulse 2.4s ease-in-out infinite; }
-.h-face.addbot:hover span { color: #ffe9a8; transform: scale(1.1); }
+.h-face.addbot span { font: 700 1.3em var(--hand); letter-spacing: .1em; color: rgba(90, 58, 20, .55); transition: color .15s, transform .15s; }
+.h-face.addbot::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 140, .55), transparent 70%); opacity: .5; animation: g-pulse 2.4s ease-in-out infinite; }
+.h-face.addbot:hover span { color: #7a3a10; transform: scale(1.1); }
 .h-raven, .h-crystal { display: grid; align-items: end; justify-items: center; padding: 0; border: 0; background: none; box-shadow: none; }
 .h-raven:hover:not(:disabled) { background: none; } .h-raven:active:not(:disabled) { transform: none; box-shadow: none; }
-.h-raven { left: 33.6%; top: 64%; width: 13%; height: 19%; }
-.h-crystal { left: 63.7%; top: 64.4%; width: 6.5%; height: 18%; cursor: var(--cur-hot); }
+.h-raven { left: 30.5%; top: 58%; width: 11%; height: 17%; }
+.h-crystal { left: 66.8%; top: 59%; width: 5%; height: 16%; cursor: var(--cur-hot); }
 .h-crystal.ro { cursor: var(--cur); }
 .h-crystal input { position: absolute; opacity: 0; width: 0; height: 0; }
 .h-raven span, .h-crystal span { position: relative; font: 700 1.3em var(--hand); letter-spacing: .12em; color: #e6d5b4; text-shadow: 0 1px 2px #000, 0 0 .6em rgba(0,0,0,.9); translate: 0 1.5em; transition: color .15s; }
@@ -754,3 +758,9 @@ dialog#rules td:nth-child(3) { font: 700 15px var(--num); color: #d9c7a6; white-
 
 .setrow span small { display: block; margin-top: 2px; font: 700 12.5px var(--num); letter-spacing: .02em; color: #b9a580; }
 .setcredit { margin: 12px 0 0; text-align: center; font: 700 12.5px var(--hand); color: #9a8f7c; }
+/* 露台上的花粉和阳光里的浮尘 */
+.g-mote.day { width: .5em; height: .5em; background: radial-gradient(closest-side, rgba(255, 252, 230, .95), rgba(255, 240, 190, 0)); }
+
+/* 刚出出去的牌：演出期间原位空着，演出快结束时再淡入回来 */
+.slot.away .card { opacity: 0; transition: none; }
+.slot .card { transition: transform .17s cubic-bezier(.2,.9,.3,1.25), opacity .35s ease-out; }

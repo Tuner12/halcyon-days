@@ -119,8 +119,23 @@ dialog b { color: var(--brass-2); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* 进场的门（shared/door.js）：两扇门板各占半屏，沿外侧门轴向里推开 */
-.door { position: fixed; inset: 0; z-index: 2147483000; perspective: 1500px; perspective-origin: 50% 46%; overflow: hidden; contain: strict; }
-.door .leaf { position: absolute; top: 0; bottom: 0; width: 50.1%; background: #17100b right center / cover no-repeat; will-change: transform, opacity; backface-visibility: hidden; }
+.door { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; contain: strict; background: #0d0907; }
+/* 门板放在一个“镜头”里：开门时镜头往前推，门板一边转一边被推出画面 */
+.door .cam { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 50% 48%; will-change: transform; }
+.door .leaf { position: absolute; top: 0; bottom: 0; width: 50.1%; background: #17100b right center / cover no-repeat; will-change: transform; backface-visibility: hidden; }
 .door .leaf.l { left: 0; transform-origin: 0 50%; background-image: var(--l); }
 .door .leaf.r { right: 0; transform-origin: 100% 50%; background-image: var(--r); background-position: left center; }
+/* 门板侧过去背光变暗；门缝那一侧本来就暗一点 */
+.door .leaf::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.05) 70%, rgba(0,0,0,.45)); }
+.door .leaf.r::before { background: linear-gradient(270deg, rgba(0,0,0,.05) 70%, rgba(0,0,0,.45)); }
+.door .leaf i { position: absolute; inset: 0; background: #050302; opacity: 0; will-change: opacity; }
+/* 门缝里的光：关着时轻轻呼吸，开门时涌出来 */
+.door .seam { position: absolute; left: 50%; top: -5%; bottom: -5%; width: 34vmin; margin-left: -17vmin; pointer-events: none; will-change: transform, opacity;
+  background: radial-gradient(ellipse 9% 52% at 50% 50%, rgba(255, 238, 200, .95), rgba(255, 196, 110, .55) 40%, rgba(255, 170, 80, 0) 100%); opacity: .55; transform: scaleX(.35); }
+/* 一圈石拱的暗边，让门嵌在墙里 */
+.door .arch { position: absolute; inset: 0; pointer-events: none; will-change: opacity;
+  background: radial-gradient(ellipse 72% 92% at 50% 58%, transparent 62%, rgba(8, 5, 3, .55) 80%, rgba(5, 3, 2, .92) 100%),
+              linear-gradient(rgba(0,0,0,.35), transparent 14%, transparent 86%, rgba(0,0,0,.5)); }
+html.door-shut .door .seam { animation: door-breathe 1.6s ease-in-out infinite; }
+@keyframes door-breathe { 50% { opacity: .9; transform: scaleX(.45); } }
 html.door-shut { overflow: hidden; }

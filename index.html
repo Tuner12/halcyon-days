@@ -8,22 +8,22 @@
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261130202552">
-<link rel="stylesheet" href="shared/base.css?v=20261130202552">
+<link rel="stylesheet" href="shared/fonts.css?v=20261130204208">
+<link rel="stylesheet" href="shared/base.css?v=20261130204208">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
 
   /* 顶栏：标志 + 输入房间号 */
   .hbar { position: fixed; inset: 0 0 auto 0; height: var(--bar); z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px;
-    background: linear-gradient(rgba(24, 18, 13, .92), rgba(24, 18, 13, .78)); box-shadow: 0 2px 0 #0b0806, 0 8px 18px rgba(0,0,0,.45); }
+    background: linear-gradient(rgba(122, 78, 40, .9), rgba(84, 52, 26, .86)), url(assets/tavern/wood.webp) center / 420px; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .35), 0 2px 0 #3a2410, 0 6px 14px rgba(40, 24, 10, .35); }
   .hlogo { display: flex; align-items: center; gap: 9px; text-decoration: none; }
   .hlogo img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); transform-origin: 50% 8%; transition: transform .3s; }
   .hlogo:hover img { animation: swing 1.1s ease-in-out; }
   @keyframes swing { 20% { transform: rotate(9deg); } 45% { transform: rotate(-7deg); } 70% { transform: rotate(4deg); } 100% { transform: none; } }
   .hlogo b { font: 400 23px/1 "Uncial Antiqua", serif; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); white-space: nowrap; }
   .hjoin { display: flex; gap: 6px; align-items: center; position: relative; }
-  .hjoin input { width: 132px; padding: .42em .6em; text-align: center; text-transform: uppercase; font: 700 16px "Kreon", Georgia, serif; letter-spacing: .14em; background: rgba(0,0,0,.4); border: 2px solid #6e4f26; border-radius: 8px; color: #f3e6cf; }
+  .hjoin input { width: 132px; padding: .42em .6em; text-align: center; text-transform: uppercase; font: 700 16px "Kreon", Georgia, serif; letter-spacing: .14em; background: rgba(40, 22, 8, .45); border: 2px solid #6e4f26; border-radius: 8px; color: #f3e6cf; }
   .hjoin input::placeholder { font: 700 14px var(--hand); letter-spacing: .1em; color: #8a7a62; text-transform: none; }
   .hjoin button, .pick button { white-space: nowrap; flex: none; font: 900 15px var(--title); letter-spacing: .08em; padding: .42em 1em; border-radius: 8px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #4f3718; }
   .hjoin button:hover:not(:disabled), .pick button:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); }
@@ -62,7 +62,17 @@
   .scrollmap { position: fixed; inset: var(--bar) 0 0 0; overflow-x: auto; overflow-y: hidden; display: grid; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .scrollmap::-webkit-scrollbar { display: none; }
   .map { position: relative; width: max(100vw, calc((100dvh - var(--bar)) * 1.5)); aspect-ratio: 3 / 2; overflow: clip; background: #2a211a url(assets/town.webp) center / cover; }
-  .map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(12, 8, 5, .55) 100%); }
+  .map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 18% 0%, rgba(255, 236, 190, .22), transparent 55%); }
+  /* 飞过的鸟群、缓缓移动的云影：只动 transform，很轻 */
+  .birds { position: absolute; left: 0; width: 7%; aspect-ratio: 3; pointer-events: none; z-index: 1; opacity: .75; }
+  .birds i { position: absolute; width: 22%; aspect-ratio: 2.4; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 10'%3E%3Cpath d='M1 7 Q6 1 12 6 Q18 1 23 7' fill='none' stroke='%232b2118' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); animation: flap .5s ease-in-out infinite alternate; }
+  .birds i:nth-child(1) { left: 0; top: 30%; } .birds i:nth-child(2) { left: 30%; top: 0; animation-delay: -.2s; } .birds i:nth-child(3) { left: 56%; top: 45%; animation-delay: -.35s; } .birds i:nth-child(4) { left: 80%; top: 15%; animation-delay: -.1s; }
+  @keyframes flap { to { transform: scaleY(.45); } }
+  .birds { animation: fly var(--d, 38s) linear var(--delay, 0s) infinite; }
+  @keyframes fly { from { transform: translate(-12vw, 0); } to { transform: translate(calc(var(--mapw, 100vw) + 12vw), -6vh); } }
+  .cloud { position: absolute; top: 0; left: 0; width: 45%; aspect-ratio: 2.2; pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(30, 40, 60, .16), transparent 70%); animation: drift var(--d, 90s) linear var(--delay, 0s) infinite; }
+  @keyframes drift { from { transform: translate(-50%, var(--y, 30vh)); } to { transform: translate(calc(var(--mapw, 100vw) + 10%), var(--y, 30vh)); } }
+  @media (prefers-reduced-motion: reduce) { .birds, .birds i, .cloud { animation: none; display: none; } }
 
   /* 每个地点是盖在建筑上的一块可点区域，招牌挂在里面 */
   .map { transition: transform .36s cubic-bezier(.4,0,.2,1); will-change: transform; }
@@ -192,7 +202,11 @@
     return s.href ? `<a class="spot" href="${s.href}" data-id="${s.id}" style="${pos}" aria-label="${s.name}">${inner}</a>` : `<div class="spot soon" style="${pos}" title="还没开张">${inner}</div>`;
   }).join('')
     + SMOKE.map(([x, y]) => `<span class="smoke" style="left:${x}%;top:${y}%"><i></i><i></i><i></i></span>`).join('')
-    + GLINT.map(([x, y], k) => `<span class="glint" style="left:${x}%;top:${y}%;animation-delay:${k * .9}s"></span>`).join('');
+    + GLINT.map(([x, y], k) => `<span class="glint" style="left:${x}%;top:${y}%;animation-delay:${k * .9}s"></span>`).join('')
+    + [[8, 34, -6], [16, 46, -26]].map(([y, d, dl]) => `<span class="birds" style="top:${y}%;--d:${d}s;--delay:${dl}s"><i></i><i></i><i></i><i></i></span>`).join('')
+    + [[20, 95, -20], [55, 120, -70]].map(([y, d, dl]) => `<span class="cloud" style="--y:${y}vh;--d:${d}s;--delay:${dl}s"></span>`).join('');
+  map.style.setProperty('--mapw', map.offsetWidth + 'px');
+  addEventListener('resize', () => map.style.setProperty('--mapw', map.offsetWidth + 'px'));
   // 点进一个地点：镜头先推近，再进去
   // 浏览器自己会做跨页面过渡时就让它来，这里只给不支持的浏览器兜底
   const nativeVT = 'CSSViewTransitionRule' in window;
@@ -205,7 +219,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261130202552', 'shared/gate.css?v=20261130202552', 'shared/door.js?v=20261130202552', 'games/yaoshan/style.css?v=20261130202552', 'games/yaoshan/app.js?v=20261130202552', 'games/yaoshan/engine.js?v=20261130202552', 'games/yaoshan/vfx.js?v=20261130202552', 'games/yaoshan/props.js?v=20261130202552', 'games/yaoshan/sound.js?v=20261130202552', 'shared/net.js?v=20261130202552', 'shared/gate.js?v=20261130202552', 'shared/avatar.js?v=20261130202552', 'shared/account.js?v=20261130202552',
+  const WARM = ['shared/base.css?v=20261130204208', 'shared/gate.css?v=20261130204208', 'shared/door.js?v=20261130204208', 'games/yaoshan/style.css?v=20261130204208', 'games/yaoshan/app.js?v=20261130204208', 'games/yaoshan/engine.js?v=20261130204208', 'games/yaoshan/vfx.js?v=20261130204208', 'games/yaoshan/props.js?v=20261130204208', 'games/yaoshan/sound.js?v=20261130204208', 'shared/net.js?v=20261130204208', 'shared/gate.js?v=20261130204208', 'shared/avatar.js?v=20261130204208', 'shared/account.js?v=20261130204208',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/gate/tower-scene.webp', 'assets/magic/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -270,9 +284,9 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130202552';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130202552';
-  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261130202552';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261130204208';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261130204208';
+  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261130204208';
   // 背景音乐：小镇的两首；顶栏按钮开关，鼠标停上去显示曲名和致谢
   const musBtn = document.getElementById('mus');
   const paintMus = () => { musBtn.classList.toggle('off', !musicOn()); musBtn.classList.toggle('playing', musicOn() && !!nowPlaying()); musBtn.title = (musicOn() && nowPlaying() ? nowPlaying() + ' · ' : '') + MUSIC_CREDIT; };

@@ -3,7 +3,7 @@ import { launch, sleep } from './cdp.mjs';
 const out = process.argv[2], game = process.argv[3] || 'yaoshan', W = +process.argv[4] || 1280, H = +process.argv[5] || 800;
 const b = await launch({ width: W, height: H });
 try {
-  for (const at of [0, 260, 520, 800]) {
+  for (const at of [0, 200, 420, 640, 860, 1100]) {
     await b.goto('http://localhost:8781/', 1200);
     await b.send('Page.navigate', { url: `http://localhost:8781/games/${game}/` });
     // 等门开始开，再等到指定时刻，把所有动画停住截图

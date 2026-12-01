@@ -1,6 +1,6 @@
 // 德州扑克 · 机器人：只看自己座位的视图（viewFor 给它的那份），按胜率和底池赔率做决定。
 // 浏览器（房主页面）和 tools/sim-holdem.mjs 共用，不碰 DOM。
-import { best, cmp } from './engine.js?v=20261130202552';
+import { best, cmp } from './engine.js?v=20261130204208';
 
 const RANKS = '23456789TJQKA', SUITS = 'shdc';
 const DECK = [...RANKS].flatMap((r) => [...SUITS].map((s) => r + s));

@@ -1,15 +1,16 @@
 // 德州扑克 · 房间：房主浏览器做裁判、心跳、掉线检测、道具转发，外加机器人。
 // 和 shared/room.js 同一套协议，多了两件事：机器人不发消息、不算掉线；轮到机器人时由房主页面替它决策。
-import { hostRoom, joinRoom } from '../../shared/net.js?v=20261130202552';
-import * as engine from './engine.js?v=20261130202552';
-import { decide, BOT_NAMES } from './bots.js?v=20261130202552';
+import { hostRoom, joinRoom } from '../../shared/net.js?v=20261130204208';
+import * as engine from './engine.js?v=20261130204208';
+import { decide, BOT_NAMES } from './bots.js?v=20261130204208';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 
 export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onError, onFatal, onApi = () => {}, busyUntil = () => 0 }) {
   const HOST_KEY = `${prefix}-host-${room}`;
   const STATE_KEY = `${prefix}-state-${room}`;
-  const isHost = !me.startsWith('dbg_') && !!localStorage.getItem(HOST_KEY);
+  // 网址带 ?as= 的调试身份开的房，房主标记记在本标签页的 sessionStorage 里，不和正式身份混
+  const isHost = !!(me.startsWith('dbg_') ? sessionStorage : localStorage).getItem(HOST_KEY);
   let net = null, st = null;
   const lastSeen = new Map();
   const humans = () => st.players.filter((p) => p && !p.bot && p.id !== me);

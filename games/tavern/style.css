@@ -346,6 +346,8 @@ dialog#setd { max-width: 340px; }
 .setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: url(../../assets/tavern/coin.webp) center / cover; border: 0; box-shadow: 0 2px 4px rgba(0,0,0,.6); }
 .setrow input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: url(../../assets/tavern/coin.webp) center / cover; border: 0; }
 .setrow input[type=range]:disabled { opacity: .35; }
+.setrow span small { display: block; margin-top: 2px; font: 700 12.5px var(--num); letter-spacing: .02em; color: #7a5f3a; }
+.setcredit { margin: 12px 0 0; text-align: center; font: 700 12.5px var(--hand); color: #7a6648; }
 .setleave { display: block; margin: 16px 0 4px; text-align: center; font: 700 15px var(--hand); color: #8a2f1e; text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------- 弹窗：羊皮纸 ---------- */

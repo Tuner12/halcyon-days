@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130202552';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130202552';
-import { openPropMenu, playProp } from './props.js?v=20261130202552';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130202552';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130202552';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130202552';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261130202552';
-import { scoped } from '../../shared/account.js?v=20261130202552';
-import { playCast, turnBanner, mid } from './vfx.js?v=20261130202552';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130204208';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130204208';
+import { openPropMenu, playProp } from './props.js?v=20261130204208';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130204208';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130204208';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130204208';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204208';
+import { scoped } from '../../shared/account.js?v=20261130204208';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261130204208';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -142,7 +142,7 @@ function renderHome() {
 }
 
 function renderNameGate() {
-  app.innerHTML = gateHtml({ ...GATE, extra: drift(), action: '入座', lock: false });
+  app.innerHTML = gateHtml({ ...GATE, extra: drift(), action: 'Enter', lock: false });
   bindDrift();
   bindGate(app, { onFail: () => sfx.fail(), onAction: (n) => { keepName(n); sceneSwap(() => { start(); }); } });
 }
@@ -323,6 +323,8 @@ const hpbar = (hp, max = MAX_HP) => `<div class="hpbar" data-hp="${hp}" data-max
 
 let sel = 0;               // 当前选中的法术牌
 let dragging = false, pendingRender = false;
+// 自己出的牌：记下松手（或点施放）时这张牌在屏幕上的位置，飞向桌心的牌从这里接着走；演出期间手牌里的原位先空着
+let castFrom = null, awayN = 0, awayTimer = null;
 let lastEvK = -1, fxUntil = 0, wasMyTurn = false, prevRound = 0, prevPhase = '';
 const baseTitle = document.title;
 
@@ -373,12 +375,12 @@ function renderLobby(v) {
   const canGo = v.isHost && n >= MIN_P;
   app.innerHTML = `
   <section class="gate hall"><div class="g-scene">
-    <i class="g-flame" style="left:59.2%;top:60.6%"></i><i class="g-flame" style="left:67.7%;top:63.4%;animation-delay:-.9s"></i>
+    ${Array.from({ length: 12 }, (_, i) => `<i class="g-mote day" style="left:${8 + (i * 37) % 84}%;top:${30 + (i * 23) % 60}%;--d:${8 + (i % 5) * 1.6}s;--delay:${-i * 1.3}s;--dx:${(i % 2 ? 1 : -1) * (1 + i % 3)}em"></i>`).join('')}
     <span class="h-code" title="房间号">${esc(v.room)}</span>
     ${seats}
     <button type="button" class="h-raven" id="cp"><span>邀请</span></button>
     <label class="h-crystal ${v.adv ? 'on' : ''} ${v.isHost ? '' : 'ro'}" title="进阶规则：开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><span>进阶</span></label>
-    <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${v.isHost ? '开始' : '稍候'}</b></button>
+    <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${v.isHost ? 'Play' : 'Wait'}</b></button>
   </div></section>`;
   $('#cp').onclick = async () => {
     const url = inviteUrl(v.room);
@@ -501,7 +503,7 @@ function renderGame(v) {
   };
   const playable = (n) => myTurn && n >= v.lastCast;
   const cards = SPELLS.slice(1).map((s, k) => `
-    <div class="slot ${playable(s.n) ? 'playable' : ''} ${sel === s.n ? 'sel' : ''}" data-n="${s.n}" style="--i:${k};--c:${s.color}">
+    <div class="slot ${playable(s.n) ? 'playable' : ''} ${sel === s.n ? 'sel' : ''} ${awayN === s.n ? 'away' : ''}" data-n="${s.n}" style="--i:${k};--c:${s.color}">
       <div class="card">${cardInner(s, info(s.n))}</div>
     </div>`).join('');
 
@@ -549,7 +551,11 @@ function renderGame(v) {
     castBtn.style.left = `${Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2))}px`;
     castBtn.style.top = `${r.top - 10}px`;
   }
-  $('#castT')?.addEventListener('click', () => cast(sel));
+  $('#castT')?.addEventListener('click', () => {
+    const c = app.querySelector(`.slot[data-n="${sel}"] .card`);
+    if (c) { grabFrom(c, 0); c.parentElement.classList.add('away'); }
+    cast(sel);
+  });
   $('#endT')?.addEventListener('click', () => { sfx.tick(); send({ type: 'end' }); });
   $('#skipT')?.addEventListener('click', () => send({ type: 'skip' }));
   $('#nextR')?.addEventListener('click', () => send({ type: 'start' }));
@@ -585,17 +591,56 @@ function logHtml(v) {
   }).join('');
 }
 
+function grabFrom(card, rot) {
+  const r = card.getBoundingClientRect();
+  // 旋转后的外接框比牌本身大一点：按角度把宽度还原回去
+  const a = Math.abs(rot) * Math.PI / 180, ratio = 240 / 168;
+  const w = r.width / (Math.cos(a) + ratio * Math.sin(a));
+  castFrom = { x: r.left + r.width / 2, y: r.top + r.height / 2, w, rot, n: +card.parentElement.dataset.n };
+  awayN = castFrom.n;
+}
+// 松手后不等结果：牌先自己飞到桌心悬着；房主的结果一到，演出从这里接着播
+let pendingFx = null;
+function flyPending() {
+  const f = castFrom, stage = $('.stage');
+  if (!f || !stage) return;
+  const s = SPELLS[f.n], center = mid(stage);
+  const el = fxNode('fx-card pending', center, `<div class="card big" style="--c:${s.color}">${cardInner(s, null)}</div>`);
+  const w0 = el.getBoundingClientRect().width || 1;
+  el.animate([
+    { transform: fxT(f.x - center.x, f.y - center.y, `scale(${f.w / w0}) rotate(${f.rot}deg)`) },
+    { transform: fxT(0, 0, 'scale(1.04) rotate(-1deg)'), offset: .8 },
+    { transform: fxT(0, 0, 'scale(1) rotate(0)') },
+  ], { duration: 420, easing: 'cubic-bezier(.25,.75,.3,1)', fill: 'forwards' });
+  pendingFx = { el, n: f.n, t: Date.now() };
+  // 万一结果迟迟不来（掉线、被拒），牌淡出，手牌原位回来
+  setTimeout(() => { if (pendingFx && pendingFx.el === el) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); pendingFx = null; awayN = 0; app.querySelector('.slot.away')?.classList.remove('away'); } }, 5000);
+}
 function cast(n) {
   if (!n) return;
   sel = 0;
+  flyPending();
   send({ type: 'cast', n });
 }
 
 // 施法演出
 function runCast(v, ev) {
   const s = SPELLS[ev.n];
+  let from = ev.by === v.me && castFrom && castFrom.n === ev.n ? castFrom : null;
+  castFrom = null;
+  if (pendingFx) {
+    // 已经先飞出去的那张：从它此刻的位置接着播
+    if (ev.by === v.me && pendingFx.n === ev.n) {
+      const r = pendingFx.el.getBoundingClientRect();
+      from = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / (1 + 0), rot: 0, n: ev.n };
+      const done = pendingFx.el.getAnimations().every((a) => a.playState === 'finished');
+      if (!done) { const k = pendingFx.el.querySelector('.card').getBoundingClientRect(); from.w = k.width; }
+    }
+    pendingFx.el.remove();
+    pendingFx = null;
+  }
   const dur = playCast({
-    ev, spell: s, N: v.players.length, me: v.me,
+    ev, spell: s, N: v.players.length, me: v.me, fromRect: from,
     cardHtml: `<div class="card big" style="--c:${s.color}">${cardInner(s, null)}</div>`,
     seatEl: (i) => app.querySelector(`.seat[data-i="${i}"] .plate`),
     stageEl: $('.stage'), sceneEl: $('.scene'), secretEl: $('.pile.secret .row2'),
@@ -612,6 +657,10 @@ function runCast(v, ev) {
     },
   });
   fxUntil = Date.now() + dur;
+  if (from) {
+    clearTimeout(awayTimer);
+    awayTimer = setTimeout(() => { awayN = 0; app.querySelector('.slot.away')?.classList.remove('away'); }, Math.max(400, dur - 250));
+  }
   if (ev.d[v.me]) { topHpLock = true; $('#tbHp b').textContent = `${Math.max(0, Math.min(v.players[v.me].maxHp, v.players[v.me].hp - ev.d[v.me]))}/${v.players[v.me].maxHp}`; setTimeout(() => { topHpLock = false; if (view) paintTop(view); }, dur); }
 }
 
@@ -660,9 +709,9 @@ function bindHand(v, playable) {
       if (moved) {
         const armed = slot.classList.contains('armed') && !cancel;
         dragging = false;
+        if (armed) { grabFrom(card, Math.max(-14, Math.min(14, (e.clientX - sx) / 18))); slot.classList.add('away'); slot.classList.remove('drag', 'armed'); stage.classList.remove('drop', 'armed'); cast(n); return; }
         reset();
-        if (armed) cast(n);
-        else if (pendingRender) { pendingRender = false; render(); }
+        if (pendingRender) { pendingRender = false; render(); }
       } else if (!cancel) {
         sel = sel === n ? 0 : n;
         sfx.pick();

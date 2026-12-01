@@ -1,11 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130202552';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261130202552';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130202552';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130202552';
-import { scoped } from '../../shared/account.js?v=20261130202552';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130202552';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261130202552';
-import { mid, rand, flyCard, flyCoin, burst, stamp, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261130202552';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130204208';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261130204208';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130204208';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130204208';
+import { scoped } from '../../shared/account.js?v=20261130204208';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204208';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130204208';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261130204208';
+import { mid, rand, flyCard, flyCoin, burst, stamp, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261130204208';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -90,8 +91,18 @@ $('#btnSet').onclick = () => {
   snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.coin(); };
   vol.oninput = () => setVolume(vol.value / 100);
   vol.onchange = () => sfx.coin();
+  const mus = $('#setMus'), mvol = $('#setMusVol'), now = $('#setNow');
+  const paintMusic = () => { mus.checked = musicOn(); mvol.disabled = !musicOn(); now.textContent = musicOn() && nowPlaying() ? nowPlaying() : ''; };
+  mvol.value = Math.round(musicVolume() * 100);
+  mus.onchange = () => { setMusicOn(mus.checked); sfx.coin(); paintMusic(); };
+  mvol.oninput = () => setMusicVolume(mvol.value / 100);
+  $('#setCredit').textContent = MUSIC_CREDIT;
+  const off = onMusicChange(paintMusic);
+  d.addEventListener('close', off, { once: true });
+  paintMusic();
   d.showModal();
 };
+startMusic('tavern');
 $('#btnLog').onclick = () => $('#logd').showModal();
 
 // ---------- 进门：三个游戏共用的场景式入口（shared/gate，酒馆主题，招牌写英文名） ----------
@@ -124,7 +135,7 @@ function renderHome() {
   bindGate(app, {
     onFail: () => gun.click(),
     normalize: normCode,
-    onAction: (n) => { keepName(n); const code = 'T' + genCode(4); localStorage.setItem(HOST_KEY(code), '1'); enterRoom(code); },
+    onAction: (n) => { keepName(n); const code = 'T' + genCode(4); (AS ? sessionStorage : localStorage).setItem(HOST_KEY(code), '1'); enterRoom(code); },
     onJoin: (c, n) => { keepName(n); enterRoom(c); },
   });
 }
@@ -817,7 +828,7 @@ function animPull(v, ev) {
 // ---------- 启动 ----------
 // 进房间不整页重载：只改地址栏，在页面里换场景（浏览器后退时再整页回去）
 function enterRoom(code) {
-  history.pushState(null, '', `?room=${encodeURIComponent(code)}${params.has('debug') ? '&debug=1' : ''}`);
+  history.pushState(null, '', `?room=${encodeURIComponent(code)}${AS ? `&as=${encodeURIComponent(AS)}` : ''}${params.has('debug') ? '&debug=1' : ''}`);
   ROOM = code;
   // 视图过渡的回调里不能等联机：start() 在第一次等待之前就把大厅画好了
   sceneSwap(() => { if (getName()) start(); else renderNameGate(); });
@@ -835,9 +846,11 @@ function sceneSwap(update) {
 
 async function start() {
   document.body.classList.remove('gatepage');
-  rememberRoom('tavern', ROOM, !AS && !!localStorage.getItem(HOST_KEY(ROOM)));
+  // 调试身份（?as=）开的房记在 sessionStorage，不进“最近的房间”
+  const hosting = !!(AS ? sessionStorage : localStorage).getItem(HOST_KEY(ROOM));
+  rememberRoom('tavern', ROOM, !AS && hosting);
   try {
-    if (!AS && localStorage.getItem(HOST_KEY(ROOM))) await startHost();
+    if (hosting) await startHost();
     else await startGuest();
   } catch (e) {
     setStatus('连不上联机中继：' + (e.message || e) + '。检查网络后刷新。');

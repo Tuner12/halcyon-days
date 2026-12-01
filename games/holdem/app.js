@@ -1,11 +1,12 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130202552';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130202552';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130202552';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261130202552';
-import * as engine from './engine.js?v=20261130202552';
-import { runTable } from './host.js?v=20261130202552';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130202552';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261130202552';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261130204208';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130204208';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261130204208';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261130204208';
+import * as engine from './engine.js?v=20261130204208';
+import { runTable } from './host.js?v=20261130204208';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130204208';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204208';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261130204208';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -49,8 +50,18 @@ $('#btnSet').onclick = () => {
   snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.tick(); };
   vol.oninput = () => setVolume(vol.value / 100);
   vol.onchange = () => sfx.coins(2);
+  const mus = $('#setMus'), mvol = $('#setMusVol'), now = $('#setNow');
+  const paintMusic = () => { mus.checked = musicOn(); mvol.disabled = !musicOn(); now.textContent = musicOn() && nowPlaying() ? nowPlaying() : ''; };
+  mvol.value = Math.round(musicVolume() * 100);
+  mus.onchange = () => { setMusicOn(mus.checked); sfx.tick(); paintMusic(); };
+  mvol.oninput = () => setMusicVolume(mvol.value / 100);
+  $('#setCredit').textContent = MUSIC_CREDIT;
+  const off = onMusicChange(paintMusic);
+  $('#setd').addEventListener('close', off, { once: true });
+  paintMusic();
   $('#setd').showModal();
 };
+startMusic('council');
 $('#btnRoster').onclick = () => { paintRoster(); $('#roster').showModal(); };
 
 // ---------- 进门：共用的场景式入口（议事厅讲台上的名册） ----------
@@ -74,7 +85,7 @@ function renderHome() {
   bindGate(app, {
     onFail: () => sfx.fail(),
     normalize: normalizeCode,
-    onAction: (n) => { keepName(n); const c = 'H' + genCode(4); localStorage.setItem(`${PREFIX}-host-${c}`, '1'); enterRoom(c); },
+    onAction: (n) => { keepName(n); const c = 'H' + genCode(4); (AS ? sessionStorage : localStorage).setItem(`${PREFIX}-host-${c}`, '1'); enterRoom(c); },
     onJoin: (c, n) => { keepName(n); enterRoom(c); },
   });
 }

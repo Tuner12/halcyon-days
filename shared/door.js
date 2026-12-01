@@ -1,5 +1,5 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261130202552" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
+//   <script src="../../shared/door.js?v=20261130204208" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
 // 这一行放在自己的样式表之后、外站字体样式表之前（同步脚本会等它前面的样式表下完才执行）。
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
@@ -28,7 +28,7 @@
   const door = document.createElement('div');
   door.className = 'door';
   door.setAttribute('aria-hidden', 'true');
-  door.innerHTML = '<i class="leaf l"></i><i class="leaf r"></i>';
+  door.innerHTML = '<div class="cam"><b class="leaf l"><i></i></b><b class="leaf r"><i></i></b></div><i class="seam"></i><i class="arch"></i>';
   door.style.setProperty('--l', `url("${base}${kind}-l.jpg")`);
   door.style.setProperty('--r', `url("${base}${kind}-r.jpg")`);
   root.appendChild(door);
@@ -98,23 +98,39 @@
   }
 
   function swing() {
-    // 只动两扇门板的 transform 和 opacity：这两样都在合成线程上跑，页面再忙也不掉帧
-    const [l, r] = door.children;
-    const D = 1000, ease = 'cubic-bezier(.55, 0, .2, 1)';
+    // 全部只动 transform 和 opacity（合成线程上跑，不掉帧）：
+    // 门板先往里一顿（推门的劲），再加速转开；同时镜头往前推，门板被推出画面；门缝的光涌出来，石拱的暗边退开
+    const [cam, seam, arch] = door.children;
+    const [l, r] = cam.children;
+    const D = 1250;
     const keys = (sign) => [
-      { transform: 'rotateY(0deg)', opacity: 1, easing: 'cubic-bezier(.3, 0, .7, 1)' },
-      { transform: `rotateY(${sign * -2.2}deg)`, opacity: 1, offset: .13, easing: ease },
-      { transform: `rotateY(${sign * 84}deg)`, opacity: 1, offset: .8, easing: 'ease-out' },
-      { transform: `rotateY(${sign * 93}deg)`, opacity: 0 },
+      { transform: 'rotateY(0deg)', easing: 'cubic-bezier(.35, 0, .65, 1)' },
+      { transform: `rotateY(${sign * -3}deg)`, offset: .12, easing: 'cubic-bezier(.45, 0, .25, 1)' },
+      { transform: `rotateY(${sign * 78}deg)`, offset: .72, easing: 'cubic-bezier(.2, .6, .3, 1)' },
+      { transform: `rotateY(${sign * 96}deg)` },
     ];
+    const shade = [{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: .55, offset: .6 }, { opacity: .85 }];
     root.classList.add('door-opening');
     sound();
-    l.animate(keys(1), { duration: D, fill: 'forwards' });
-    r.animate(keys(-1), { duration: D, fill: 'forwards' }).onfinish = () => {
+    const o = { duration: D, fill: 'forwards' };
+    l.animate(keys(1), o);
+    r.animate(keys(-1), o);
+    l.firstChild.animate(shade, o);
+    r.firstChild.animate(shade, o);
+    cam.animate([{ transform: 'scale(1)' }, { transform: 'scale(1)', offset: .12 }, { transform: 'scale(1.32)', easing: 'cubic-bezier(.4, 0, .2, 1)' }], o);
+    seam.animate([
+      { opacity: .7, transform: 'scaleX(.4)' },
+      { opacity: .85, transform: 'scaleX(.3)', offset: .12 },
+      { opacity: 1, transform: 'scaleX(2.2)', offset: .5, easing: 'ease-out' },
+      { opacity: 0, transform: 'scaleX(5)' },
+    ], o);
+    arch.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], o);
+    door.animate([{ backgroundColor: '#0d0907' }, { backgroundColor: 'rgba(13, 9, 7, 0)', offset: .45 }, { backgroundColor: 'rgba(13, 9, 7, 0)' }], o).onfinish = () => {
       door.remove();
       root.classList.remove('door-opening');
     };
   }
+
 
   // 最少关 420ms（让跨页过渡先落到门上）；内容和大图最多等 2.6 秒，字体最多等 1.4 秒
   active.then(() => Promise.all([

@@ -1,5 +1,5 @@
 // 盲咒 · 施法特效：法术牌飞到桌子中央、掷骰、弹道、命中、回复
-import { sfx } from './sound.js?v=20261130202552';
+import { sfx } from './sound.js?v=20261130204208';
 
 function layer() {
   let l = document.getElementById('vfx');
@@ -213,11 +213,22 @@ export function playCast(o) {
 
   // 法术牌飞到舞台中央
   const card = node(`fx-card ${ev.ok ? '' : 'miss'}`, center, o.cardHtml);
-  card.animate([
-    { transform: T(from.x - center.x, from.y - center.y, 'scale(.25) rotate(-14deg)'), opacity: 0 },
-    { transform: T(0, 0, 'scale(1.08) rotate(2deg)'), opacity: 1, offset: .75 },
-    { transform: T(0, 0, 'scale(1) rotate(0)'), opacity: 1 },
-  ], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  if (o.fromRect) {
+    // 自己出的牌：从松手时那张牌的位置、大小、角度接着飞，画面上不断开
+    const f = o.fromRect, w0 = card.getBoundingClientRect().width || 1, k = f.w / w0;
+    card.animate([
+      { transform: T(f.x - center.x, f.y - center.y, `scale(${k}) rotate(${f.rot}deg)`), opacity: 1 },
+      { transform: T((f.x - center.x) * .12, (f.y - center.y) * .12, `scale(${(k + 1.1) / 2 + .02}) rotate(${f.rot * .2 + 1.5}deg)`), opacity: 1, offset: .6 },
+      { transform: T(0, 0, 'scale(1.06) rotate(-1deg)'), opacity: 1, offset: .82 },
+      { transform: T(0, 0, 'scale(1) rotate(0)'), opacity: 1 },
+    ], { duration: 420, easing: 'cubic-bezier(.25,.75,.3,1)', fill: 'both' });
+  } else {
+    card.animate([
+      { transform: T(from.x - center.x, from.y - center.y, 'scale(.25) rotate(-14deg)'), opacity: 0 },
+      { transform: T(0, 0, 'scale(1.08) rotate(2deg)'), opacity: 1, offset: .75 },
+      { transform: T(0, 0, 'scale(1) rotate(0)'), opacity: 1 },
+    ], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  }
   sfx.cast();
 
   let tFx = ev.ok ? 620 : 1040;
