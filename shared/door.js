@@ -1,5 +1,5 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261130204539" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
+//   <script src="../../shared/door.js?v=20261201001401" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
 // 这一行放在自己的样式表之后、外站字体样式表之前（同步脚本会等它前面的样式表下完才执行）。
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
@@ -71,23 +71,38 @@
   function sound() {
     if (!ac) return;
     try {
-      const t = ac.currentTime, out = ac.createGain();
-      out.gain.value = .5; out.connect(ac.destination);
-      const creak = ac.createOscillator(), cg = ac.createGain(), cf = ac.createBiquadFilter();
-      creak.type = 'sawtooth'; creak.frequency.setValueAtTime(62, t + .05); creak.frequency.exponentialRampToValueAtTime(118, t + .5); creak.frequency.exponentialRampToValueAtTime(84, t + .8);
-      cf.type = 'bandpass'; cf.frequency.value = 520; cf.Q.value = 5;
-      cg.gain.setValueAtTime(0, t); cg.gain.linearRampToValueAtTime(.16, t + .16); cg.gain.linearRampToValueAtTime(.07, t + .6); cg.gain.linearRampToValueAtTime(0, t + .85);
-      creak.connect(cf).connect(cg).connect(out); creak.start(t + .05); creak.stop(t + .9);
-      const n = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate), d = n.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
-      const thud = ac.createBufferSource(), tf = ac.createBiquadFilter(), tg = ac.createGain();
-      thud.buffer = n; tf.type = 'lowpass'; tf.frequency.value = 170; tg.gain.value = 1.5;
-      thud.connect(tf).connect(tg).connect(out); thud.start(t + .78);
+      // 不用摩擦的“吱呀”声：低频一记闷响托底，上面一串铃音上行（D 大三和弦），再跟一段气流声随门打开，全部送进一段混响留尾巴
+      const t = ac.currentTime + .02, sr = ac.sampleRate;
+      const out = ac.createGain(); out.gain.value = .42; out.connect(ac.destination);
+      const ir = ac.createBuffer(2, sr * 2.2, sr);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+      const verb = ac.createConvolver(), wet = ac.createGain(); verb.buffer = ir; wet.gain.value = .55;
+      verb.connect(wet).connect(out);
+      const send = (node, dry = 1) => { const g = ac.createGain(); g.gain.value = dry; node.connect(g).connect(out); node.connect(verb); };
+      // 闷响：75Hz 正弦，0.3 秒内往下滑并衰减
       const low = ac.createOscillator(), lg = ac.createGain();
-      low.frequency.setValueAtTime(74, t + .78); low.frequency.exponentialRampToValueAtTime(36, t + 1.05);
-      lg.gain.setValueAtTime(.5, t + .78); lg.gain.exponentialRampToValueAtTime(.001, t + 1.15);
-      low.connect(lg).connect(out); low.start(t + .78); low.stop(t + 1.2);
-      setTimeout(() => ac.close(), 1500);
+      low.frequency.setValueAtTime(82, t); low.frequency.exponentialRampToValueAtTime(48, t + .32);
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(.55, t + .015); lg.gain.exponentialRampToValueAtTime(.001, t + .38);
+      low.connect(lg); send(lg); low.start(t); low.stop(t + .42);
+      // 铃音：每个音一个正弦加一个高一个八度的泛音，软起音、长衰减
+      [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, k) => {
+        const at = t + .12 + k * .085, g = ac.createGain();
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.075 - k * .008, at + .012); g.gain.exponentialRampToValueAtTime(.0008, at + 1.5);
+        for (const [m, v] of [[1, 1], [2.76, .18]]) {
+          const o = ac.createOscillator(), og = ac.createGain();
+          o.frequency.value = f * m; og.gain.value = v; o.connect(og).connect(g); o.start(at); o.stop(at + 1.6);
+        }
+        send(g, .8);
+      });
+      // 气流：低通噪声，渐强再淡出，滤波频率跟着往上走，像门缝里涌出来的风
+      const n = ac.createBuffer(1, sr * 1.3, sr), nd = n.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      const air = ac.createBufferSource(), af = ac.createBiquadFilter(), ag = ac.createGain();
+      air.buffer = n; af.type = 'lowpass'; af.Q.value = .7;
+      af.frequency.setValueAtTime(260, t + .1); af.frequency.exponentialRampToValueAtTime(1500, t + .85); af.frequency.exponentialRampToValueAtTime(500, t + 1.3);
+      ag.gain.setValueAtTime(0, t + .1); ag.gain.linearRampToValueAtTime(.09, t + .8); ag.gain.linearRampToValueAtTime(0, t + 1.35);
+      air.connect(af).connect(ag); send(ag, .7); air.start(t + .1); air.stop(t + 1.4);
+      setTimeout(() => ac.close(), 3400);
     } catch { /* 没有声音也不影响开门 */ }
   }
 

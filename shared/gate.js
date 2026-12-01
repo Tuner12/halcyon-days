@@ -3,7 +3,7 @@
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shake = (el) => el.animate([{ translate: '-50% -50%' }, { translate: 'calc(-50% - .5em) -50%' }, { translate: 'calc(-50% + .4em) -50%' }, { translate: 'calc(-50% - .25em) -50%' }, { translate: '-50% -50%' }], { duration: 320 });
 // 各主题里烛火的位置（x 是图宽的百分比，y 是图高的百分比）
-const FLAMES = { tower: [[37, 44.6], [39.1, 40.2], [60.8, 39.9], [62.8, 44.6]], tavern: [[35.9, 38.6], [64, 38.6]], council: [[39.1, 36.1], [60.8, 36.1]] };
+const FLAMES = { tower: [[30.5, 7.5], [25.9, 18], [69.7, 8.5], [75.3, 15]], tavern: [[35.9, 38.6], [64, 38.6]], council: [[39.1, 36.1], [60.8, 36.1]] };
 
 // 光尘：从几支蜡烛旁边慢慢飘起来，每颗速度、方向、起飞时间都不一样
 function motes(theme) {

@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261130204539';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261130204539';
-import { openPropMenu, playProp } from './props.js?v=20261130204539';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261130204539';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261130204539';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261130204539';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204539';
-import { scoped } from '../../shared/account.js?v=20261130204539';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261130204539';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261201001401';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261201001401';
+import { openPropMenu, playProp } from './props.js?v=20261201001401';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201001401';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261201001401';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201001401';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201001401';
+import { scoped } from '../../shared/account.js?v=20261201001401';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261201001401';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -40,7 +40,7 @@ function getName() { return AS || localStorage.getItem('sanren-name') || ''; }
 
 // ---------- 段位：记在自己的浏览器里 ----------
 const RANK_KEY = scoped('yaoshan-rank') + (AS ? '-' + AS : '');
-const TIERS = ['见习学徒', '符文术士', '咒法师', '大法师', '贤者', '传奇'];
+const TIERS = ['一年级新生', '级长', '学生会主席', '傲罗', '教授', '校长'];
 function myRank() {
   try { return { stars: 0, games: 0, wins: 0, last: '', ...JSON.parse(localStorage.getItem(RANK_KEY) || '{}') }; } catch { return { stars: 0, games: 0, wins: 0, last: '' }; }
 }
@@ -75,14 +75,29 @@ function settleRank(v) {
 const ident = () => ({ name: getName(), stars: myRank().stars, av: myAvatar(getName()) });
 function pushIdent() { if (isHost) hostDo(ME, { type: 'join', ...ident() }); else net?.send({ t: 'hello', ...ident() }); }
 
-const ART = (n) => `../../assets/magic/c${n}.webp`; // 牌面插画：360px 就够（原图 512px 在 s*.jpg）
-const THUMB = (n) => `../../assets/magic/t${n}.jpg`; // 符石只有几十像素大，用小图
+const HP = '../../assets/hp/';
+const ART = (n) => `${HP}c${n}.webp`; // 牌面插画：360px 就够
+const THUMB = (n) => `${HP}t${n}.jpg`; // 符石只有几十像素大，用小图
+// 肖像：盲咒用自己的一套（霍格沃茨的十六个人），头像码的规则和 shared/avatar.js 一样：6 位数字对 16 取余
+const avHash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+const avIndex = (code) => (/^\d{6}$/.test(code || '') ? +code % AV_COUNT : avHash(code || '') % AV_COUNT);
+const avCode = (i) => String(i).padStart(6, '0');
+const avatarUrl = (code) => `${HP}portraits/${String(avIndex(String(code || '')) + 1).padStart(2, '0')}.jpg`;
+const editorHtml = (code) => `
+  <div class="aved">
+    <div class="aved-pre"><img src="${avatarUrl(code)}" alt=""></div>
+    <div class="aved-grid">${Array.from({ length: AV_COUNT }, (_, i) => `<button type="button" data-i="${i}" class="${i === avIndex(code) ? 'on' : ''}" aria-label="肖像 ${i + 1}"><img src="${avatarUrl(avCode(i))}" alt="" loading="lazy"></button>`).join('')}</div>
+  </div>`;
+function bindEditor(root, code, onChange) {
+  const el = root.querySelector('.aved');
+  if (el) el.onclick = (e) => { const b = e.target.closest('button[data-i]'); if (b && avCode(+b.dataset.i) !== code) onChange(avCode(+b.dataset.i)); };
+}
 const stone = (n, cls = '') => `<span class="stone ${cls}" style="--c:${SPELLS[n].color}" title="${n} 号 ${SPELLS[n].name}"><span class="rock"></span><i style="background-image:url(${THUMB(n)})"></i><b>${n}</b></span>`;
 const stoneBack = (cls = '') => `<span class="stone back ${cls}"><span class="rock"></span></span>`;
 
 $('#btnRules').onclick = () => {
   $('.rt').innerHTML = SPELLS.slice(1).map((s) =>
-    `<tr><td>${stone(s.n, 'sm')}</td><td><b>${s.name}</b></td><td>×${s.n}</td><td>${s.desc}</td></tr>`).join('');
+    `<tr><td>${stone(s.n, 'sm')}</td><td><b>${s.name}</b><i class="en">${s.en}</i></td><td>×${s.n}</td><td>${s.desc}</td></tr>`).join('');
   $('#rules').showModal();
 };
 $('#btnInvite').onclick = async () => {
@@ -163,7 +178,7 @@ function broadcast() {
 }
 
 // ---------- 机器人（只在房主页面里跑，只用它自己座位能看到的信息） ----------
-const BOT_NAMES = ['学徒阿土', '老药婆', '铁匠约恩', '吟游诗人', '守塔人', '灰袍客'];
+const BOT_NAMES = ['多比', '皮皮鬼', '胖修士', '费尔奇', '灰衣女士', '血人巴罗'];
 function addBot() {
   const used = new Set(st.players.map((p) => p.name));
   const name = BOT_NAMES.find((n) => !used.has(n)) || `机器人${st.players.length}`;
@@ -328,24 +343,17 @@ let castFrom = null, awayN = 0, awayTimer = null;
 let lastEvK = -1, fxUntil = 0, wasMyTurn = false, prevRound = 0, prevPhase = '';
 const baseTitle = document.title;
 
-const TIPS = [
-  '点别人的头像，可以丢火球、行吻手礼',
-  '点自己的头像，可以请全桌喝咖啡',
-  '牌可以直接往上拖出去施放',
-  '编号越小的符石越少：1 号全场只有 1 块',
-  '一回合连续成功 3 次，额外得 1 分',
-  '别人手里看得见的，就不在你手里',
-];
-// 大厅：塔里的一面肖像墙。四个画框是四个座位，铜牌上是房间号，
-// 渡鸦叼着的卷轴是邀请链接，紫水晶是进阶规则的开关，祭台正面的徽记是开始。
+// 大厅：城堡塔楼阳台上的一面肖像墙。四个画框是四个座位，铜牌上是房间号，
+// 雪鸮叼着的信是邀请链接，水晶球是进阶规则的开关，桌子正面的徽记是开始。
 // 牌桌要用的图片：在大厅、选天赋时趁空闲先下载并解码，开局那一刻就不用现解码（会掉帧）
 let warmed = false;
 function warmTable() {
   if (warmed) return;
   warmed = true;
   const A = '../../assets/magic/';
-  const list = [...Array.from({ length: 8 }, (_, k) => ART(k + 1)), ...Array.from({ length: 8 }, (_, k) => THUMB(k + 1)),
-    A + 'stone-f.webp', A + 'stone-b.webp', A + 'slate.jpg', A + 'bg3.jpg', A + 'fx-x.png', A + 'fx-slash.png', A + 'fx-splat.png', A + 'fx-crack.png'];
+  const list = [HP + 'draft.webp', ...Array.from({ length: 8 }, (_, k) => ART(k + 1)), ...Array.from({ length: 8 }, (_, k) => THUMB(k + 1)),
+    A + 'stone-f.webp', A + 'stone-b.webp', A + 'slate.jpg', HP + 'bg.webp', A + 'fx-x.png', A + 'fx-slash.png', A + 'fx-splat.png', A + 'fx-crack.png',
+    HP + 'fx-wand.webp', HP + 'fx-serpent.webp', HP + 'fx-stag.webp', HP + 'fx-cut.webp', ...Object.keys(TALENTS).map((t) => `${HP}tal-${t}.webp`)];
   const go = (i) => { if (i >= list.length) return; const im = new Image(); im.src = list[i]; im.decode().catch(() => {}).finally(() => (window.requestIdleCallback || setTimeout)(() => go(i + 1))); };
   (window.requestIdleCallback || setTimeout)(() => go(0), { timeout: 1500 });
 }
@@ -386,7 +394,17 @@ function renderLobby(v) {
     const url = inviteUrl(v.room);
     try { await navigator.clipboard.writeText(url); } catch { prompt('复制这个链接发给朋友：', url); return; }
     sfx.stone(); toast('邀请链接已复制');
-    $('#cp')?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-.8em)' }, { transform: 'translateY(0)' }], { duration: 320, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    // 雪鸮叼着信飞走
+    const r = $('#cp')?.getBoundingClientRect();
+    if (r) {
+      const o = fxNode('fx-owl', { x: r.left + r.width / 2, y: r.top + r.height * .45 });
+      o.animate([
+        { transform: fxT(0, 0, 'scale(.55)'), opacity: 0 },
+        { transform: fxT(0, -30, 'scale(.8)'), opacity: 1, offset: .15 },
+        { transform: fxT(innerWidth * .18, -innerHeight * .35, 'scale(.7) rotate(-6deg)'), opacity: 1, offset: .6 },
+        { transform: fxT(innerWidth * .4, -innerHeight * .8, 'scale(.35) rotate(-10deg)'), opacity: 0 },
+      ], { duration: 1300, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => o.remove();
+    }
   };
   if (canGo) $('#go').onclick = () => send({ type: 'start' });
   if (v.isHost) $('#adv').onchange = (e) => { sfx.tick(); send({ type: 'config', adv: e.target.checked }); };
@@ -413,6 +431,13 @@ function relOf(v, i) {
   return nx === pv ? '上家·下家' : i === nx ? '下家' : i === pv ? '上家' : '';
 }
 
+// 得分：8 颗宝石，得一分点亮一颗；刚得的那几颗弹一下
+const shownScore = new Map();
+function gemsHtml(p) {
+  const prev = shownScore.has(p.name) ? shownScore.get(p.name) : p.score;
+  shownScore.set(p.name, p.score);
+  return `<div class="gems" title="得分 ${p.score}/${WIN} · 段位：${tierOf(p.stars).name}">${Array.from({ length: WIN }, (_, k) => `<i class="${k < p.score ? 'on' : ''}${k >= prev && k < p.score ? ' new' : ''}" style="--d:${(k - prev) * 90}ms"></i>`).join('')}</div>`;
+}
 function seatHtml(v, i, hp) {
   const p = v.players[i];
   const mine = i === v.me;
@@ -428,15 +453,15 @@ function seatHtml(v, i, hp) {
       <div class="pinfo">
         <div class="pname"><b>${esc(p.name)}</b><small>${rel}${p.online ? '' : ' · 掉线'}</small>${tal ? `<span class="talent" title="天赋「${tal.name}」：${tal.desc}">${tal.name}</span>` : ''}</div>
         ${hpbar(hp, p.maxHp)}
+        ${gemsHtml(p)}
       </div>
-      <div class="score" title="得分，先到 ${WIN} 分获胜 · 段位：${tierOf(p.stars).name}"><svg viewBox="0 0 32 32"><path d="M16 4l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300L16 23.100 8.600 27l1.400-8.300-6-5.900 8.300-1.200z"/></svg><b>${p.score}</b><small>/${WIN}</small></div>
-      ${turn && !mine ? '<span class="flag">施法中</span>' : ''}
+      ${turn && !mine ? '<span class="flag">念咒中</span>' : ''}
     </div>
     <div class="rack">${tiles || '<span class="none">符石用完了</span>'}${owlHtml(p)}</div>
   </div>`;
 }
 
-const KIND = { all: '群体伤害', drain: '汲取', heal: '回复', steal: '夺取', both: '伤害', next: '伤害', prev: '伤害', self: '回复' };
+const KIND = { all: '黑魔法', drain: '黑魔法', heal: '守护咒', steal: '召唤咒', both: '爆破咒', next: '昏迷咒', prev: '石化咒', self: '治疗咒' };
 const hl = (t) => t.replace(/([+\-−]?\d+(?:–\d+)?)/g, '<em>$1</em>');
 function cardInner(s, info) {
   const pips = info ? [
@@ -536,7 +561,7 @@ function renderGame(v) {
       ${myTurn && sp && playable(sel) ? '<button id="castT" class="btn primary cast">施放</button>' : ''}
       <button id="endT" class="btn endturn ${myTurn && v.casted ? 'ready' : ''}" ${myTurn && v.casted ? '' : 'disabled'}>结束回合</button>
     </div>
-    <aside class="logside"><h3>施法记录</h3><ol>${logHtml(v)}</ol></aside>
+    <aside class="logside"><h3>咒语记录</h3><ol>${logHtml(v)}</ol></aside>
     <div class="hand ${myTurn ? 'live' : ''}">${cards}</div>
   </div>
   ${v.phase === 'roundEnd' || v.phase === 'over' ? overlay(v) : ''}`;
@@ -728,7 +753,7 @@ function bindHand(v, playable) {
 function renderDraft(v) {
   const mine = v.players[v.me];
   const card = (id, picked = false) => `<button type="button" class="t-card ${picked ? 'picked' : ''}" data-id="${id}" ${picked ? 'disabled' : ''}>
-      <span class="t-rune">${TALENTS[id].name[0]}</span><b>${TALENTS[id].name}</b><span class="t-desc">${TALENTS[id].desc}</span></button>`;
+      <span class="t-rune" style="background-image:url(${HP}tal-${id}.webp)"></span><b>${TALENTS[id].name}</b><span class="t-desc">${TALENTS[id].desc}</span></button>`;
   const waitingN = v.players.filter((p) => !p.talent).length;
   app.innerHTML = `
   <section class="t-stage">
@@ -770,7 +795,7 @@ function paintTop(v) {
   $('#tbHp').classList.toggle('hidden', !on);
   $('#tbPts').classList.toggle('hidden', !on);
   $('#tbMid').textContent = on ? `第 ${v.round} 轮` : '';
-  if (on) { $('#tbPts b').textContent = `${p.score}/${WIN}`; if (!topHpLock) $('#tbHp b').textContent = `${p.hp}/${p.maxHp || MAX_HP}`; }
+  if (on) { const g = $('#tbPts .gems'), sc = Math.min(WIN, p.score); if (+g.dataset.n !== sc) { const was = g.dataset.n === undefined ? sc : +g.dataset.n; g.dataset.n = sc; g.innerHTML = Array.from({ length: WIN }, (_, k) => `<i class="${k < sc ? 'on' : ''}${k >= was && k < sc ? ' new' : ''}" style="--d:${(k - was) * 90}ms"></i>`).join(''); } if (!topHpLock) $('#tbHp b').textContent = `${p.hp}/${p.maxHp || MAX_HP}`; }
 }
 let topHpLock = false;
 
@@ -787,12 +812,25 @@ function render() {
   lastScene = scene;
   paint();
 }
+// 配乐跟着场景走：大厅和选天赋是塔里的曲子，对局换战斗曲，有人到 6 分换更紧的一首，终局按自己赢没赢放一段尾声
+let stingKey = '';
+function musicFor(v) {
+  if (v.me < 0 || v.phase === 'lobby' || v.phase === 'draft') { startMusic('tower'); return; }
+  if (v.phase === 'over') {
+    const key = `${v.room}-${v.gameNo}`;
+    if (stingKey !== key) { stingKey = key; const won = (v.winners || []).includes(v.players[v.me]?.name); setTimeout(() => playSting(won ? 'victory' : 'defeat'), Math.max(0, fxUntil - Date.now())); }
+    return;
+  }
+  startMusic(v.players.some((p) => p.score >= 6) ? 'tense' : 'battle');
+}
 function paint() {
+  musicFor(view);
   $('#roomTag').textContent = view.room;
   $('#roomTag').title = '房间号';
   paintTop(view);
   ['#roomTag', '#btnInvite'].forEach((s) => $(s).classList.remove('hidden'));
   document.body.classList.toggle('ingame', view.phase !== 'lobby' && view.phase !== 'draft' && view.me >= 0);
+  document.body.classList.toggle('drafting', view.phase === 'draft' && view.me >= 0);
   const pre = view.phase === 'lobby' || view.phase === 'draft';
   $('#btnLog').classList.toggle('hidden', pre);
   $('#roomTag').classList.toggle('hidden', view.phase === 'lobby');

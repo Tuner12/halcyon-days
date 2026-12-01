@@ -2,25 +2,25 @@
 
 export const SPELLS = [
   null,
-  { n: 1, name: '末日陨火', emoji: '☄️', desc: '掷骰 1–3，其他人各失去相应生命。施放失败则自己承受', color: '#c8452f', kind: 'all' },
-  { n: 2, name: '鲜血契约', emoji: '🦇', desc: '其他人各 -1 生命，你 +1 生命', color: '#7a4a9c', kind: 'drain' },
-  { n: 3, name: '月神的祷言', emoji: '🌙', desc: '掷骰 1–3，你回复相应生命', color: '#c76a8c', kind: 'heal' },
-  { n: 4, name: '渡鸦信使', emoji: '🐦‍⬛', desc: '取走一块密藏符石。轮末你还活着，每块 +1 分', color: '#4a5f9a', kind: 'steal' },
-  { n: 5, name: '大地震颤', emoji: '🪨', desc: '上家和下家各 -1 生命', color: '#b07a2e', kind: 'both' },
-  { n: 6, name: '寒冰长矛', emoji: '🧊', desc: '下家 -1 生命', color: '#3f9ab8', kind: 'next' },
-  { n: 7, name: '回旋风刃', emoji: '🍃', desc: '上家 -1 生命', color: '#3f8f5f', kind: 'prev' },
-  { n: 8, name: '愈伤苦艾', emoji: '🌿', desc: '你 +1 生命', color: '#c08a2a', kind: 'self' },
+  { n: 1, name: '厉火咒', en: 'Fiendfyre', emoji: '🔥', desc: '掷骰 1–3，其他人各失去相应生命。反噬时自己承受', color: '#d9541e', kind: 'all' },
+  { n: 2, name: '神锋无影', en: 'Sectumsempra', emoji: '🗡️', desc: '其他人各 -1 生命，你 +1 生命', color: '#7b3a9e', kind: 'drain' },
+  { n: 3, name: '呼神护卫', en: 'Expecto Patronum', emoji: '🦌', desc: '掷骰 1–3，你回复相应生命', color: '#5f88bf', kind: 'heal' },
+  { n: 4, name: '飞来咒', en: 'Accio', emoji: '🪄', desc: '取走一块密藏符石。轮末你还活着，每块 +1 分', color: '#b8901f', kind: 'steal' },
+  { n: 5, name: '霹雳爆炸', en: 'Bombarda', emoji: '💥', desc: '上家和下家各 -1 生命', color: '#9a5f2e', kind: 'both' },
+  { n: 6, name: '昏昏倒地', en: 'Stupefy', emoji: '⚡', desc: '下家 -1 生命', color: '#c42a2a', kind: 'next' },
+  { n: 7, name: '统统石化', en: 'Petrificus Totalus', emoji: '🗿', desc: '上家 -1 生命', color: '#2a8f7c', kind: 'prev' },
+  { n: 8, name: '愈合如初', en: 'Episkey', emoji: '✨', desc: '你 +1 生命', color: '#c4618a', kind: 'self' },
 ];
 const die = () => 1 + Math.floor(Math.random() * 3);
 
 // 进阶规则：开局每人二选一的天赋
 export const TALENTS = {
-  tough:  { name: '坚韧', desc: '生命上限 7' },
-  ward:   { name: '护符', desc: '每轮第一次施放失败不掉生命（回合照样结束）' },
-  seer:   { name: '先知', desc: '每轮开始时，得知自己面前一块符石的编号' },
-  lucky:  { name: '幸运', desc: '你施放成功时的掷骰结果 +1' },
-  hunter: { name: '猎手', desc: '你放倒别人时额外 +1 分' },
-  greed:  { name: '贪婪', desc: '你取走的密藏符石，轮末每块算 2 分' },
+  tough:  { name: '凤凰眼泪', desc: '生命上限 7' },
+  ward:   { name: '隐形衣', desc: '每轮第一次反噬不掉生命（回合照样结束）' },
+  seer:   { name: '预言球', desc: '每轮开始时，得知自己面前一块符石的编号' },
+  lucky:  { name: '福灵剂', desc: '你施放成功时的掷骰结果 +1' },
+  hunter: { name: '格兰芬多剑', desc: '你放倒别人时额外 +1 分' },
+  greed:  { name: '活点地图', desc: '你取走的密藏符石，轮末每块算 2 分' },
 };
 export const COMBO = 3; // 一回合内成功施放这么多次，+1 分
 
@@ -112,7 +112,7 @@ function checkRoundEnd(st, caster) {
     if (cp.hp > 0 && ko.some((i) => i !== caster)) {
       gain[caster] += 2;
       lines.push(`${cp.name} 放倒了人，拿 3 分`);
-      if (cp.talent === 'hunter') { gain[caster] += 1; lines.push(`${cp.name} 的天赋「猎手」再 +1 分`); }
+      if (cp.talent === 'hunter') { gain[caster] += 1; lines.push(`${cp.name} 的「${TALENTS.hunter.name}」再 +1 分`); }
     }
   }
   if (ko.length) lines.unshift(`${ko.map((i) => st.players[i].name).join('、')} 倒下了`);
@@ -224,7 +224,7 @@ export function act(st, pid, a) {
         const warded = me.talent === 'ward' && !me.wardUsed;
         if (warded) me.wardUsed = true; else hurt(st, i, -d);
         emit(false, n === 1 && !warded ? d : 0, { ward: warded });
-        log(st, `${me.name} 施放 ${n} 号「${sp.name}」失败${warded ? '，护符挡下了反噬' : `${n === 1 ? `，掷出 ${d}` : ''}，-${d} 生命`}`, 'fail');
+        log(st, `${me.name} 施放 ${n} 号「${sp.name}」失败${warded ? `，${TALENTS.ward.name}挡下了反噬` : `${n === 1 ? `，掷出 ${d}` : ''}，-${d} 生命`}`, 'fail');
         if (!checkRoundEnd(st, i)) endTurn(st);
         return null;
       }

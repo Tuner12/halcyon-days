@@ -764,3 +764,161 @@ dialog#rules td:nth-child(3) { font: 700 15px var(--num); color: #d9c7a6; white-
 /* 刚出出去的牌：演出期间原位空着，演出快结束时再淡入回来 */
 .slot.away .card { opacity: 0; transition: none; }
 .slot .card { transition: transform .17s cubic-bezier(.2,.9,.3,1.25), opacity .35s ease-out; }
+
+/* ================= 霍格沃茨（哈利波特二创）换装：背景、魔杖施咒、肖像、天赋物件 ================= */
+body { background: #2a2030 url(../../assets/hp/bg.webp) center / cover fixed; }
+html.door-shut body { background-image: none; }
+/* 礼堂是亮的：只在四周和底部压一点暗，免得桌上的字看不清 */
+body::before { background: radial-gradient(ellipse at 50% 40%, transparent 35%, rgba(20, 12, 8, .38) 100%), linear-gradient(rgba(0,0,0,0) 50%, rgba(20, 12, 8, .42)); }
+/* 选天赋：校长办公室 */
+body.drafting { background-image: url(../../assets/hp/draft.webp); }
+
+/* 施咒的那张牌：光晕改成垫在牌后面的一层，不再给会动的牌挂滤镜 */
+.fx-card .card { filter: none; }
+.fx-card .card .halo { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 40%, #fff), 0 0 26px 8px color-mix(in srgb, var(--c) 75%, transparent), 0 18px 24px rgba(0,0,0,.55); }
+.fx-card.miss .card { filter: none; }
+.fx-card.miss .card::before { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: 14px; background: rgba(40, 36, 44, .55); pointer-events: none; }
+.fx-card.miss .card .halo { box-shadow: 0 18px 20px rgba(0,0,0,.6); }
+.fx-card .shard .card { filter: none; }
+.fx-card .xmark { filter: none; }
+.fx-bolt.tail { filter: none; opacity: .6; }
+.fx-slash i { filter: none; }
+.fx-stone { filter: none; }
+.fx-num span { filter: none; text-shadow: 0 4px 0 rgba(0,0,0,.45); }
+
+/* 魔杖、杖尖的光、咒语光束 */
+.fx-wand { height: auto; aspect-ratio: 360 / 43; background: url(../../assets/hp/fx-wand.webp) center / contain no-repeat; }
+.fx-tip { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--c) 55%, #fff) 35%, color-mix(in srgb, var(--c) 70%, transparent) 60%, transparent); }
+.fx-beam { transform-origin: 0 50%; }
+.fx-beam i { position: absolute; inset: 0; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), color-mix(in srgb, var(--c) 70%, #fff) 30%, #fff 50%, color-mix(in srgb, var(--c) 70%, #fff) 80%, var(--c)); box-shadow: 0 0 10px 3px color-mix(in srgb, var(--c) 80%, transparent), 0 0 26px 8px color-mix(in srgb, var(--c) 45%, transparent); }
+.fx-head { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(closest-side, #fff 20%, color-mix(in srgb, var(--c) 50%, #fff) 45%, color-mix(in srgb, var(--c) 60%, transparent) 70%, transparent); }
+.fx-ember { border-radius: 50%; background: radial-gradient(closest-side, #fff8d8, var(--c) 55%, transparent); }
+.fx-smoke { border-radius: 50%; background: radial-gradient(closest-side, rgba(200, 196, 190, .8), rgba(140, 136, 130, .35) 60%, transparent); }
+.fx-serpent { width: 150px; aspect-ratio: 1; background: url(../../assets/hp/fx-serpent.webp) center / contain no-repeat; }
+.fx-stag { width: 230px; aspect-ratio: 1; }
+.fx-stag i { position: absolute; inset: 0; background: url(../../assets/hp/fx-stag.webp) center / contain no-repeat; }
+.fx-stag.flip i { transform: scaleX(-1); }
+.fx-cut { aspect-ratio: 720 / 184; }
+.fx-cut i { position: absolute; inset: 0; background: url(../../assets/hp/fx-cut.webp) center / 100% 100% no-repeat; }
+.fx-petra { transform: translate(-50%, -50%); border-radius: 4px; background: linear-gradient(rgba(150, 156, 150, .55), rgba(96, 104, 100, .7)), url(../../assets/magic/slate.jpg) center / 180px; box-shadow: inset 0 0 0 2px rgba(42, 143, 124, .8); }
+.fx-rock { border-radius: 30% 42% 35% 46%; background: linear-gradient(135deg, #d9a868, #6e4a24); }
+/* 念出来的咒语：发光的墨水字 */
+.fx-say span { display: block; white-space: nowrap; font: 400 34px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; color: #fff7e6;
+  text-shadow: 0 0 2px var(--c), 0 0 10px var(--c), 0 0 22px color-mix(in srgb, var(--c) 70%, transparent), 0 3px 0 rgba(20, 10, 4, .8); }
+@media (max-width: 700px) { .fx-say span { font-size: 24px; } .fx-serpent { width: 110px; } .fx-stag { width: 170px; } }
+
+/* 天赋：画出来的魔法物件代替刻字符石 */
+.t-rune { width: 112px; height: 112px; background: center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: none; }
+.t-card { background: radial-gradient(ellipse at 50% 26%, rgba(255, 214, 140, .22), transparent 62%), linear-gradient(rgba(52, 30, 26, .9), rgba(24, 14, 14, .95)), #261616 url(../../assets/magic/slate.jpg) center / 260px; }
+dialog#rules td i.en { display: block; margin-top: 2px; font: 400 13px/1.2 "Uncial Antiqua", var(--num); font-style: normal; color: #b9a580; white-space: nowrap; }
+
+/* ---------- 大厅：城堡塔楼的阳台（assets/hp/hall.webp）：四个画框、铜牌、雪鸮叼着邀请信、水晶球是进阶开关、桌前徽记是开始 ---------- */
+.gate.hall { --g-hall-img: url(../../assets/hp/hall.webp); --g-go-x: 49.7; --g-go-y: 79.8; --g-go-w: 8.5; --g-go-h: 11.5; }
+.gate.hall .g-scene { background-image: url(../../assets/hp/hall.webp); }
+.h-code { left: 50%; top: 9.8%; }
+.h-seat { width: 9.5%; height: 13.6%; }
+.h-seat.s0 { left: 42.3%; top: 24.1%; } .h-seat.s1 { left: 57.9%; top: 24.1%; } .h-seat.s2 { left: 42.3%; top: 47.4%; } .h-seat.s3 { left: 57.9%; top: 47.4%; }
+.h-name { top: 134%; }
+.h-raven { left: 32%; top: 60.5%; width: 9%; height: 20%; }
+.h-crystal { left: 57.8%; top: 65%; width: 6.6%; height: 11%; }
+.h-crystal::before { width: 170%; background: radial-gradient(closest-side, rgba(255, 236, 190, .85), rgba(255, 210, 140, 0) 70%); }
+.h-raven span, .h-crystal span { translate: 0 1.2em; }
+/* 点了雪鸮：一只雪鸮叼着信飞出画面 */
+.fx-owl { width: 150px; aspect-ratio: 240 / 154; background: url(../../assets/hp/fx-owl.webp) center / contain no-repeat; }
+.h-raven span, .h-crystal span, .h-face.addbot span { font-size: max(1.3em, 12.5px); }
+.h-name { font-size: max(1.5em, 12.5px); }
+
+/* ---------- 入口：公共休息室（assets/hp/entry.webp）。只在盲咒里覆盖共用的 tower 主题，不改 shared/gate.css ---------- */
+.gate.tower { --g-img: url(../../assets/hp/entry.webp); --g-strip: .46;
+  --g-title-x: 50; --g-title-y: 18.2; --g-title-size: 3.7em; --g-title: #ffe3a0; --g-title-edge: #3e0b0b;
+  --g-name-x: 42.2; --g-name-y: 47; --g-name-w: 12; --g-name-size: 2.5em;
+  --g-code-x: 57.8; --g-code-y: 45.6; --g-code-w: 10.6; --g-code-size: 2em;
+  --g-seal-x: 63.7; --g-seal-y: 53.8; --g-seal-d: 3.4;
+  --g-go-x: 49.7; --g-go-y: 78; --g-go-w: 19; --g-go-h: 27; --g-go-size: 3.3em; --g-glow-d: 125%; }
+/* 烛光挪到这张图里的四支蜡烛上 */
+.gate.tower .g-flame:nth-of-type(1) { left: 30.5% !important; top: 7.5% !important; }
+.gate.tower .g-flame:nth-of-type(2) { left: 25.9% !important; top: 18% !important; }
+.gate.tower .g-flame:nth-of-type(3) { left: 69.7% !important; top: 8.5% !important; }
+.gate.tower .g-flame:nth-of-type(4) { left: 75.3% !important; top: 15% !important; }
+.g-drift.a { left: 29%; top: 27%; } .g-drift.b { left: 71.5%; top: 31%; } .g-drift.c { left: 28.5%; top: 62%; } .g-drift.d { left: 72%; top: 60%; } .g-drift.e { left: 30%; top: 87%; }
+
+/* ---------- 座位铭牌、肖像框、记录栏、弹窗、顶栏：换成画出来的描金橡木板和羊皮纸（九宫格拉伸） ---------- */
+.plate { border: 0; border-style: solid; border-width: 0; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 15px / 2px stretch; background: none; box-shadow: none; padding: 10px 18px 10px 12px; }
+.seat.turn .plate { box-shadow: 0 0 0 2px rgba(255, 226, 140, .0), 0 0 24px 6px rgba(255, 214, 110, .55); }
+.av { overflow: visible; border: 0; background: #1b130c; box-shadow: none; }
+.av img { position: relative; z-index: 0; }
+.av::before { content: ""; position: absolute; inset: -17%; z-index: 1; background: url(../../assets/hp/ui-pframe.webp) center / 100% 100% no-repeat; pointer-events: none; }
+.av.clickable::after { z-index: 2; }
+.hpbar { border: 0; box-shadow: none; background: rgba(20, 10, 6, .85); border-image: url(../../assets/hp/ui-trough.webp) 22 30 fill / 6px 10px / 3px 7px stretch; }
+.hpbar i { box-shadow: inset 0 2px 0 rgba(255,255,255,.3); }
+.hpbar u { border-right-color: rgba(0,0,0,.35); }
+.pname small { color: #e2cfa8; }
+@media (max-width: 700px) {
+  .plate { border-image-width: 11px; border-image-outset: 1px; padding: 7px 10px 7px 8px; }
+  .hpbar { border-image-width: 4px 7px; border-image-outset: 2px 5px; }
+}
+/* 右侧咒语记录：羊皮纸 */
+@media (min-width: 1000px) {
+  .logside { border: 0; border-image: url(../../assets/hp/ui-panel.webp) 44 fill / 22px stretch; background: none; box-shadow: none; padding: 20px 20px 16px; color: #3a2614; }
+}
+.logside h3 { color: #7a1c12; }
+.logside li { color: #3a2614; border-bottom-color: rgba(90, 60, 30, .18); }
+.logside li.sys { color: #7a6650; }
+.logside li.fail { color: #a42a18; }
+.logside li.win { color: #8a5a00; font-weight: 700; }
+/* 弹窗和顶栏：描金橡木 */
+dialog#rules, dialog#logd, dialog#setd, dialog#facesd { border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 18px / 2px stretch; background: none; box-shadow: 0 24px 60px rgba(0,0,0,.65); padding: 26px 28px; }
+.topbar { background: none; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 0 0 12px 0 / 0 stretch; border-style: solid; border-width: 0; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+/* 按钮：同一块描金橡木板；能按的（施放、可以结束回合）带金光 */
+button.btn { color: #f6e3b4; border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 13px / 1px stretch; background: none; box-shadow: 0 6px 12px rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+button.btn:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+button.btn:active:not(:disabled) { box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+button.btn.primary, button.btn.endturn.ready { background: none; color: #ffe9a8; box-shadow: 0 0 0 0 transparent, 0 0 22px 4px rgba(255, 210, 110, .55), 0 6px 12px rgba(0,0,0,.4); }
+button.btn.primary:hover:not(:disabled) { background: none; }
+button.btn:disabled { filter: brightness(.72) saturate(.8); color: #cbb994; }
+button.btn.endturn.ready { animation: ready2 1.6s ease-in-out infinite; }
+@keyframes ready2 { 50% { box-shadow: 0 0 30px 8px rgba(255, 210, 110, .75), 0 6px 12px rgba(0,0,0,.4); } }
+dialog form button { color: #f6e3b4; background: none; border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 12px / 1px stretch; box-shadow: 0 0 16px 2px rgba(255, 210, 110, .4); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+dialog form button:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+
+/* ---------- 古朴一点：缺口旧木板、歪木框、撕边羊皮纸、粗木槽（替换上面那套描金的） ---------- */
+.plate { border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 14px 24px 16px 24px / 4px 8px 5px 8px stretch; padding: 9px 20px 10px 14px; }
+.av::before { inset: -15% -16% -14% -16%; background-image: url(../../assets/hp/ui-wframe.webp); }
+.hpbar { background: rgba(26, 12, 6, .9); border-image: url(../../assets/hp/ui-groove.webp) 34 44 fill / 6px 10px / 3px 8px stretch; }
+.talent, .pname .talent { border: 0; border-radius: 0; background: url(../../assets/hp/ui-scrap.webp) center / 100% 100% no-repeat; color: #3a2210; padding: 2px 10px 3px; }
+@media (min-width: 1000px) {
+  .logside { border-image: url(../../assets/hp/ui-scrap.webp) 60 70 fill / 26px 30px / 4px 6px stretch; padding: 24px 22px 20px; }
+}
+dialog#rules, dialog#logd, dialog#setd, dialog#facesd { border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 18px 30px 20px 30px / 4px 8px stretch; }
+.topbar { border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 0 0 12px 0 / 0 0 4px 0 stretch; }
+button.btn, dialog form button { border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 12px 20px 14px 20px / 2px 4px stretch; }
+@media (max-width: 700px) {
+  .plate { border-image-width: 10px 16px 12px 16px; border-image-outset: 2px 5px 3px 5px; padding: 7px 12px 8px 10px; }
+}
+/* 画出来的小图标：得分是装红宝石的学院分沙漏，生命是药水瓶，顶栏是火漆信、卷轴、齿轮、法术书 */
+.pi2 { display: block; object-fit: contain; }
+.tb-stat .pi2 { width: 28px; height: 28px; }
+button.ib .pi2 { width: 30px; height: 30px; }
+.score .pi2 { width: 24px; height: 24px; align-self: center; margin-right: 3px; }
+@media (max-width: 700px) { .tb-stat .pi2 { width: 24px; height: 24px; } button.ib .pi2 { width: 27px; height: 27px; } .score .pi2 { width: 17px; height: 17px; margin-right: 1px; } }
+@media (min-width: 1000px) { .logside { border-image-repeat: round; } }
+@media (max-width: 700px) { .topbar { gap: 8px; padding: 0 6px; } .tb-right { gap: 2px; } button.ib { width: 32px; } .tb-stat { gap: 4px; } }
+.t-card b { white-space: nowrap; }
+@media (max-width: 700px) { .t-card b { font-size: clamp(19px, 5.2vw, 28px); letter-spacing: .04em; text-indent: .04em; } }
+
+/* ---------- 得分：8 颗宝石（空的铜托 / 点亮的红宝石），得一分亮一颗 ---------- */
+.gems { display: flex; gap: 2px; align-items: center; }
+.gems i { flex: none; width: 17px; height: 17px; background: url(../../assets/hp/i-gem0.webp) center / contain no-repeat; }
+.gems i.on { background-image: url(../../assets/hp/i-gem.webp); }
+.gems i.new { animation: gem-in .55s cubic-bezier(.2, 1.7, .4, 1) var(--d, 0ms) both; }
+@keyframes gem-in { 0% { transform: scale(2.2); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); } }
+.pinfo .gems { margin-top: 1px; }
+.tb-stat.pts .gems i { width: 16px; height: 16px; }
+@media (max-width: 700px) {
+  .gems { gap: 1px; } .gems i { width: 12px; height: 12px; }
+  .tb-stat.pts .pi2 { display: none; } .tb-stat.pts .gems i { width: 11px; height: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .gems i.new { animation: none; } }
+.pinfo .gems i { width: 20px; height: 20px; }
+@media (max-width: 700px) { .pinfo .gems i { width: 13px; height: 13px; } }
+@media (max-width: 700px) { body.ingame #btnInvite { display: none !important; } }

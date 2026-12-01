@@ -1,5 +1,5 @@
 // 盲咒 · 施法特效：法术牌飞到桌子中央、掷骰、弹道、命中、回复
-import { sfx } from './sound.js?v=20261130204539';
+import { sfx } from './sound.js?v=20261201001401';
 
 function layer() {
   let l = document.getElementById('vfx');
@@ -71,10 +71,10 @@ export function slash(at, len = 260) {
   const ang = -32 + rand(-6, 6);
   const glow = node('fx-slash', at, '<i></i>', `width:${len}px;--a:${ang}deg`);
   glow.animate([
-    { clipPath: 'inset(0 100% 0 0)', opacity: 1 },
-    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .22 },
-    { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .55 },
-    { clipPath: 'inset(0 0 0 0)', opacity: 0 },
+    { transform: `translate(-50%, -50%) rotate(${ang}deg) scaleX(0)`, opacity: 1 },
+    { transform: `translate(-50%, -50%) rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .22 },
+    { transform: `translate(-50%, -50%) rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .55 },
+    { transform: `translate(-50%, -50%) rotate(${ang}deg) scaleX(1)`, opacity: 0 },
   ], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => glow.remove();
   // 血迹先炸开贴在原地，再慢慢淡掉
   const splat = node('fx-splat', at);
@@ -199,17 +199,155 @@ function die(at, value, dur = 800) {
   return el;
 }
 
+// ---- 魔杖与咒语 ----
+const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+const fade = (el, ms, delay = 0) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay, fill: 'forwards' }).onfinish = () => el.remove();
+
+// 施法者铭牌旁边亮出一根魔杖，朝目标一挥；返回杖尖的位置
+export function wand(at, toward, color, { sputter = false, life = 1300 } = {}) {
+  const a = ang(at, toward), L = innerWidth < 600 ? 84 : 124;
+  const base = { x: at.x + Math.cos(a) * 18, y: at.y + Math.sin(a) * 18 };
+  const c = lerp(base, { x: base.x + Math.cos(a) * L, y: base.y + Math.sin(a) * L }, .5);
+  const tip = { x: base.x + Math.cos(a) * L * .96, y: base.y + Math.sin(a) * L * .96 };
+  const d = a * 180 / Math.PI;
+  const el = node('fx-wand', c, '', `width:${L}px`);
+  const back = d + (Math.cos(a) >= 0 ? -55 : 55);
+  el.animate([
+    { transform: T(0, 0, `rotate(${back}deg) scale(.6)`), opacity: 0 },
+    { transform: T(0, 0, `rotate(${back}deg) scale(1)`), opacity: 1, offset: .25 },
+    { transform: T(0, 0, `rotate(${d + (back - d) * -.12}deg)`), opacity: 1, offset: .42, easing: 'cubic-bezier(.3,0,.2,1)' },
+    { transform: T(0, 0, `rotate(${d}deg)`), opacity: 1, offset: .55 },
+    { transform: T(0, 0, `rotate(${d}deg)`), opacity: 1, offset: .82 },
+    { transform: T(0, 0, `rotate(${d}deg) scale(.9)`), opacity: 0 },
+  ], { duration: life, easing: 'ease-out', fill: 'both' }).onfinish = () => el.remove();
+  // 杖尖一亮
+  later(life * .42, () => {
+    const g = node('fx-tip', tip, '', `--c:${color}`);
+    g.animate([{ transform: T(0, 0, 'scale(.2)'), opacity: 0 }, { transform: T(0, 0, 'scale(1.2)'), opacity: 1, offset: .3 }, { transform: T(0, 0, 'scale(.8)'), opacity: 0 }], { duration: 520, easing: 'ease-out' }).onfinish = () => g.remove();
+    if (sputter) {
+      // 咒语没念成：杖尖冒几股烟、哆嗦两下
+      el.animate([{ translate: '0 0' }, { translate: '3px -2px' }, { translate: '-3px 2px' }, { translate: '2px 1px' }, { translate: '0 0' }], { duration: 260, composite: 'add' });
+      for (let i = 0; i < 6; i++) {
+        const s = rand(18, 34);
+        const p = node('fx-smoke', tip, '', `width:${s}px;height:${s}px`);
+        p.animate([{ transform: T(0, 0, 'scale(.3)'), opacity: 0 }, { transform: T(rand(-8, 8), -10, 'scale(1)'), opacity: .75, offset: .25 }, { transform: T(rand(-26, 26), rand(-50, -80), 'scale(1.8)'), opacity: 0 }], { duration: rand(700, 1000), delay: i * 50, easing: 'ease-out', fill: 'backwards' }).onfinish = () => p.remove();
+      }
+    }
+  });
+  return { tip, at: life * .42 };
+}
+// 一道直的咒语光：从杖尖射出、光头在前面跑，到了回调
+export function beam(a, b, color, { w = 10, dur = 240, hold = 160, onHit } = {}) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y), d = ang(a, b) * 180 / Math.PI;
+  const ray = node('fx-beam', a, '<i></i>', `--c:${color};width:${len}px;height:${w}px;transform:rotate(${d}deg) scaleX(0)`);
+  ray.animate([
+    { transform: `translateY(-50%) rotate(${d}deg) scaleX(0)`, opacity: 1 },
+    { transform: `translateY(-50%) rotate(${d}deg) scaleX(1)`, opacity: 1, offset: dur / (dur + hold + 220) },
+    { transform: `translateY(-50%) rotate(${d}deg) scaleX(1)`, opacity: .9, offset: (dur + hold) / (dur + hold + 220) },
+    { transform: `translateY(-50%) rotate(${d}deg) scale(1, .2)`, opacity: 0 },
+  ], { duration: dur + hold + 220, easing: 'linear', fill: 'both' }).onfinish = () => ray.remove();
+  const head = node('fx-head', a, '', `--c:${color}`);
+  head.animate([{ transform: T(0, 0, 'scale(.6)') }, { transform: T(b.x - a.x, b.y - a.y, 'scale(1.1)') }], { duration: dur, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' }).onfinish = () => { fade(head, 180); onHit?.(); };
+}
+// 沿着一条弧线飞的东西（火蛇的头、守护神、取回的符石），身后掉一串光点
+function arc(el, a, b, { bend = .25, dur = 600, turn = true, trail = null, every = 34, easing = 'cubic-bezier(.35,0,.6,1)', scale = [1, 1], onEnd } = {}) {
+  const nx = -(b.y - a.y), ny = b.x - a.x;
+  const ctl = { x: (a.x + b.x) / 2 + nx * bend, y: (a.y + b.y) / 2 + ny * bend };
+  const pt = (t) => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * ctl.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * ctl.y + t * t * b.y });
+  const N = 12, kf = [];
+  for (let k = 0; k <= N; k++) {
+    const t = k / N, p = pt(t), q = pt(Math.min(1, t + .02)), r = pt(Math.max(0, t - .02));
+    const rot = turn ? Math.atan2(q.y - r.y, q.x - r.x) * 180 / Math.PI : 0;
+    kf.push({ transform: T(p.x - a.x, p.y - a.y, `rotate(${rot}deg) scale(${scale[0] + (scale[1] - scale[0]) * t})`), offset: t });
+  }
+  el.animate(kf, { duration: dur, easing, fill: 'forwards' }).onfinish = () => onEnd?.();
+  if (trail) {
+    // 光点按时间均匀撒在弧线上（缓动不同会稍有偏差，看不出来）
+    for (let t0 = 0; t0 < dur; t0 += every) later(t0, () => trail(pt(t0 / dur)));
+  }
+}
+function ember(at, color, big = 1) {
+  const s = rand(10, 20) * big;
+  const e = node('fx-ember', at, '', `--c:${color};width:${s}px;height:${s}px`);
+  e.animate([{ transform: T(0, 0, 'scale(1)'), opacity: .95 }, { transform: T(rand(-14, 14), rand(-30, -6), 'scale(.2)'), opacity: 0 }], { duration: rand(380, 620), easing: 'ease-out' }).onfinish = () => e.remove();
+}
+// 厉火：一条火蛇从杖尖窜出去，扑到每个人身上
+function serpent(a, b, onHit, delay = 0) {
+  later(delay, () => {
+    const el = node('fx-serpent', a);
+    sfx.roar();
+    arc(el, a, b, { bend: rand(.18, .32) * (Math.random() < .5 ? -1 : 1), dur: 620, trail: (p) => { ember(p, '#ff9a2a', 1.2); ember(p, '#ffd36a', .7); }, every: 26, scale: [.6, 1.1], onEnd: () => { fade(el, 160); onHit(); } });
+  });
+}
+// 守护神：银白色的牡鹿从屏幕一侧跑进来，穿过施法者
+function patronus(to, onArrive) {
+  const fromLeft = to.x > innerWidth / 2;
+  const a = { x: fromLeft ? -80 : innerWidth + 80, y: to.y - 70 };
+  const el = node('fx-stag' + (fromLeft ? '' : ' flip'), a, '<i></i>');
+  sfx.chime();
+  arc(el, a, to, { bend: fromLeft ? .12 : -.12, dur: 900, turn: false, easing: 'cubic-bezier(.3,.1,.5,1)', scale: [.8, 1.05],
+    trail: (p) => { const m = node('fx-mote', { x: p.x + rand(-30, 30), y: p.y + rand(-10, 40) }, '', `--c:#cfe2ff;width:8px;height:8px`); m.animate([{ transform: T(0, 0), opacity: .9 }, { transform: T(rand(-10, 10), rand(-40, -20), 'scale(.3)'), opacity: 0 }], { duration: 700 }).onfinish = () => m.remove(); },
+    every: 40, onEnd: () => { el.animate([{ opacity: 1, transform: getComputedStyle(el).transform }, { opacity: 0, transform: getComputedStyle(el).transform + ' scale(1.3)' }], { duration: 420, fill: 'forwards' }).onfinish = () => el.remove(); onArrive(); } });
+}
+// 神锋无影：三道看不见的刀口，从左往右划开
+function cuts(at) {
+  for (let k = 0; k < 3; k++) {
+    const d = -28 + k * 22 + rand(-6, 6), len = rand(150, 200);
+    const el = node('fx-cut', { x: at.x + rand(-14, 14), y: at.y + (k - 1) * 16 }, '<i></i>', `width:${len}px;--a:${d}deg`);
+    el.animate([
+      { transform: `translate(-50%, -50%) rotate(${d}deg) scaleX(0)`, opacity: 1 },
+      { transform: `translate(-50%, -50%) rotate(${d}deg) scaleX(1)`, opacity: 1, offset: .25 },
+      { transform: `translate(-50%, -50%) rotate(${d}deg) scaleX(1)`, opacity: .9, offset: .6 },
+      { transform: `translate(-50%, -50%) rotate(${d}deg) scale(1, .3)`, opacity: 0 },
+    ], { duration: 560, delay: k * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).onfinish = () => el.remove();
+  }
+}
+// 统统石化：铭牌上盖一层石头，青光的绳圈收紧
+function petrify(el, color) {
+  const r = el.getBoundingClientRect();
+  const st = node('fx-petra', { x: r.left + r.width / 2, y: r.top + r.height / 2 }, '', `width:${r.width}px;height:${r.height}px`);
+  st.animate([{ opacity: 0 }, { opacity: .82, offset: .18 }, { opacity: .82, offset: .7 }, { opacity: 0 }], { duration: 1300, easing: 'ease-out' }).onfinish = () => st.remove();
+  const ring = node('fx-ring', mid(el), '', `--c:${color}`);
+  ring.animate([{ transform: T(0, 0, 'scale(3)'), opacity: 0 }, { transform: T(0, 0, 'scale(1.1)'), opacity: 1, offset: .55 }, { transform: T(0, 0, 'scale(.9)'), opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => ring.remove();
+}
+// 霹雳爆炸：一团琥珀色的爆光 + 飞溅的碎石
+function blast(at) {
+  burst(at, '#ffb347', 18, 1.5);
+  for (let i = 0; i < 10; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(50, 120), s = rand(8, 16);
+    const k = node('fx-rock', at, '', `width:${s}px;height:${s * rand(.7, 1)}px`);
+    k.animate([{ transform: T(0, 0, 'rotate(0)'), opacity: 1 }, { transform: T(Math.cos(a) * r, Math.sin(a) * r * .6 - 30, `rotate(${rand(-200, 200)}deg)`), opacity: 1, offset: .5 }, { transform: T(Math.cos(a) * r * 1.3, Math.sin(a) * r * .6 + 60, `rotate(${rand(-360, 360)}deg)`), opacity: 0 }], { duration: rand(600, 850), easing: 'cubic-bezier(.2,.6,.5,1)' }).onfinish = () => k.remove();
+  }
+}
+// 嘴里念出来的咒语：杖尖上方浮出一行字
+function say(at, text, color) {
+  const el = node('fx-say', { x: at.x, y: at.y }, `<span style="--c:${color}">${text}</span>`);
+  // 别让长咒语出屏
+  const half = el.firstElementChild.offsetWidth / 2 + 12;
+  el.style.left = `${Math.max(half, Math.min(innerWidth - half, at.x))}px`;
+  el.animate([
+    { transform: T(0, 6, 'scale(.7)'), opacity: 0 },
+    { transform: T(0, 0, 'scale(1.06)'), opacity: 1, offset: .14 },
+    { transform: T(0, -4, 'scale(1)'), opacity: 1, offset: .7 },
+    { transform: T(0, -22, 'scale(1)'), opacity: 0 },
+  ], { duration: 1400, easing: 'ease-out' }).onfinish = () => el.remove();
+}
+
 // ---- 一次施法的完整演出 ----
 // o: { ev, spell, cardHtml, seatEl(i), stageEl, sceneEl, secretEl, onImpact(i, d), N }
 // 返回演出总时长（毫秒）
 export function playCast(o) {
   const { ev, spell } = o;
-  const N = o.N;
   const center = mid(o.stageEl);
   const fromEl = o.seatEl(ev.by);
   const from = fromEl ? mid(fromEl) : center;
   const color = spell.color;
   const fast = reduced();
+  const narrow = innerWidth < 600;
+  // 魔杖握在施法者的肖像上
+  const avEl = fromEl?.querySelector('.av');
+  const hand = avEl ? mid(avEl) : from;
 
   // 法术牌飞到舞台中央
   const card = node(`fx-card ${ev.ok ? '' : 'miss'}`, center, o.cardHtml);
@@ -231,75 +369,106 @@ export function playCast(o) {
   }
   sfx.cast();
 
-  let tFx = ev.ok ? 620 : 1040;
-  let dieEl = null;
-  if (ev.dice) {
-    later(430, () => { dieEl = die({ x: center.x + (innerWidth < 600 ? 0 : 150), y: center.y + (innerWidth < 600 ? 150 : 10) }, ev.dice); });
-    tFx = 1500;
-  }
   const hits = ev.d.map((d, i) => ({ i, d })).filter((h) => h.d < 0);
   const heals = ev.d.map((d, i) => ({ i, d })).filter((h) => h.d > 0);
+  const seat = (i) => { const el = o.seatEl(i); return el ? mid(el) : center; };
+  // 魔杖朝哪儿挥：单体咒指向目标，其余指向桌心
+  const kind = spell.kind;
+  const aim = !ev.ok ? center : (kind === 'next' || kind === 'prev') && hits[0] ? seat(hits[0].i) : kind === 'steal' && o.secretEl ? mid(o.secretEl) : center;
+  let tFx = ev.ok ? 640 : 1040;
+  let dieEl = null;
+  if (ev.dice) {
+    later(430, () => { dieEl = die({ x: center.x + (narrow ? 0 : 150), y: center.y + (narrow ? 150 : 10) }, ev.dice); });
+    tFx = 1500;
+  }
+  // 魔杖在念咒前亮出来，杖尖在 tFx 那一刻正好亮
+  const w = wand(hand, aim, color, { sputter: !ev.ok, life: Math.max(1300, tFx / .42 + 200) });
+  const tip = w.tip;
+  later(Math.max(120, w.at - 380), () => say({ x: tip.x, y: tip.y - (from.y > innerHeight * .6 ? 54 : -44) }, ev.ok ? `${spell.en}!` : `${spell.en}…`, color));
+  const tCast = Math.max(tFx, w.at);
+
   const impact = (h, power = 1, bloody = false) => {
     const el = o.seatEl(h.i);
     if (!el) return;
     const at = mid(el);
-    if (h.d < 0) { if (!bloody) burst(at, color, 16, power); shake(el, 9); (power > 1 ? sfx.big : sfx.hit)(); if (h.i === o.me && !bloody) hurtFlash(); } else { rise(at, '#8fd18a'); sfx.heal(); }
+    if (h.d < 0) { if (!bloody) burst(at, color, 16, power); shake(el, 9); (power > 1 ? sfx.big : sfx.hit)(); if (h.i === o.me && !bloody) hurtFlash(); } else { rise(at, kind === 'heal' ? '#cfe2ff' : kind === 'self' ? '#ff9cc2' : '#8fd18a'); sfx.heal(); }
     number(at, h.d);
     o.onImpact(h.i, h.d);
   };
 
   if (!ev.ok) {
-    // 施放失败：牌裂开，反噬自己
+    // 念错了：牌裂开，咒语从牌上弹回来打中施法者自己
     later(400, () => breakCard(card));
-    later(tFx, () => hits.forEach((h) => {
-      const el = o.seatEl(h.i);
-      const at = mid(el);
-      slash(at, Math.min(320, innerWidth * .7));
-      sfx.slash();
-      later(110, () => { shake(o.sceneEl, 9, 300); if (h.i === o.me) hurtFlash(); impact(h, 1.2, true); });
+    if (ev.ward) later(tCast, () => { rise(from, '#dfe6f2', 10); sfx.chime(); });
+    later(tCast - 260, () => hits.forEach((h) => {
+      const at = seat(h.i);
+      const b = node('fx-head', center, '', `--c:${color}`);
+      arc(b, center, at, { bend: .35, dur: 260, turn: false, trail: (p) => ember(p, color, .8), every: 30, onEnd: () => {
+        b.remove();
+        slash(at, Math.min(320, innerWidth * .7));
+        sfx.slash();
+        later(110, () => { shake(o.sceneEl, 9, 300); if (h.i === o.me) hurtFlash(); impact(h, 1.2, true); });
+      } });
     }));
   } else {
-    later(tFx, () => {
+    later(tCast, () => {
       card.animate([{ transform: T(0, 0, 'scale(1)') }, { transform: T(0, 0, 'scale(1.12)') }, { transform: T(0, 0, 'scale(1)') }], { duration: 260 });
-      burst(center, color, 10, .9);
-      const kind = spell.kind;
       if (kind === 'all') {
-        // 流星从天上砸下来
-        hits.forEach((h, k) => later(k * 130, () => {
-          const to = mid(o.seatEl(h.i));
-          bolt({ x: to.x - 260, y: to.y - 420 }, to, color, 'meteor', 420, () => { impact(h, 1.5); shake(o.sceneEl, 10, 380); });
-        }));
+        // 厉火：每个人一条火蛇
+        hits.forEach((h, k) => serpent(tip, seat(h.i), () => { impact(h, 1.5); blast2(seat(h.i)); shake(o.sceneEl, 10, 380); }, k * 140));
       } else if (kind === 'drain') {
-        hits.forEach((h, k) => later(k * 90, () => bolt(center, mid(o.seatEl(h.i)), color, 'orb', 320, () => {
-          impact(h);
-          bolt(mid(o.seatEl(h.i)), from, '#d8546a', 'orb', 420);
-        })));
-        later(900, () => heals.forEach((h) => impact(h)));
-      } else if (kind === 'both' || kind === 'next' || kind === 'prev') {
-        const shape = kind === 'next' ? 'shard' : kind === 'prev' ? 'blade' : 'rock';
-        hits.forEach((h) => bolt(center, mid(o.seatEl(h.i)), color, shape, kind === 'both' ? 300 : 340, () => { impact(h, kind === 'both' ? 1.3 : 1); if (kind === 'both') shake(o.sceneEl, 12, 420); }));
+        // 神锋无影：一道紫光射到每个人身上划开三刀，血珠飞回施法者
+        sfx.zap();
+        hits.forEach((h, k) => later(k * 90, () => beam(tip, seat(h.i), color, { w: 8, dur: 200, hold: 80, onHit: () => {
+          const at = seat(h.i);
+          cuts(at); sfx.slash(); impact(h, 1, false);
+          for (let j = 0; j < 4; j++) later(220 + j * 60, () => { const dr = node('fx-blood', at, '', 'width:9px;height:11px'); arc(dr, at, from, { bend: rand(-.3, .3), dur: 520, turn: false, onEnd: () => dr.remove() }); });
+        } })));
+        later(1050, () => heals.forEach((h) => impact(h)));
+      } else if (kind === 'heal') {
+        // 呼神护卫：银色牡鹿跑来
+        patronus(from, () => heals.forEach((h) => impact(h)));
+        if (!heals.length) later(900, () => rise(from, '#cfe2ff', 6));
+      } else if (kind === 'self') {
+        // 愈合如初：粉色的光从杖尖散开、落回施法者身上
+        sfx.chime();
+        for (let j = 0; j < 14; j++) { const m = node('fx-mote', tip, '', `--c:#ffb0cf;width:9px;height:9px`); arc(m, tip, { x: from.x + rand(-30, 30), y: from.y + rand(-14, 14) }, { bend: rand(-.6, .6), dur: rand(420, 620), turn: false, onEnd: () => m.remove() }); }
+        later(560, () => { heals.forEach((h) => impact(h)); if (!heals.length) rise(from, '#ff9cc2', 6); });
+      } else if (kind === 'both') {
+        // 霹雳爆炸：两边各一发，炸开
+        sfx.zap();
+        hits.forEach((h) => beam(tip, seat(h.i), color, { w: 12, dur: 260, hold: 60, onHit: () => { blast(seat(h.i)); sfx.boom(); impact(h, 1.3); shake(o.sceneEl, 12, 420); } }));
+      } else if (kind === 'next') {
+        // 昏昏倒地：一道红光
+        sfx.zap();
+        hits.forEach((h) => beam(tip, seat(h.i), color, { w: 11, dur: 200, hold: 200, onHit: () => impact(h, 1.1) }));
+      } else if (kind === 'prev') {
+        // 统统石化：青光打中，人变成石头
+        sfx.zap();
+        hits.forEach((h) => beam(tip, seat(h.i), color, { w: 9, dur: 240, hold: 160, onHit: () => { petrify(o.seatEl(h.i), color); sfx.freeze(); impact(h, 1); } }));
       } else if (kind === 'steal') {
+        // 飞来咒：金线勾住一块密藏符石，拽回施法者手里
         if (ev.took && o.secretEl) {
           const sec = mid(o.secretEl);
           sfx.steal();
-          bolt(center, sec, '#1f2430', 'raven', 380, () => {
+          beam(tip, sec, color, { w: 6, dur: 220, hold: 420, onHit: () => {
             burst(sec, color, 8, .7);
             const st = node('fx-stone', sec, '');
-            st.animate([{ transform: T(0, 0, 'scale(1)') }, { transform: T(from.x - sec.x, from.y - sec.y, 'scale(.7) rotate(200deg)') }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => { st.remove(); sfx.stone(); burst(from, color, 8, .6); };
-          });
-        }
+            arc(st, sec, from, { bend: .3, dur: 560, turn: false, trail: (p) => ember(p, '#ffd36a', .6), every: 30, onEnd: () => { st.remove(); sfx.stone(); burst(from, color, 8, .6); } });
+          } });
+        } else rise(tip, color, 5);
       }
-      if (kind === 'heal' || kind === 'self') heals.forEach((h) => impact(h));
-      if ((kind === 'heal' || kind === 'self') && !heals.length) rise(from, '#8fd18a', 6);
     });
   }
-  const total = tFx + (ev.ok ? 1250 : 1000);
+  const total = tCast + (ev.ok ? (kind === 'heal' ? 1500 : kind === 'drain' ? 1350 : 1250) : 1000);
   later(total - 380, () => {
     card.animate([{ opacity: 1, transform: T(0, 0, 'scale(1)') }, { opacity: 0, transform: T(0, -24, 'scale(.9)') }], { duration: 360, easing: 'ease-in', fill: 'forwards' }).onfinish = () => card.remove();
     if (dieEl) dieEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => dieEl.remove();
   });
   return fast ? Math.min(total, 900) : total;
 }
+// 火蛇扑上来时的一圈火焰
+function blast2(at) { for (let i = 0; i < 10; i++) ember({ x: at.x + rand(-30, 30), y: at.y + rand(-16, 16) }, i % 2 ? '#ff7a2a' : '#ffd36a', 1.4); }
 
 // 「你的回合」横幅
 export function turnBanner(text) {

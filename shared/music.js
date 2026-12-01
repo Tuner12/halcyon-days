@@ -2,8 +2,9 @@
 // 曲目都是 OpenGameArt 上 RandomMind 的 CC0 作品（来源记在 art-src/music-src/SOURCES.txt）。
 // 设置（开关、音量）存在 localStorage，所有页面共用一份。
 //
-// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204539';
-//       startMusic('tower')   // 'town' | 'tower' | 'council' | 'tavern'
+// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261201001401';
+//       startMusic('tower')   // 'town' | 'tower' | 'council' | 'tavern' | 'battle'（对局） | 'tense'（有人快赢）
+//       playSting('victory')  // 'victory' | 'defeat'：结算时放一段短尾声，之后安静，直到下一次 startMusic
 
 export const MUSIC_CREDIT = '配乐：RandomMind（OpenGameArt，CC0）';
 const BASE = new URL('../assets/music/', import.meta.url).href;
@@ -50,13 +51,13 @@ async function load(name) {
 
 async function playNext() {
   clearTimeout(timer);
-  if (!on || !scene || !ctx()) return;
+  if (!on || !scene || sting || !ctx()) return;
   const list = LISTS[scene];
   const [name, t] = list[idx % list.length];
   idx++;
   let url;
   try { url = await load(name); } catch { timer = setTimeout(playNext, 8000); return; }
-  if (!on || !scene) return;
+  if (!on || !scene || sting) return;
   const el = new Audio(url);
   el.preload = 'auto';
   const src = ac.createMediaElementSource(el), g = ac.createGain();
@@ -107,14 +108,41 @@ function whenAllowed(fn) {
   if (ctx()) ac.resume().then(() => { if (ac.state === 'running') { off(); fn(); } }).catch(() => {});
 }
 
+// 第一次进页面时有门的动画和大量绘制，等一会儿再开始取音乐；之后在页面里换场景就马上交叉淡入
+let started = false;
 export function startMusic(name) {
-  if (!LISTS[name]) return;
-  if (scene === name && cur) return;
+  if (!LISTS[name]?.length) return;
+  if (scene === name && cur && !sting) return;
   scene = name;
+  sting = null;
   idx = Math.floor(Math.random() * LISTS[name].length);
   if (!on) return;
-  // 页面刚打开时有门的动画和大量绘制，等一会儿再开始取音乐
-  setTimeout(() => whenAllowed(playNext), 1200);
+  clearTimeout(timer);
+  if (started) whenAllowed(playNext);
+  else { started = true; timer = setTimeout(() => whenAllowed(playNext), 1200); }
+}
+
+// 一段只放一次的短曲（结算的胜利/失败尾声）：当前曲子淡出，放完就安静，等下一次 startMusic
+const STINGS = {};
+let sting = null;
+export async function playSting(name) {
+  const file = STINGS[name];
+  if (!file || !on || !ctx()) return;
+  clearTimeout(timer);
+  sting = name;
+  let url;
+  try { url = await load(file); } catch { return; }
+  if (sting !== name || !on) return;
+  whenAllowed(async () => {
+    const el = new Audio(url), src = ac.createMediaElementSource(el), g = ac.createGain();
+    src.connect(g).connect(master);
+    g.gain.value = 1;
+    if (cur) fadeOut(cur, 1.2);
+    try { await el.play(); } catch { return; }
+    cur = { el, src, g };
+    title = '';
+    notify();
+  });
 }
 
 export function setMusicOn(v) {

@@ -51,5 +51,10 @@ export const sfx = {
   turn: () => run((c, t) => { tone(c, t, 587, .25, .12); tone(c, t + .16, 880, .4, .12); }),
   steal: () => run((c, t) => { noise(c, t, .25, 2000, 2, .25, 'bandpass', .3); tone(c, t + .1, 300, .15, .1, 'square', 200); }),
   win: () => run((c, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(c, t + i * .13, f, .5, .12, 'triangle')); }),
+  zap: () => run((c, t) => { tone(c, t, 1200, .18, .1, 'sawtooth', 300); noise(c, t, .2, 3000, 1.5, .3, 'bandpass', .3); }),
+  roar: () => run((c, t) => { noise(c, t, .7, 400, .6, .55, 'lowpass', 2.5); tone(c, t, 90, .6, .25, 'sawtooth', 60); }),
+  boom: () => run((c, t) => { tone(c, t, 80, .6, .7, 'sine', 30); noise(c, t, .5, 700, .5, .8, 'lowpass', .2); }),
+  chime: () => run((c, t) => { [988, 1319, 1568, 1976].forEach((f, i) => tone(c, t + i * .07, f, .7, .07, 'sine')); }),
+  freeze: () => run((c, t) => { for (let i = 0; i < 5; i++) noise(c, t + i * .05, .08, 4000 - i * 500, 6, .25); tone(c, t, 400, .4, .08, 'triangle', 200); }),
   deal: (n = 5) => run((c, t) => { for (let i = 0; i < n; i++) noise(c, t + i * .06, .05, 2000, 4, .3); }),
 };
