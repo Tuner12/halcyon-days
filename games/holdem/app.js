@@ -1,12 +1,12 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261201001401';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201001401';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261201001401';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261201001401';
-import * as engine from './engine.js?v=20261201001401';
-import { runTable } from './host.js?v=20261201001401';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201001401';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201001401';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261201001401';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261201011804';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201011804';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261201011804';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261201011804';
+import * as engine from './engine.js?v=20261201011804';
+import { runTable } from './host.js?v=20261201011804';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201011804';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201011804';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261201011804';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);

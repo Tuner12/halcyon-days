@@ -1,18 +1,20 @@
 // 背景音乐：首页和三个游戏共用。每个场景一份小歌单，轮流放，换曲时交叉淡入淡出。
-// 曲目都是 OpenGameArt 上 RandomMind 的 CC0 作品（来源记在 art-src/music-src/SOURCES.txt）。
+// 曲目都是 OpenGameArt 上的 CC0 作品（RandomMind，对局紧张时那首是 Spring Spring）（来源记在 art-src/music-src/SOURCES.txt）。
 // 设置（开关、音量）存在 localStorage，所有页面共用一份。
 //
-// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261201001401';
+// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261201011804';
 //       startMusic('tower')   // 'town' | 'tower' | 'council' | 'tavern' | 'battle'（对局） | 'tense'（有人快赢）
 //       playSting('victory')  // 'victory' | 'defeat'：结算时放一段短尾声，之后安静，直到下一次 startMusic
 
-export const MUSIC_CREDIT = '配乐：RandomMind（OpenGameArt，CC0）';
+export const MUSIC_CREDIT = '配乐：RandomMind、Spring Spring（OpenGameArt，CC0）';
 const BASE = new URL('../assets/music/', import.meta.url).href;
 const LISTS = {
   town: [['town-market', 'Market Day'], ['town-harvest', 'Harvest Season']],
   tower: [['tower-bard', "The Bard's Tale"], ['tower-explore', 'Exploration']],
   council: [['council-feast', "King's Feast"], ['council-rejoice', 'Rejoicing']],
   tavern: [['tavern-inn', 'The Old Tower Inn'], ['tavern-minstrel', 'Minstrel Dance']],
+  battle: [['battle-march', 'Battle']],
+  tense: [['tense-war', 'War Theme']],
 };
 const FADE = 2.5; // 交叉淡入淡出的秒数
 
@@ -123,7 +125,7 @@ export function startMusic(name) {
 }
 
 // 一段只放一次的短曲（结算的胜利/失败尾声）：当前曲子淡出，放完就安静，等下一次 startMusic
-const STINGS = {};
+const STINGS = { victory: 'sting-victory', defeat: 'sting-defeat' };
 let sting = null;
 export async function playSting(name) {
   const file = STINGS[name];
@@ -134,6 +136,7 @@ export async function playSting(name) {
   try { url = await load(file); } catch { return; }
   if (sting !== name || !on) return;
   whenAllowed(async () => {
+    if (sting !== name || !on) return;
     const el = new Audio(url), src = ac.createMediaElementSource(el), g = ac.createGain();
     src.connect(g).connect(master);
     g.gain.value = 1;
