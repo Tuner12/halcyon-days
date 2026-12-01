@@ -2,7 +2,7 @@
 // 曲目都是 OpenGameArt 上 RandomMind 的 CC0 作品（来源记在 art-src/music-src/SOURCES.txt）。
 // 设置（开关、音量）存在 localStorage，所有页面共用一份。
 //
-// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204208';
+// 用法：import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, MUSIC_CREDIT } from '../../shared/music.js?v=20261130204539';
 //       startMusic('tower')   // 'town' | 'tower' | 'council' | 'tavern'
 
 export const MUSIC_CREDIT = '配乐：RandomMind（OpenGameArt，CC0）';
