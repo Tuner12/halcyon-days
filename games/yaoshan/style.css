@@ -938,3 +938,9 @@ button.ib .pi2 { width: 30px; height: 30px; }
   dialog#rules td { border: 0; padding: 0; }
   dialog#rules td:last-child { grid-column: 2 / -1; white-space: normal; }
 }
+/* 咒语英文名不用 Uncial：它的小写 t 像 c、大写 P 像 D，Stupefy 会读成 Scupefy */
+.fx-say span { font: 900 32px/1 var(--title); letter-spacing: .04em; }
+dialog#rules td i.en { font: 700 13px/1.25 var(--num); letter-spacing: .03em; }
+@media (max-width: 700px) { .fx-say span { font-size: 23px; } }
+/* 大厅桌上的灰石牌：浅金字看不清，改成刻进石头的深色字，下沿一道亮边 */
+.gate.hall .g-go b { background-image: linear-gradient(#3a2a18 10%, #24180c 60%, #4a3418 95%); filter: drop-shadow(0 .05em 0 rgba(255, 244, 214, .55)) drop-shadow(0 -.04em 0 rgba(0, 0, 0, .35)); }

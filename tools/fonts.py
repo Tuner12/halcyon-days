@@ -8,6 +8,7 @@
 系统字体（楷体 / 宋体），能看但不统一；重跑一遍就好。
 玩家自己起的名字也可能用到没裁进去的字，那几个字同样退回系统字体。
 """
+import io
 import os
 import re
 import shutil
@@ -143,7 +144,13 @@ def build(name, src, wght, latin_only, chars):
         set_names(font, wght)
     out = OUT / f'{name}.woff2'
     font.flavor = 'woff2'
-    font.save(out)
+    # 保存时 fontTools 默认把当前时间写进 head 表：字没变文件也会变，玩家每次都要重新下载字体。固定成源字体里的时间
+    font.recalcTimestamp = False
+    buf = io.BytesIO()
+    font.save(buf)
+    data = buf.getvalue()
+    if not out.exists() or out.read_bytes() != data:
+        out.write_bytes(data)
     cmap = font.getBestCmap() or {}
     return out, len(cmap)
 
