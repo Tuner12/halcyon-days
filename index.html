@@ -8,8 +8,8 @@
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261201145913">
-<link rel="stylesheet" href="shared/base.css?v=20261201145913">
+<link rel="stylesheet" href="shared/fonts.css?v=20261202000428">
+<link rel="stylesheet" href="shared/base.css?v=20261202000428">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -127,6 +127,8 @@
   .p-shield b { text-shadow: 0 2px 0 #0d1640; } .p-shield small { color: #c9d4ff; }
   .p-barrel { --ar: 380 / 268; --ty: 63%; --pw: 150px; background-image: url(assets/sign-barrel.webp); color: #fff0cf; }
   .p-barrel b { text-shadow: 0 2px 0 #2a1608; } .p-barrel small { color: #e9cf9a; }
+  .p-bell { --ar: 380 / 200; --ty: 61%; --pw: 150px; background-image: url(assets/sign-bell.webp); color: #fff3d6; }
+  .p-bell b { text-shadow: 0 2px 0 #10302a, 0 0 6px rgba(8, 30, 26, .6); } .p-bell small { color: #f5dc9a; text-shadow: 0 1px 0 #10302a; }
   .p-plank { --ar: 380 / 240; --ty: 62%; --pw: 150px; background-image: url(assets/sign-plank.webp); color: #2a1608; }
   .p-plank b { text-shadow: 0 1px 0 rgba(255, 230, 190, .45); } .p-plank small { color: #4a2e18; }
   .spot:hover .plaque, a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.12); }
@@ -174,7 +176,7 @@
     button.acct:not(.guest) .nm { display: none; }
     button.mus { width: 34px; height: 34px; }
     .plaque { --pw: 132px; }
-    .p-barrel, .p-plank { --pw: 120px; }
+    .p-barrel, .p-plank, .p-bell { --pw: 120px; }
     .plaque b { font-size: 17px; }
     .spot.soon .plaque b { font-size: 15px; }
     .plaque small { font-size: 11px; }
@@ -191,7 +193,7 @@
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
     <button>加入</button>
-    <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button><button type="button" data-g="tavern">大话酒馆</button></div>
+    <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button><button type="button" data-g="tavern">大话酒馆</button><button type="button" data-g="bazaar">集市钟</button></div>
   </form>
   <button class="mus" id="mus" type="button" aria-label="背景音乐" title="背景音乐"><svg viewBox="0 0 32 32"><path d="M12 22.5V8.5l12-3v13"/><circle cx="9" cy="22.5" r="3.4"/><circle cx="21" cy="18.5" r="3.4"/><path class="x" d="M6 6l20 20"/></svg></button>
   <button class="acct guest" id="acct" type="button"><span class="face"></span><span class="nm">登录</span></button>
@@ -212,11 +214,11 @@
     { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', door: 'tower', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
     { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', door: 'council', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
     { id: 'tavern', sign: 'barrel', name: '大话酒馆', sub: '酒馆', href: 'games/tavern/', door: 'tavern', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
-    { id: 'site', sign: 'plank', name: '工地', sub: '待开发', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
+    { id: 'bazaar', sign: 'bell', name: '集市钟', sub: '集市', href: 'games/bazaar/', door: 'bazaar', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
   ];
   const SMOKE = [[90, 38.5], [45, 30.5], [69.5, 36], [47.5, 4.5 + 26]];
   const GLINT = [[11.8, 10.5], [85, 61], [93, 52.5]];
-  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/' }, holdem: { name: '德州扑克', path: 'games/holdem/' }, tavern: { name: '大话酒馆', path: 'games/tavern/' } };
+  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/' }, holdem: { name: '德州扑克', path: 'games/holdem/' }, tavern: { name: '大话酒馆', path: 'games/tavern/' }, bazaar: { name: '集市钟', path: 'games/bazaar/' } };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const map = document.getElementById('map');
@@ -246,7 +248,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261201145913', 'shared/gate.css?v=20261201145913', 'shared/door.js?v=20261201145913', 'games/yaoshan/style.css?v=20261201145913', 'games/yaoshan/app.js?v=20261201145913', 'games/yaoshan/engine.js?v=20261201145913', 'games/yaoshan/vfx.js?v=20261201145913', 'games/yaoshan/props.js?v=20261201145913', 'games/yaoshan/sound.js?v=20261201145913', 'shared/net.js?v=20261201145913', 'shared/gate.js?v=20261201145913', 'shared/avatar.js?v=20261201145913', 'shared/account.js?v=20261201145913',
+  const WARM = ['shared/base.css?v=20261202000428', 'shared/gate.css?v=20261202000428', 'shared/door.js?v=20261202000428', 'games/yaoshan/style.css?v=20261202000428', 'games/yaoshan/app.js?v=20261202000428', 'games/yaoshan/engine.js?v=20261202000428', 'games/yaoshan/vfx.js?v=20261202000428', 'games/yaoshan/props.js?v=20261202000428', 'games/yaoshan/sound.js?v=20261202000428', 'shared/net.js?v=20261202000428', 'shared/gate.js?v=20261202000428', 'shared/avatar.js?v=20261202000428', 'shared/account.js?v=20261202000428',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/hp/entry.webp', 'assets/hp/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -300,6 +302,7 @@
     if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);
     if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
     if (code.length === 5 && code[0] === 'T') return enter('tavern', code);
+    if (code.length === 5 && code[0] === 'B') return enter('bazaar', code);
     pick.classList.add('on');
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
   };
@@ -311,9 +314,9 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261201145913';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261201145913';
-  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261201145913';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261202000428';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261202000428';
+  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261202000428';
   // 背景音乐：小镇的两首；顶栏按钮开关，鼠标停上去显示曲名和致谢
   const musBtn = document.getElementById('mus');
   const paintMus = () => { musBtn.classList.toggle('off', !musicOn()); musBtn.classList.toggle('playing', musicOn() && !!nowPlaying()); musBtn.title = (musicOn() && nowPlaying() ? nowPlaying() + ' · ' : '') + MUSIC_CREDIT; };

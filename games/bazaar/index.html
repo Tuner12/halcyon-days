@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>集市钟 · Halcyon Days</title>
+<link rel="icon" href="../../assets/bazaar/logo-64.png">
+<link rel="apple-touch-icon" href="../../assets/bazaar/logo.png">
+<link rel="preload" as="image" href="../../assets/doors/bazaar-l.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/doors/bazaar-r.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/gate/bazaar-scene.webp" fetchpriority="high">
+<link rel="stylesheet" href="../../shared/base.css?v=20261202000428">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261202000428">
+<link rel="stylesheet" href="style.css?v=20261202000428">
+<script src="../../shared/door.js?v=20261202000428" data-door="bazaar" data-sound="bazaar-sound" data-wait="../../assets/gate/bazaar-scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261202000428">
+<link rel="modulepreload" href="engine.js?v=20261202000428">
+<link rel="modulepreload" href="sound.js?v=20261202000428">
+<link rel="modulepreload" href="vfx.js?v=20261202000428">
+<link rel="modulepreload" href="../../shared/net.js?v=20261202000428">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261202000428">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261202000428">
+<link rel="modulepreload" href="../../shared/account.js?v=20261202000428">
+<link rel="modulepreload" href="../../shared/music.js?v=20261202000428">
+<link rel="modulepreload" href="../yaoshan/props.js?v=20261202000428">
+<link rel="modulepreload" href="../yaoshan/sound.js?v=20261202000428">
+<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261202000428">
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/uncial-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/wenkai-700.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/notoserif-900.woff2" crossorigin>
+<link rel="stylesheet" href="../../shared/fonts.css?v=20261202000428">
+</head>
+<body>
+<header class="topbar">
+  <a class="tb-name" href="../../" title="回到小镇"><img src="../../assets/bazaar/logo-64.webp" alt=""><b>Bazaar Bell</b></a>
+  <span class="tb-stat hidden" id="tbCards" title="你手里的牌"><img src="../../assets/bazaar/back-s.webp" alt=""><b></b></span>
+  <span class="tb-mid" id="tbMid"></span>
+  <div class="tb-right">
+    <span id="roomTag" class="tb-room hidden" title="房间号"></span>
+    <button id="btnInvite" class="ib hidden" title="复制邀请链接" aria-label="复制邀请链接"><img src="../../assets/tavern/i-letter.webp" alt=""></button>
+    <button id="btnLog" class="ib hidden" title="记录" aria-label="记录"><img src="../../assets/tavern/i-scroll.webp" alt=""></button>
+    <button id="btnRules" class="ib" title="规则" aria-label="规则"><img src="../../assets/tavern/i-book.webp" alt=""></button>
+    <button id="btnSet" class="ib" title="设置" aria-label="设置"><img src="../../assets/tavern/i-gear.webp" alt=""></button>
+  </div>
+</header>
+<div id="status" class="status hidden"></div>
+<main id="app"></main>
+
+<dialog id="rules">
+  <h2>规则</h2>
+  <div class="faces" id="ruleFaces"></div>
+  <p>鱼、面包、卷心菜、线团四种货，每张牌上画 1 到 5 个。开局每人一叠，扣着放。</p>
+  <p>轮流翻开自己那叠最上面一张，压在自己面前。桌上每人最上面那张里，某一种货加起来<b>正好 5 个</b>，马上敲钟。</p>
+  <p>谁先敲看各人自己的反应快慢，不看网络先到后到。敲对的人收走桌上所有明牌；敲错的人给其他每人一张。牌还没翻开就敲，算抢跑。</p>
+  <p>轮到你翻牌时手里没牌，或者罚牌罚空了，就出局。剩到最后的人赢。</p>
+  <p class="keys"><kbd>空格</kbd> 敲钟　<kbd>回车</kbd> 翻牌</p>
+  <form method="dialog"><button class="btn">知道了</button></form>
+</dialog>
+<dialog id="setd">
+  <h2>设置</h2>
+  <label class="setrow"><span>音效</span><input type="checkbox" id="setSnd"><img class="bell" src="../../assets/tavern/i-bell.webp" alt=""></label>
+  <label class="setrow"><span>音效音量</span><input type="range" id="setVol" min="0" max="100" step="5"></label>
+  <label class="setrow"><span>音乐<small id="setNow"></small></span><input type="checkbox" id="setMus"><img class="bell" src="../../assets/tavern/i-bell.webp" alt=""></label>
+  <label class="setrow"><span>音乐音量</span><input type="range" id="setMusVol" min="0" max="100" step="5"></label>
+  <p class="setcredit" id="setCredit"></p>
+  <a class="setleave" href="../../">回到小镇</a>
+  <form method="dialog"><button class="btn">好了</button></form>
+</dialog>
+<dialog id="avd">
+  <h2>我的形象</h2>
+  <div class="avwrap"></div>
+  <form method="dialog"><button class="btn">好了</button></form>
+</dialog>
+<dialog id="logd">
+  <h2>记录</h2>
+  <ol></ol>
+  <form method="dialog"><button class="btn">关闭</button></form>
+</dialog>
+
+<script type="module" src="app.js?v=20261202000428"></script>
+</body>
+</html>

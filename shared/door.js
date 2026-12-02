@@ -1,5 +1,5 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261201145913" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
+//   <script src="../../shared/door.js?v=20261202000428" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
 // 这一行放在自己的样式表之后、外站字体样式表之前（同步脚本会等它前面的样式表下完才执行）。
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
