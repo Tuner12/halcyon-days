@@ -304,6 +304,7 @@ async function startHost() {
 
 // ---------- 加入者 ----------
 let lastHostMsg = 0, rtt = 0;
+const rttS = []; // 最近几次往返时间，取中位数：偶尔一次中继卡顿不把估计拉高
 async function startGuest() {
   app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="hub"><div class="bell idle">${bellImg()}<b class="cap">${esc(ROOM)}</b></div></div></div></div>`;
   net = await joinRoom(ROOM, ME, {
@@ -312,7 +313,7 @@ async function startGuest() {
       lastHostMsg = Date.now();
       if (m.t === 'view') onView(m.v);
       else if (m.t === 'fx') showFx(m);
-      else if (m.t === 'pong') { const r = Date.now() - m.ts; if (r >= 0 && r < 10000) rtt = rtt ? rtt * .7 + r * .3 : r; }
+      else if (m.t === 'pong') { const r = Date.now() - m.ts; if (r >= 0 && r < 15000) { rttS.push(r); if (rttS.length > 5) rttS.shift(); rtt = [...rttS].sort((a, b) => a - b)[rttS.length >> 1]; } }
       else if (m.t === 'err') {
         toast(m.text);
         if (m.fatal) { queue.length = 0; app.innerHTML = `<section class="panel"><h1>进不去</h1><p class="sub">${esc(m.text)}</p><a href="./"><button class="btn">回去</button></a></section>`; }
@@ -763,7 +764,7 @@ async function start() {
 }
 
 // 本地调试：网址带 debug 时可以在控制台里读当前视图、替自己敲钟
-if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, shown: () => ({ shownVer, shownAt }), host: (pid, a) => hostDo(pid, a), bcast: () => broadcast(), rings: () => ringLog, rtt: () => (isHost ? Object.fromEntries(rttOf) : rtt) };
+if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, shown: () => ({ shownVer, shownAt }), host: (pid, a) => hostDo(pid, a), bcast: () => broadcast(), rings: () => ringLog, rtt: () => (isHost ? Object.fromEntries(rttOf) : rtt), rttS: () => rttS };
 if (!localStorage.getItem('bazaar-rules-seen')) { localStorage.setItem('bazaar-rules-seen', '1'); setTimeout(() => $('#rules').showModal(), 400); }
 if (!ROOM) renderHome();
 else if (!getName()) renderNameGate();
