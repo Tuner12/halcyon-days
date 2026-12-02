@@ -149,9 +149,11 @@ let st = null;
 const lastSeen = new Map();
 const offSince = new Map();
 function saveState() { try { localStorage.setItem(STATE_KEY(ROOM), JSON.stringify(st)); } catch {} }
-const remoteHumans = () => st.players.some((p) => p.id !== ME && !p.bot && p.online !== false);
+// 每张桌面是什么时候发出去的；各个加入者到房主的往返时间（加入者自己量了报上来）
+const verSentAt = new Map(), rttOf = new Map();
 function broadcast() {
   saveState();
+  if (!verSentAt.has(st.ver)) { verSentAt.set(st.ver, Date.now()); if (verSentAt.size > 30) verSentAt.delete(verSentAt.keys().next().value); }
   if (net) for (const p of st.players) {
     if (p.id === ME || p.bot) continue;
     net.sendTo(p.id, { t: 'view', v: viewFor(st, p.id) });
@@ -161,7 +163,32 @@ function broadcast() {
 }
 const KICK_KEY = () => `bazaar-kicked-${ROOM}`;
 let kicked = new Set();
-let lastFlipAt = 0, lastRingAt = 0, ringTimer = null;
+let lastFlipAt = 0, lastRingAt = 0, ringTimer = null, ringFirst = 0;
+const ringLog = [];
+// 收钟声的窗口：不是固定等多久，而是等到“还没敲的远方玩家，就算反应比眼下最快的还快，钟声也该到了”的那一刻。
+// 他的钟声最晚到达 = 这张桌面发出的时刻 + 他的往返时间 + 翻牌动画一半 + 眼下最快的反应时间 + 一点抖动余量。
+// 第一声是错的（那张桌面上没有 5 个）就不用等，同一张桌面不可能有人敲对。最多等 3.5 秒。
+function scheduleResolve() {
+  clearTimeout(ringTimer); ringTimer = null;
+  if (!st.ring) { ringFirst = 0; return; }
+  if (!ringFirst) ringFirst = Date.now();
+  const c = st.ring.cands, ok = c.filter((x) => x.ok);
+  let due = ringFirst + 180;
+  if (ok.length) {
+    const lead = ok.reduce((a, b) => (b.rt < a.rt ? b : a));
+    const sent = verSentAt.get(lead.ver) || ringFirst;
+    st.players.forEach((p, i) => {
+      if (p.bot || p.id === ME || !p.alive || p.online === false || c.some((x) => x.i === i)) return;
+      due = Math.max(due, sent + (rttOf.get(p.id) || 1500) + FLIP_MS / 2 + lead.rt + 300);
+    });
+  }
+  due = Math.min(due, ringFirst + 3500);
+  ringTimer = setTimeout(() => {
+    ringTimer = null;
+    if (params.has('debug')) ringLog.push({ wait: Date.now() - ringFirst, cands: st.ring?.cands.map((x) => ({ who: st.players[x.i].name, rt: Math.round(x.rt), ok: x.ok })) });
+    ringFirst = 0; hostDo(ME, { type: 'resolve' });
+  }, Math.max(0, due - Date.now()));
+}
 function hostDo(pid, a) {
   if (a.type === 'join' && kicked.has(pid)) { net?.sendTo(pid, { t: 'err', text: '你被房主请出了集市', fatal: true }); return; }
   if (a.type === 'resolve' && pid !== ME) return;
@@ -176,10 +203,7 @@ function hostDo(pid, a) {
   if (!err && a.type === 'flip') { lastFlipAt = Date.now(); botsWatch(); }
   if (!err && a.type === 'resolve') lastRingAt = Date.now();
   if (!err && a.type === 'start') { lastFlipAt = Date.now() + 1200; botFlipK = -1; }
-  // 第一声钟响：开一个小窗口收齐各家的钟声。都是机器人就短一点；有远方的人，等网络慢的那一头
-  if (st.ring && !ringTimer) {
-    ringTimer = setTimeout(() => { ringTimer = null; hostDo(ME, { type: 'resolve' }); }, remoteHumans() ? 700 : 180);
-  }
+  if (a.type === 'ring' || a.type === 'resolve') scheduleResolve();
   broadcast();
 }
 
@@ -209,12 +233,15 @@ function botsWatch() {
   });
 }
 // 轮到机器人（或者掉线、发呆太久的人）翻牌
-let botFlipK = -1, flipTimer = null, turnSince = 0, turnWho = -1;
+let botFlipK = -1, flipTimer = null, flipKey = '', turnSince = 0, turnWho = -1;
 const autoPlays = (p) => p.bot || (p.online === false && Date.now() - (offSince.get(p.id) || Date.now()) > 6000);
 function hostTick() {
   if (!isHost || !st || st.phase !== 'play') return;
   if (st.turn !== turnWho) { turnWho = st.turn; turnSince = Date.now(); }
-  if (flipTimer) return;
+  // 桌上有了新动静（换人翻、有人敲钟、判完）就按新情况重新排，不被上一轮“等真人翻牌”的长计时挡住
+  const key = `${st.ev.k}:${st.turn}`;
+  if (flipTimer && flipKey === key) return;
+  clearTimeout(flipTimer); flipTimer = null; flipKey = key;
   const p = st.players[st.turn];
   if (!p) return;
   const idle = !p.bot && Date.now() - turnSince > 9000;
@@ -247,7 +274,10 @@ async function startHost() {
       lastSeen.set(from, Date.now());
       const p = st.players.find((x) => x.id === from);
       if (p && p.online === false) { p.online = true; offSince.delete(from); broadcast(); }
-      if (m.t === 'ping') { if (!p && st.phase !== 'lobby') net?.sendTo(from, { t: 'err', text: '这一局已经开始了', fatal: true }); return; }
+      if (m.t === 'ping') {
+        if (m.ts) net?.sendTo(from, { t: 'pong', ts: m.ts });
+        if (m.rtt > 0) rttOf.set(from, Math.min(5000, +m.rtt));
+        if (!p && st.phase !== 'lobby') net?.sendTo(from, { t: 'err', text: '这一局已经开始了', fatal: true }); return; }
       if (m.t === 'hello') {
         hostDo(from, { type: 'join', name: m.name, stars: m.stars, av: m.av });
         if (!kicked.has(from) && !st.players.find((x) => x.id === from)) net?.sendTo(from, { t: 'err', text: st.phase === 'lobby' ? '座位满了' : '这一局已经开始了', fatal: true });
@@ -273,7 +303,7 @@ async function startHost() {
 }
 
 // ---------- 加入者 ----------
-let lastHostMsg = 0;
+let lastHostMsg = 0, rtt = 0;
 async function startGuest() {
   app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="hub"><div class="bell idle">${bellImg()}<b class="cap">${esc(ROOM)}</b></div></div></div></div>`;
   net = await joinRoom(ROOM, ME, {
@@ -282,6 +312,7 @@ async function startGuest() {
       lastHostMsg = Date.now();
       if (m.t === 'view') onView(m.v);
       else if (m.t === 'fx') showFx(m);
+      else if (m.t === 'pong') { const r = Date.now() - m.ts; if (r >= 0 && r < 10000) rtt = rtt ? rtt * .7 + r * .3 : r; }
       else if (m.t === 'err') {
         toast(m.text);
         if (m.fatal) { queue.length = 0; app.innerHTML = `<section class="panel"><h1>进不去</h1><p class="sub">${esc(m.text)}</p><a href="./"><button class="btn">回去</button></a></section>`; }
@@ -289,9 +320,11 @@ async function startGuest() {
     },
   });
   const hello = () => net.send({ t: 'hello', ...ident() });
-  hello();
+  // 量往返时间报给房主：房主据此决定收钟声要等多久
+  const ping = () => net.send({ t: 'ping', ts: Date.now(), rtt: Math.round(rtt) });
+  hello(); ping();
   setInterval(() => {
-    if (!view) hello(); else net.send({ t: 'ping' });
+    if (!view) hello(); else ping();
     setStatus(view && Date.now() - lastHostMsg > 13000 ? '房主掉线了' : '');
   }, 3000);
 }
@@ -730,7 +763,7 @@ async function start() {
 }
 
 // 本地调试：网址带 debug 时可以在控制台里读当前视图、替自己敲钟
-if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, shown: () => ({ shownVer, shownAt }) };
+if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, shown: () => ({ shownVer, shownAt }), host: (pid, a) => hostDo(pid, a), bcast: () => broadcast(), rings: () => ringLog, rtt: () => (isHost ? Object.fromEntries(rttOf) : rtt) };
 if (!localStorage.getItem('bazaar-rules-seen')) { localStorage.setItem('bazaar-rules-seen', '1'); setTimeout(() => $('#rules').showModal(), 400); }
 if (!ROOM) renderHome();
 else if (!getName()) renderNameGate();
