@@ -38,9 +38,11 @@ export function flyCard(a, b, { w = 90, delay = 0, dur = 520, face = '', rot = r
 // 铜币飞到座位
 export function flyCoin(a, b, src, delay = 0) {
   const el = node('fx-coin', a, `<img src="${src}" alt="">`);
+  // 往上抛的弧顶不越过顶栏（上方座位离顶栏很近）
+  const lift = Math.max(-50, 72 - a.y);
   el.animate([
     { transform: T(0, 0, 0, .4), opacity: 0 },
-    { transform: T(0, -50, 180, 1.3), opacity: 1, offset: .35 },
+    { transform: T(0, lift, 180, 1.3), opacity: 1, offset: .35 },
     { transform: T(b.x - a.x, b.y - a.y, 720, .7), opacity: 1 },
   ], { duration: 900, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' }).onfinish = () => { burst(b, '#f4cf6a', 10, .7); el.remove(); };
 }

@@ -84,3 +84,5 @@ export function decide(v, rnd = Math.random) {
 }
 
 export const BOT_NAMES = ['灰堡伯爵', '北境公爵', '红鹰男爵', '铁炉领主', '白塔伯爵', '河湾子爵', '黑林侯爵', '金穗领主', '老港骑士', '石桥爵士'];
+// 名号对应的肖像序号（assets/portraits 第 n+1 张）
+export const BOT_FACES = { 灰堡伯爵: 12, 北境公爵: 14, 红鹰男爵: 4, 铁炉领主: 8, 白塔伯爵: 0, 河湾子爵: 15, 黑林侯爵: 3, 金穗领主: 13, 老港骑士: 2, 石桥爵士: 7 };

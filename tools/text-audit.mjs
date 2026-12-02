@@ -1,5 +1,5 @@
 // 文字检查：逐页逐状态列出可见文字的字体、字号、颜色，标出“系统默认字体”和“太小的字”。
-// 用法: node tools/text-audit.mjs [首页地址] [游戏: yaoshan|holdem|tavern|home|all] [输出目录]
+// 用法: node tools/text-audit.mjs [首页地址] [游戏: yaoshan|holdem|tavern|bazaar|home|all] [输出目录]
 import { launch, sleep } from './cdp.mjs';
 const HOME = process.argv[2] || 'http://localhost:8781/';
 const ONLY = process.argv[3] || 'all';
@@ -55,6 +55,13 @@ const PLANS = {
     ['入口', null],
     ['大厅', "document.querySelector('.g-go').click(); 1", 3500, async (b) => { for (let k = 0; k < 2; k++) { await b.js(clickText('机器人')); await sleep(800); } }],
     ['牌桌', `(() => { const x = document.querySelector('#go:not([disabled])') || [...document.querySelectorAll('button:not([disabled])')].find(e => /^开局/.test(e.textContent.trim())); x && x.click(); })(); 1`, 6000],
+    ['牌桌·规则', "document.querySelector('#btnRules')?.click(); 1"],
+    ['牌桌·设置', `${close}; document.querySelector('#btnSet')?.click(); 1`],
+  ],
+  bazaar: [
+    ['入口', null],
+    ['大厅', "document.querySelector('.g-go').click(); 1", 3500, async (b) => { for (let k = 0; k < 2; k++) { await b.js("document.querySelector('.addbot')?.click(); 1"); await sleep(800); } }],
+    ['牌桌', "document.querySelector('#go')?.click(); 1", 8000],
     ['牌桌·规则', "document.querySelector('#btnRules')?.click(); 1"],
     ['牌桌·设置', `${close}; document.querySelector('#btnSet')?.click(); 1`],
   ],

@@ -176,6 +176,10 @@ button.btn.invite.done { background: linear-gradient(#cfeaa6, #8fc45a); border-c
 @keyframes glow { 50% { opacity: .45; } }
 .seat.dead .por > img:first-child { filter: grayscale(1) brightness(.6); transform: rotate(90deg) translateY(10%); }
 .seat.dead .por { background: #2a221c; }
+/* 出局：头像上一道红叉（倒下那一下才砸上来，之后静止） */
+.seat.dead .por::after { inset: -12%; border-radius: 0; box-shadow: none; opacity: .92; animation: none; transition: none; background: url(../../assets/tavern/x-mark.webp) center / contain no-repeat; filter: drop-shadow(0 0 6px rgba(255, 50, 30, .55)); }
+.seat.dead.falling .por::after { animation: xmark .4s cubic-bezier(.2, 1.6, .4, 1) .55s both; }
+@keyframes xmark { from { opacity: 0; transform: scale(1.9) rotate(-12deg); } }
 .seat.dead .plate { opacity: .55; }
 .seat.dead .pips i { opacity: .4; }
 .seat.falling .por > img:first-child { animation: fall .7s cubic-bezier(.5,0,.75,0) both; }
@@ -560,3 +564,6 @@ dialog#avd .aved { flex-direction: column; }
   .finale .st { gap: 10px; font-size: 13px; }
   .finale .rk .st { gap: 0; }
 }
+/* 连接状态：浮在顶栏下面的一条小签，不再被上方座位压住 */
+.status { position: fixed; top: calc(var(--top) + 8px); left: 50%; transform: translateX(-50%); z-index: 45; max-width: calc(100vw - 24px); padding: 6px 16px; border-radius: 6px; background: rgba(24, 14, 4, .88); color: #f3e6cf; font: 700 14px var(--hand); box-shadow: 0 0 0 1px #c7973f, 0 6px 14px rgba(0,0,0,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status.hidden { display: none; }

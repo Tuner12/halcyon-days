@@ -6,7 +6,7 @@ import { scoped } from '../../shared/account.js?v=20261202000428';
 import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202000428';
 import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202000428';
 import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261202000428';
-import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261202000428';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261202105528';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -59,19 +59,20 @@ const tierHtml = (stars) => {
   const t = tierOf(stars);
   return `<span class="tier" title="赢一局 +1 星，第一个出局 -1 星，3 星升一级">${t.name}<i>${t.top ? `★${t.sub}` : '★'.repeat(t.sub) + '☆'.repeat(3 - t.sub)}</i></span>`;
 };
-let rankDelta = null;
+// 段位变化跟段位一起存下来，终局页刷新后还能显示
+let rankDelta = myRank().delta || null;
 function settleRank(v) {
   const key = `${v.room}-${v.gameNo}`;
   const r = myRank();
-  if (r.last === key) return;
+  if (r.last === key) { if (r.delta?.key === key) rankDelta = r.delta; return; }
   const won = v.winner === v.me;
   const first = v.players.length >= 3 && v.out[0] === v.me;
   const before = r.stars;
   r.games += 1; if (won) r.wins += 1;
   r.stars = Math.max(0, r.stars + (won ? 1 : first ? -1 : 0));
   r.last = key;
+  r.delta = rankDelta = { key, before, after: r.stars };
   localStorage.setItem(RANK_KEY, JSON.stringify(r));
-  rankDelta = { key, before, after: r.stars };
   setTimeout(pushIdent, 0);
 }
 const ident = () => ({ name: getName(), stars: myRank().stars, av: myAvatar(getName()) });

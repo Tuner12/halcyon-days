@@ -2,7 +2,7 @@
 // 和 shared/room.js 同一套协议，多了两件事：机器人不发消息、不算掉线；轮到机器人时由房主页面替它决策。
 import { hostRoom, joinRoom } from '../../shared/net.js?v=20261202000428';
 import * as engine from './engine.js?v=20261202000428';
-import { decide, BOT_NAMES } from './bots.js?v=20261202000428';
+import { decide, BOT_NAMES, BOT_FACES } from './bots.js?v=20261202105528';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 
@@ -129,7 +129,10 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
       // 挑一张桌上还没人用的肖像（头像码对 16 取余就是第几张）
       const taken = new Set(st.players.filter(Boolean).map((p) => (/^\d{6}$/.test(p.av || '') ? +p.av % 16 : -1)));
       const free = Array.from({ length: 16 }, (_, i) => i).filter((i) => !taken.has(i));
-      const av = String(free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * 16)).padStart(6, '0');
+      // 每位领主有一张对得上名号的肖像；被桌上的人占了才随便挑一张空着的
+      const want = BOT_FACES[name];
+      const pick = want !== undefined && !taken.has(want) ? want : free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * 16);
+      const av = String(pick).padStart(6, '0');
       hostDo(me, { type: 'addbot', id: 'bot_' + rid(), name, av, seat });
     },
     kickBot(id) { if (isHost && st) hostDo(me, { type: 'kickbot', id }); },
