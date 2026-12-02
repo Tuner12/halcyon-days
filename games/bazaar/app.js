@@ -1,5 +1,5 @@
 import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261202000428';
-import { GOODS, GOOD_NAME, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261202000428';
+import { GOODS, GOOD_NAME, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261202115224';
 import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261202000428';
 import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261202000428';
 import { scoped } from '../../shared/account.js?v=20261202000428';
@@ -374,7 +374,7 @@ function pump() {
 const hold = (ms) => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
 
 // ---------- 反应时间：从这一张桌面在自己屏幕上露出来开始算 ----------
-let shownVer = 0, shownAt = 0, pressedVer = -1, pressedAt = 0;
+let shownVer = 0, shownAt = 0, pressedVer = -1, pressedAt = 0, mineTimer = null;
 function showTable(ver, delay = 0) {
   const set = () => { if (ver >= shownVer) { shownVer = ver; shownAt = performance.now(); } };
   if (delay) setTimeout(set, delay); else set();
@@ -390,6 +390,9 @@ function press() {
   swingBell(1);
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(25);
   app.querySelector('.hub')?.classList.add('mine');
+  // 房主没收下这一声（桌面已经换了）就不会有判钟事件：几秒后自己熄掉，不一直亮着
+  clearTimeout(mineTimer);
+  mineTimer = setTimeout(() => app.querySelector('.hub')?.classList.remove('mine'), 4500);
   send({ type: 'ring', ver: shownVer, rt });
 }
 function flipMine() {
@@ -406,6 +409,10 @@ addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, dialog[open]') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space') { if (view?.phase === 'play') { e.preventDefault(); press(); } }
   else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'f' || e.key === 'F') { if (view?.phase === 'play') { e.preventDefault(); flipMine(); } }
+});
+// 空格松开时，浏览器会“点一下”当前有焦点的按钮：刚点过牌叠的话，敲钟的空格会顺手再翻一张
+addEventListener('keyup', (e) => {
+  if (e.code === 'Space' && view?.phase === 'play' && !e.target.closest?.('input, textarea, dialog[open]')) e.preventDefault();
 });
 
 // ---------- 渲染 ----------
@@ -430,7 +437,7 @@ function stallHtml(v, i) {
   const side = Math.abs(x) < .3 ? (y > 0 ? 'b' : 't') : x < 0 ? 'l' : 'r';
   const under = Math.min(3, Math.max(0, p.up - 1));
   return `
-  <div class="stall ${mine ? 'me' : ''} side-${side} ${turn ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${p.online ? '' : 'off'} ${v.ringing.includes(i) ? 'rang' : ''}" data-i="${i}" style="--x:${x.toFixed(3)};--y:${y.toFixed(3)}">
+  <div class="stall ${mine ? 'me' : ''} side-${side} ${turn ? 'turn' : ''} ${p.alive || pendingOut.has(i) ? '' : 'dead'} ${p.online ? '' : 'off'} ${v.ringing.includes(i) ? 'rang' : ''}" data-i="${i}" style="--x:${x.toFixed(3)};--y:${y.toFixed(3)}">
     <div class="pile">${Array.from({ length: under }, (_, j) => `<i style="--j:${j}"></i>`).join('')}${card(p.top, p.top ? 'top' : 'empty')}</div>
     <button class="stack ${mine && turn ? 'live' : ''}" ${mine ? '' : 'disabled tabindex="-1"'} aria-label="翻牌">${stackHtml(p.deck, mine)}</button>
     <div class="who"><span class="por">${avImg(p)}</span><b>${esc(p.name)}</b></div>
@@ -480,7 +487,8 @@ function overHtml(v) {
   const order = [v.winner, ...v.out.slice().reverse()].filter((i) => i >= 0);
   const w = v.players[v.winner];
   const mine = rankDelta && rankDelta.key === `${v.room}-${v.gameNo}`;
-  const stat = (p) => { const s = p.stat || {}; return `<span class="st"><i>敲对 <em>${s.good || 0}</em></i><i>敲错 <em>${s.bad || 0}</em></i><i>最快 <em>${s.best ? (s.best / 1000).toFixed(2) + 's' : '—'}</em></i></span>`; };
+  // 收摊定输赢看的是牌数，那就把牌数排在最前面
+  const stat = (p) => { const s = p.stat || {}; return `<span class="st">${v.closed ? `<i>牌 <em>${p.cards ?? p.deck + p.up}</em></i>` : ''}<i>敲对 <em>${s.good || 0}</em></i><i>敲错 <em>${s.bad || 0}</em></i><i>最快 <em>${s.best ? (s.best / 1000).toFixed(2) + 's' : '—'}</em></i></span>`; };
   return `
   <div class="overlay"><div class="finale">
     <div class="champ">${w ? avImg(w) : ''}</div>
@@ -567,6 +575,11 @@ function paintTop(v) {
   document.body.classList.toggle('ingame', on);
   $('#tbCards').classList.toggle('hidden', !on);
   if (on) $('#tbCards b').textContent = p.deck;
+  // 快收摊时顶栏中间倒数还能翻几张：不然局面突然就结束了
+  const left = (v.maxFlips || 240) - (v.flips || 0), tm = $('#tbMid');
+  const near = v.phase === 'play' && left <= 40;
+  tm.classList.toggle('left', near); tm.classList.toggle('hot', near && left <= 10);
+  tm.innerHTML = near ? `收摊<em>${left}</em>` : '';
   $('#roomTag').textContent = v.room;
   $('#roomTag').classList.toggle('hidden', !on);
   $('#btnInvite').classList.toggle('hidden', !on);
@@ -586,6 +599,8 @@ function apply(v, quiet) {
   const from = fresh && ev.type === 'ring' && ev.win >= 0
     ? [...app.querySelectorAll('.stall')].map((s) => { const c = s.querySelector('.card.top'); return c ? { i: +s.dataset.i, at: mid(c), w: c.offsetWidth, html: c.querySelector('.cf')?.innerHTML || '', g: c.querySelector('.face')?.dataset.g } : null; }).filter(Boolean)
     : null;
+  // 这一下刚出局的人，等罚牌/翻牌演完、outCue 那一刻再灰掉盖叉
+  pendingOut = new Set(fresh && v.phase === 'play' ? ev.out || [] : []);
   if (v.phase === 'over') settleRank(v);
   if (v.phase !== 'over') music('battle');
   renderGame(v);
@@ -616,11 +631,13 @@ function myTurnCue(v, prev) {
 // 发牌：牌从钟下飞向各家的牌叠
 function introDeal(v, first) {
   if (first === true) return;
-  const hub = mid($('.hub'));
+  // 牌从钟座上发出去：起点按一张普通牌的大小，不按整个钟的宽度（否则第一帧是一张盖住半张桌子的巨牌）
+  const bw = $('.hub .bwrap');
+  const hub = { ...mid(bw || $('.hub')), w: 0 };
   const stacks = [...app.querySelectorAll('.stall .stack')];
   stacks.forEach((s) => s.classList.add('hidden-in'));
   let k = 0;
-  for (let r = 0; r < 4; r++) stacks.forEach((s) => { const last = r === 3; flyCard(hub, { ...mid(s), w: s.offsetWidth }, { w: 70, delay: k * 40, dur: 380, onEnd: last ? () => s.classList.remove('hidden-in') : null }); k++; });
+  for (let r = 0; r < 4; r++) stacks.forEach((s) => { const last = r === 3; const w = s.offsetWidth; flyCard({ ...hub, w: w * .8 }, { ...mid(s), w }, { w, delay: k * 40, dur: 380, onEnd: last ? () => s.classList.remove('hidden-in') : null }); k++; });
   sfx.deal(Math.min(12, k));
   hold(k * 40 + 420);
 }
@@ -671,7 +688,9 @@ function animRing(v, ev, from) {
     sfx.good();
     swingBell(1);
     if (por) { burst(mid(por), '#ffd36a', 16, 1.1); floatText({ ...mid(por), y: mid(por).y - 30 }, `${(ev.rt / 1000).toFixed(2)}s`, 'good'); }
-    banner(`<img src="${GOOD_IMG[ev.five]}" alt="">×5`, 'five');
+    // 横幅上先是敲到钟的人，再是凑满的那种货：别人那一桌也一眼看得出是谁抢到的
+    const wp = v.players[ev.win];
+    banner(`${wp ? `<span class="bav">${avImg(wp)}</span>` : ''}<img src="${GOOD_IMG[ev.five]}" alt="">×5`, `five${ev.win === v.me ? ' mine' : ''}`);
     // 先把凑成 5 的那几张亮出来，再一起飞向赢家
     const dst = stackAt(ev.win);
     const ws = w?.querySelector('.stack');
@@ -712,10 +731,12 @@ function animRing(v, ev, from) {
   hold(Math.max(t, 600));
 }
 
+let pendingOut = new Set();
 function outCue(j, delay) {
   setTimeout(() => {
     const s = app.querySelector(`.stall[data-i="${j}"]`);
     if (!s) return;
+    pendingOut.delete(j);
     s.classList.add('dead', 'falling');
     sfx.out();
     if (j === view?.me) banner('出局', 'out');
@@ -765,7 +786,13 @@ async function start() {
 
 // 本地调试：网址带 debug 时可以在控制台里读当前视图、替自己敲钟
 if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, shown: () => ({ shownVer, shownAt }), host: (pid, a) => hostDo(pid, a), bcast: () => broadcast(), rings: () => ringLog, rtt: () => (isHost ? Object.fromEntries(rttOf) : rtt), rttS: () => rttS };
-if (!localStorage.getItem('bazaar-rules-seen')) { localStorage.setItem('bazaar-rules-seen', '1'); setTimeout(() => $('#rules').showModal(), 400); }
+// 第一次来先看规则：等推门动画放完再摊开，别压在门板上
+if (!localStorage.getItem('bazaar-rules-seen')) {
+  localStorage.setItem('bazaar-rules-seen', '1');
+  const root = document.documentElement;
+  const show = () => (root.classList.contains('door-shut') || root.classList.contains('door-opening') ? setTimeout(show, 200) : setTimeout(() => $('#rules').open || $('#rules').showModal(), 300));
+  setTimeout(show, 400);
+}
 if (!ROOM) renderHome();
 else if (!getName()) renderNameGate();
 else start();

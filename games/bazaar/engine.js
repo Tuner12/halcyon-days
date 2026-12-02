@@ -88,7 +88,9 @@ function checkOver(st) {
     // 翻到上限：手里加桌上牌最多的人赢
     const cand = left.length ? left : st.players.map((_, i) => i);
     st.winner = cand.reduce((b, i) => (cards(st.players[i]) > cards(st.players[b]) ? i : b), cand[0]);
-    for (const i of left) if (i !== st.winner) { st.players[i].alive = false; st.out.push(i); }
+    // 其余的人按牌数排名次：牌少的先记出局（结算从后往前列，牌多的排在前面）
+    const rest = left.filter((i) => i !== st.winner).sort((a, b) => cards(st.players[a]) - cards(st.players[b]) || b - a);
+    for (const i of rest) { st.players[i].alive = false; st.out.push(i); }
   }
   st.phase = 'over';
   st.ring = null;
@@ -228,7 +230,7 @@ export function viewFor(st, pid) {
     ringing: st.ring ? st.ring.cands.map((c) => c.i) : [],
     players: st.players.map((p) => ({
       name: p.name, av: p.av, stars: p.stars, bot: p.bot, online: p.online !== false, alive: p.alive,
-      deck: p.deck.length, up: p.up.length, top: top(p) ? { ...top(p) } : null,
+      deck: p.deck.length, up: p.up.length, top: top(p) ? { ...top(p) } : null, cards: cards(p),
       stat: p.stat ? { ...p.stat } : null,
     })),
     out: [...st.out], winner: st.winner, closed: !!st.closed, maxFlips: MAX_FLIPS,

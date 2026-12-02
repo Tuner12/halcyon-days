@@ -37,10 +37,21 @@ for (let g = 0; g < GAMES; g++) {
     if (!act(st, st.players[other].id, { type: 'flip' })) fail(g, '别人能替你翻牌');
     if (act(st, 'b', { type: 'resolve' }) === null) fail(g, '非房主能判钟');
     // 翻一张
+    const pre = st.players.filter((p) => p.alive).length;
     const e = act(st, T.id, { type: 'flip' });
     if (e) { fail(g, '翻不了牌', e); break; }
     flips++;
-    if (st.phase === 'over') break;
+    if (st.phase === 'over') {
+      // 收摊：没出局的人按牌数排名次（out 末尾是第二名），赢家牌最多
+      if (st.closed) {
+        const cnt = (i) => st.players[i].deck.length + st.players[i].up.length;
+        const k = pre - st.ev.out.length - 1;
+        const tail = k > 0 ? st.out.slice(-k) : [];
+        for (let j = 1; j < tail.length; j++) if (cnt(tail[j]) < cnt(tail[j - 1])) fail(g, '收摊名次没按牌数排', tail.map(cnt));
+        if (tail.some((i) => cnt(i) > cnt(st.winner))) fail(g, '收摊赢家牌不是最多');
+      }
+      break;
+    }
     const five = fiveOf(st.players);
     const ver = st.ver;
     // 敲钟

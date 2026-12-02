@@ -10,7 +10,7 @@ const errs = [];
 const shot = (n) => b.shot(`${out}/bazaar${tag}-${n}.jpg`);
 try {
   await b.send('Runtime.enable');
-  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message||e.target?.src||e.target?.href)),true);addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));const ce=console.error;console.error=(...a)=>{__errs.push(a.map(String).join(' '));ce(...a)}" });
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('bazaar-rules-seen','1')}catch{};window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message||e.target?.src||e.target?.href)),true);addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));const ce=console.error;console.error=(...a)=>{__errs.push(a.map(String).join(' '));ce(...a)}" });
   await b.goto(`${HOME}games/bazaar/?debug=1`, 3500);
   await b.js("localStorage.setItem('bazaar-rules-seen','1'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); 1");
   await shot('1-entry');

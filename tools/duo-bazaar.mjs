@@ -8,7 +8,7 @@ const A = await launch({ width: 1280, height: 800 }), B = await launch({ width: 
 const errs = [];
 // 线上网慢：等某个元素出现再动手，最多 40 秒
 const until = async (b, test) => { for (let k = 0; k < 200; k++) { if (await b.js(test).catch(() => false)) return true; await sleep(200); } return false; };
-const init = "window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message||e.target?.src||e.target?.href)),true);addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)))";
+const init = "try{localStorage.setItem('bazaar-rules-seen','1')}catch{};window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message||e.target?.src||e.target?.href)),true);addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)))";
 const auto = `(() => { const v = __bz.view(); if (!v || v.phase !== 'play' || !v.players[v.me].alive) return v ? v.phase : null;
   const t = {}; v.players.forEach(p => { if (p.top) t[p.top.g] = (t[p.top.g] || 0) + p.top.n; });
   if (v.turn === v.me && __bz.busy() <= 0 && !v.ringing.length) __bz.flip();

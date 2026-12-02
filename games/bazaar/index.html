@@ -11,10 +11,10 @@
 <link rel="preload" as="image" href="../../assets/gate/bazaar-scene.webp" fetchpriority="high">
 <link rel="stylesheet" href="../../shared/base.css?v=20261202000428">
 <link rel="stylesheet" href="../../shared/gate.css?v=20261202000428">
-<link rel="stylesheet" href="style.css?v=20261202000428">
+<link rel="stylesheet" href="style.css?v=20261202115224">
 <script src="../../shared/door.js?v=20261202000428" data-door="bazaar" data-sound="bazaar-sound" data-wait="../../assets/gate/bazaar-scene.webp" data-ready="#app > *"></script>
-<link rel="modulepreload" href="app.js?v=20261202113837">
-<link rel="modulepreload" href="engine.js?v=20261202000428">
+<link rel="modulepreload" href="app.js?v=20261202115224">
+<link rel="modulepreload" href="engine.js?v=20261202115224">
 <link rel="modulepreload" href="sound.js?v=20261202000428">
 <link rel="modulepreload" href="vfx.js?v=20261202000428">
 <link rel="modulepreload" href="../../shared/net.js?v=20261202000428">
@@ -52,7 +52,7 @@
   <p>鱼、面包、卷心菜、线团四种货，每张牌上画 1 到 5 个。开局每人一叠，扣着放。</p>
   <p>轮流翻开自己那叠最上面一张，压在自己面前。桌上每人最上面那张里，某一种货加起来<b>正好 5 个</b>，马上敲钟。</p>
   <p>谁先敲看各人自己的反应快慢，不看网络先到后到。敲对的人收走桌上所有明牌；敲错的人给其他每人一张。牌还没翻开就敲，算抢跑。</p>
-  <p>轮到你翻牌时手里没牌，或者罚牌罚空了，就出局。剩到最后的人赢。</p>
+  <p>轮到你翻牌时手里没牌，或者罚牌罚空了，就出局。剩到最后的人赢；翻满 240 张还没分出来就收摊，手里加面前的牌最多的人赢。</p>
   <p class="keys"><kbd>空格</kbd> 敲钟　<kbd>回车</kbd> 翻牌</p>
   <form method="dialog"><button class="btn">知道了</button></form>
 </dialog>
@@ -77,6 +77,6 @@
   <form method="dialog"><button class="btn">关闭</button></form>
 </dialog>
 
-<script type="module" src="app.js?v=20261202113837"></script>
+<script type="module" src="app.js?v=20261202115224"></script>
 </body>
 </html>
