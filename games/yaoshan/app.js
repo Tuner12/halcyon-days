@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261202000428';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261202000428';
-import { openPropMenu, playProp } from './props.js?v=20261202000428';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261202000428';
-import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261202000428';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202000428';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202000428';
-import { scoped } from '../../shared/account.js?v=20261202000428';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261202000428';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261202160329';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261202160329';
+import { openPropMenu, playProp } from './props.js?v=20261202160329';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261202160329';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261202160329';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202160329';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202160329';
+import { scoped } from '../../shared/account.js?v=20261202160329';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261202160329';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -388,7 +388,7 @@ function renderLobby(v) {
     ${seats}
     <button type="button" class="h-raven" id="cp"><span>邀请</span></button>
     <label class="h-crystal ${v.adv ? 'on' : ''} ${v.isHost ? '' : 'ro'}" title="进阶规则：开局每人二选一个天赋；一回合成功施放 ${COMBO} 次 +1 分"><input type="checkbox" id="adv" ${v.adv ? 'checked' : ''} ${v.isHost ? '' : 'disabled'}><span>进阶</span></label>
-    <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${v.isHost ? 'Play' : 'Wait'}</b></button>
+    <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${v.isHost ? 'Wands' : 'Soon'}</b></button>
   </div></section>`;
   $('#cp').onclick = async () => {
     const url = inviteUrl(v.room);

@@ -19,8 +19,9 @@ function motes(theme) {
 
 // theme: 'tower' | 'tavern' | 'council'；title 用英文，空格处会折成两行；action 是大石牌上的字；lock=false 时不放房间号；extra 是游戏自己加的小玩意
 // 徽记上的字用英文，刻在徽记里（中文的按钮字放在画里显得像贴上去的）
-const WORDS = { 开一桌: 'Play', 入座: 'Enter', 开始: 'Play', Begin: 'Play' };
-export function gateHtml({ theme, title, name = '', action = 'Play', lock = true, extra = '' }) {
+// Uncial Antiqua 的大写 P 像 D、小写 t 像 c，Play / Enter 会读成 Dlay / Encer，统一换成 Join
+const WORDS = { 开一桌: 'Join', 入座: 'Join', 开始: 'Join', Begin: 'Join', Play: 'Join', Enter: 'Join' };
+export function gateHtml({ theme, title, name = '', action = 'Join', lock = true, extra = '' }) {
   action = WORDS[action] || action;
   return `
   <section class="gate ${theme}"><div class="g-scene">

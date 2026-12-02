@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261202000428';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261202000428';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261202000428';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261202000428';
-import { scoped } from '../../shared/account.js?v=20261202000428';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202000428';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202000428';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261202000428';
-import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261202105528';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261202160329';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261202160329';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261202160329';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261202160329';
+import { scoped } from '../../shared/account.js?v=20261202160329';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202160329';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202160329';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261202160329';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261202160329';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
