@@ -175,19 +175,26 @@ function showdown(st) {
   const pots = [];
   let prev = 0;
   for (const lv of levels) {
-    const amount = seats(st).reduce((s, p) => s + (p.inHand ? Math.max(0, Math.min(p.total, lv) - prev) : 0), 0);
+    const part = (p) => (p.inHand ? Math.max(0, Math.min(p.total, lv) - prev) : 0);
+    const amount = seats(st).reduce((s, p) => s + part(p), 0);
     const elig = shown.filter((i) => ps[i].total >= lv);
+    // 这一层里不是参与者（弃了牌的人）投进来的钱
+    const others = seats(st).reduce((s, p) => s + (elig.includes(ps.indexOf(p)) ? 0 : part(p)), 0);
     prev = lv;
     if (!amount) continue;
-    if (!elig.length) { if (pots.length) pots.at(-1).amount += amount; continue; }
+    if (!elig.length) { if (pots.length) { pots.at(-1).amount += amount; pots.at(-1).others += amount; } continue; }
     const last = pots.at(-1);
-    if (last && last.elig.join() === elig.join()) { last.amount += amount; continue; }
-    pots.push({ amount, elig });
+    // 同一批人争的钱并成一个池；只剩一个人时，赢来的和退回的分开
+    if (last && last.elig.join() === elig.join() && (elig.length > 1 || (last.others > 0) === (others > 0))) { last.amount += amount; last.others += others; continue; }
+    pots.push({ amount, elig, others });
   }
   const out = [];
   let k = 0;
+  const sides = pots.filter((pt) => pt.elig.length > 1 || pt.others > 0).length - 1;
+  const NUM = '一二三四五六七八';
   for (const pt of pots) {
-    if (pt.elig.length === 1 && pt === pots.at(-1) && pots.length > 1) {
+    // 只有自己下、没人跟得起的那一截：原样退回
+    if (pt.elig.length === 1 && pt.others === 0) {
       ps[pt.elig[0]].chips += pt.amount;
       out.push({ amount: pt.amount, winners: pt.elig, hand: '', refund: true });
       continue;
@@ -205,7 +212,8 @@ function showdown(st) {
     for (const i of order) { ps[i].chips += share + (odd > 0 ? 1 : 0); odd--; }
     const name = handName(top);
     out.push({ amount: pt.amount, winners: win, hand: name, side: k > 0 });
-    log(st, `${win.map((i) => ps[i].name).join('、')} ${win.length > 1 ? '平分' : '赢下'}${k > 0 ? `边池 ${k}` : '主池'} ${pt.amount}（${name}）`, 'win');
+    const label = k === 0 ? (sides > 0 ? '主池' : '底池') : sides > 1 ? `边池${NUM[k - 1] || k}` : '边池';
+    log(st, `${win.map((i) => ps[i].name).join('、')} ${win.length > 1 ? '平分' : '赢下'}${label} ${pt.amount}（${name}）`, 'win');
     k++;
   }
   st.result = {
@@ -339,6 +347,19 @@ export function act(st, pid, a) {
       if (pid !== st.hostId) return '只有房主能发牌';
       if (st.phase === 'hand') return '这手还没打完';
       return startHand(st);
+    }
+    case 'reset': {
+      // 终局后房主重开：所有人筹码回到起始数，回大厅
+      if (pid !== st.hostId) return '只有房主能重开';
+      if (st.phase === 'hand') return '这手还没打完';
+      for (const p of seats(st)) {
+        p.chips = st.stack; p.buyin = st.stack;
+        p.inHand = false; p.hole = []; p.bet = 0; p.total = 0; p.folded = false; p.allin = false; p.acted = false; p.last = ''; p.timeouts = 0;
+      }
+      Object.assign(st, { phase: 'lobby', button: -1, board: [], street: 0, turn: -1, currentBet: 0, minRaise: 0, runout: false, result: null });
+      st.actSeq += 1;
+      log(st, '重新开局', 'sys');
+      return null;
     }
     case 'rebuy': {
       if (!me) return null;

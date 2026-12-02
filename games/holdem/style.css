@@ -152,7 +152,7 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .pk button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 
 /* ---------- 牌桌场景 ---------- */
-.scene { position: relative; height: calc(100dvh - var(--top)); overflow: hidden; user-select: none; -webkit-user-select: none; --cw: 64px; --ava: 58px; --pw: 150px; --coin: 26px; }
+.scene { position: relative; height: calc(100dvh - var(--top)); overflow: hidden; user-select: none; -webkit-user-select: none; --cw: 64px; --ava: 58px; --pw: 160px; --coin: 26px; }
 .scene.stack { --cw: 56px; }
 .scene.small { --cw: 40px; --ava: 40px; --pw: 92px; --coin: 18px; }
 .table {
@@ -218,17 +218,22 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .pc.deal { --an: deal; --ad: .5s; }
 .mine .pc.deal { --an: dealMine; --ad: .75s; }
 .pc.land, .pc.flip, .pc.deal { animation: var(--an) var(--ad) var(--d) cubic-bezier(.2,.8,.3,1) both; }
+/* 入场前用 visibility 藏起来，不用 opacity：半透明会把 3D 压平，背面朝上时露出镜像的牌面 */
 @keyframes land {
-  0% { transform: translateY(-40px) rotateY(180deg) scale(.8); opacity: 0; }
-  38% { transform: translateY(0) rotateY(180deg) scale(1); opacity: 1; }
-  100% { transform: rotateY(0) scale(1); opacity: 1; }
+  0% { transform: translateY(-40px) rotateY(180deg) scale(.8); visibility: hidden; }
+  1% { visibility: visible; }
+  38% { transform: translateY(0) rotateY(180deg) scale(1); }
+  100% { transform: rotateY(0) scale(1); visibility: visible; }
 }
 @keyframes flip { 0% { transform: rotateY(180deg); } 100% { transform: rotateY(0); } }
-@keyframes deal { from { transform: translate(var(--fx), var(--fy)) rotate(-160deg) scale(.5); opacity: 0; } 15% { opacity: 1; } }
+@keyframes deal { from { transform: translate(var(--fx), var(--fy)) rotate(-160deg) scale(.5); visibility: hidden; } 1% { visibility: visible; } to { visibility: visible; } }
 /* 赢家的成牌：抬起来、描金；其余变暗 */
+/* 牌本身只抬高；发光、变暗挂在牌面上——牌上挂 filter 动画会把翻牌的 3D 压平，翻到一半露出镜像牌面 */
 .pc.hi { animation-name: var(--an, none), hi; animation-duration: var(--ad, 0s), .45s; animation-delay: var(--d, 0s), var(--hi); animation-fill-mode: both, both; animation-timing-function: cubic-bezier(.2,.8,.3,1), cubic-bezier(.2,1.6,.4,1); }
-.pc.dim { animation-name: var(--an, none), dim; animation-duration: var(--ad, 0s), .45s; animation-delay: var(--d, 0s), var(--hi); animation-fill-mode: both, both; }
-@keyframes hi { from { translate: 0 0; filter: none; } to { translate: 0 calc(var(--cw) * -.16); filter: drop-shadow(0 0 2px #fff1b8) drop-shadow(0 0 10px rgba(246, 207, 90, .95)); } }
+.pc.hi .fc { animation: hiGlow .45s var(--hi) both; }
+.pc.dim .fc { animation: dim .45s var(--hi) both; }
+@keyframes hi { from { translate: 0 0; } to { translate: 0 calc(var(--cw) * -.16); } }
+@keyframes hiGlow { to { filter: drop-shadow(0 0 2px #fff1b8) drop-shadow(0 0 10px rgba(246, 207, 90, .95)); } }
 @keyframes dim { to { filter: brightness(.5) saturate(.6); } }
 
 /* ---------- 座位 ---------- */
@@ -331,10 +336,10 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .mine .pc:first-child { rotate: -7deg; }
 .mine .pc + .pc { margin-left: calc(var(--cw) * -.28); rotate: 7deg; translate: 0 3px; }
 @keyframes dealMine {
-  0% { transform: translate(var(--fx), var(--fy)) rotateY(180deg) rotate(-120deg) scale(.5); opacity: 0; }
-  12% { opacity: 1; }
+  0% { transform: translate(var(--fx), var(--fy)) rotateY(180deg) rotate(-120deg) scale(.5); visibility: hidden; }
+  1% { visibility: visible; }
   55% { transform: rotateY(180deg); }
-  100% { transform: rotateY(0); }
+  100% { transform: rotateY(0); visibility: visible; }
 }
 .mine.folded .pc { filter: grayscale(.7) brightness(.55); translate: 0 10px; }
 .strength { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -14px); z-index: 2; white-space: nowrap; padding: 2px 10px 3px; font: 700 13px/1.2 var(--hand); color: #f8ecd2; background: var(--enamel); border-radius: 3px; box-shadow: 0 0 0 1.5px #c99a45, 0 0 0 3px #07080c, 0 4px 8px rgba(0,0,0,.5); animation: fadeUp .35s var(--d) both; }
@@ -568,7 +573,12 @@ dialog#setd { max-width: 340px; }
 .center .pot { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 8px; white-space: nowrap; }
 .center .pot.paying { animation-name: potOut2; }
 @keyframes potOut2 { to { opacity: 0; transform: translateX(-50%) scale(.7); } }
-.center .verdict { position: absolute; left: 50%; top: 100%; margin-top: 8px; translate: -50% 0; }
+.center .verdicts { position: absolute; left: 50%; top: 100%; margin-top: 8px; translate: -50% 0; }
+.verdicts { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.verdict i { align-self: center; font: 700 12px/1 var(--hand); font-style: normal; color: #f6d77a; padding: 2px 6px 3px; border: 1px solid rgba(246, 215, 122, .55); border-radius: 3px; }
+.verdict.side { padding: 4px 22px 6px; }
+.verdict.side b { font-size: 15px; }
+.verdict.side span { font-size: 13px; }
 .small .center .pot { margin-bottom: 4px; }
 /* 自己两侧下方的邻座：摊牌亮牌摆到头像上方，不压自己的底牌 */
 .seat.low .hole.open { left: 50%; right: auto; top: auto; bottom: calc(100% - var(--ava) * .1); transform: translateX(-50%); }
@@ -586,7 +596,7 @@ dialog#setd { max-width: 340px; }
 .seat .dseal { margin-top: calc(var(--ava) * -.28); }
 .seat.me .dseal { margin-top: calc(var(--ava) * -.2); }
 /* 宽屏摊牌：饰带接替底池的位置（底池在高亮时淡出），不压自己的牌 */
-.wide .center .verdict { top: auto; bottom: 100%; margin: 0 0 18px; }
+.wide .center .verdicts { top: auto; bottom: 100%; margin: 0 0 18px; }
 .wide .center .pot.paying { animation-delay: var(--hi); }
 /* 手机：桌心公共牌再收紧一点，亮出的牌小一号 */
 .small .board > * + * { margin-left: -6px; }
@@ -734,3 +744,33 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 .setrow span small { display: block; margin-top: 2px; font: 400 13px var(--num); letter-spacing: .02em; color: #c9b07a; }
 .setrow span small:empty { display: none; }
 .setcredit { margin: 12px 0 0; text-align: center; font: 700 13px var(--hand); color: #a9977a; }
+
+/* ---------- 巡查补丁 ---------- */
+/* 顶栏房间号再亮一点 */
+.tb-room { color: rgba(243, 230, 207, .74); }
+/* 名册里“你 / 机器人”的小标签不小于 12px；牌角的点数也不小于 12px */
+.score .who small { font-size: 12px; }
+.pc .fc b { font-size: max(12px, calc(var(--cw) * .4)); }
+/* 手机：铭牌少压一点头像，轮到谁 / 赢家的金框不再盖住名字上半截 */
+.small .seat .plate { margin-top: calc(var(--pw) * -.04); }
+/* 筹码输光：铭牌上写“出局” */
+.chips.gone b { font: 700 13px/1 var(--hand); color: #c9b48a; letter-spacing: .12em; }
+.small .chips.gone b { font-size: 12px; }
+/* 终局：桌心一枚王室金币 + 铭牌，写最后的赢家和他的筹码 */
+.final { position: absolute; z-index: 6; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: finalIn .7s var(--d) cubic-bezier(.2, 1.3, .4, 1) both; }
+.final::before { content: ""; position: absolute; left: 50%; top: 55%; width: 200%; aspect-ratio: 1.6; translate: -50% -50%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(8, 6, 4, .78), rgba(8, 6, 4, .5) 55%, transparent); }
+.final .crown { width: 92px; height: 92px; margin-bottom: -18px; z-index: 1; border-radius: 50%; box-shadow: 0 8px 14px rgba(0,0,0,.6), 0 0 40px 10px rgba(246, 207, 90, .45); animation: bob 3s ease-in-out infinite; }
+.final .fplate { width: 340px; aspect-ratio: 420 / 131; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4.5% 10% 0; background: url(../../assets/council/plate.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); }
+.final .fplate > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 26px/1.1 var(--title); letter-spacing: .08em; color: #f6d77a; text-shadow: 0 2px 0 #0b1230, 0 0 10px rgba(246, 215, 122, .35); }
+.final .chips img { width: 22px; height: 22px; }
+.final .chips b { font-size: 22px; }
+.small .final .crown { width: 64px; height: 64px; margin-bottom: -12px; }
+.small .final .fplate { width: 250px; gap: 10px; }
+.small .final .fplate > b { font-size: 20px; }
+.small .final .chips b { font-size: 17px; }
+@keyframes finalIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+/* 终局牌匾出来时，摊牌饰带让开 */
+.scene.over .verdicts { animation: fadeAway .35s var(--fin) both; }
+@keyframes fadeAway { to { opacity: 0; visibility: hidden; } }
+/* 点不了的空座（别人在打这手、自己又不是房主）不画那块空铭牌，免得像残影 */
+.seat.empty:not(.open) { visibility: hidden; }

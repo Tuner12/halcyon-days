@@ -2,8 +2,8 @@ import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../share
 import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201145913';
 import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261201145913';
 import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261201145913';
-import * as engine from './engine.js?v=20261201145913';
-import { runTable } from './host.js?v=20261201145913';
+import * as engine from './engine.js?v=20261201232136';
+import { runTable } from './host.js?v=20261201232136';
 import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201145913';
 import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201145913';
 import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261201145913';
@@ -98,16 +98,19 @@ function renderNameGate() {
 // ---------- 大厅：议事厅后墙的九个画框是座位，桌上的金币、徽章、蜡烛是设置，桌前徽记是开局 ----------
 const avImg = (p) => `<img src="${avatarUrl(p.av || p.name)}" alt="" onerror="this.style.visibility='hidden'">`;
 const nextOf = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
+// 画框（按行从左到右）对应的座位号：顺着画框往下点，人在桌边也是散开坐的
+const FRAME_SEAT = [0, 4, 5, 2, 7, 3, 6, 1, 8];
 function renderLobby(v) {
   const n = v.players.filter(Boolean).length;
   const host = v.isHost;
-  const frames = v.players.map((p, s) => {
+  const frames = FRAME_SEAT.map((s, f) => {
+    const p = v.players[s];
     if (!p) {
       const open = host || v.me >= 0;
-      return `<div class="h-seat s${s} empty">${open ? `<button type="button" class="h-face" data-empty="${s}" aria-label="空座"></button>` : '<span class="h-face"></span>'}<span class="h-name"></span></div>`;
+      return `<div class="h-seat s${f} empty">${open ? `<button type="button" class="h-face" data-empty="${s}" aria-label="空座"></button>` : '<span class="h-face"></span>'}<span class="h-name"></span></div>`;
     }
     const mine = s === v.me;
-    return `<div class="h-seat s${s} ${mine ? 'own' : ''} ${p.online ? '' : 'off'}">
+    return `<div class="h-seat s${f} ${mine ? 'own' : ''} ${p.online ? '' : 'off'}">
       <button type="button" class="h-face" ${mine ? 'id="myFace" title="换一张肖像"' : 'tabindex="-1"'}>${avImg(p)}${p.host ? '<em class="tl">房主</em>' : p.bot ? '<em class="tl">机器人</em>' : ''}</button>
       ${host && p.bot ? `<button type="button" class="h-kick" data-s="${s}" aria-label="请 ${esc(p.name)} 离席"></button>` : ''}
       <span class="h-name">${esc(p.name)}</span>
@@ -248,6 +251,23 @@ function plan(v) {
   }
   tl.busy = Math.max(tl.lastBoard, tl.pay ? tl.pay + 1100 : 0, tl.deal + 1400);
 }
+// 这手结算时每个座位分到多少（含退回的），和引擎的分法一致：平分的零头给庄位左手边第一位
+function payout(v) {
+  const res = v.result, pay = {};
+  if (!res) return pay;
+  for (const pt of res.pots) {
+    const n = pt.winners.length, share = Math.floor(pt.amount / n);
+    let odd = pt.amount - share * n;
+    for (let k = 1; k <= SEATS; k++) { const s = (v.button + k) % SEATS; if (pt.winners.includes(s)) { pay[s] = (pay[s] || 0) + share + (odd > 0 ? 1 : 0); odd--; } }
+  }
+  if (res.uncontested && res.back) { const w = res.pots[0].winners[0]; pay[w] = (pay[w] || 0) + res.back; }
+  return pay;
+}
+// 钱飞到座位上之前，筹码、补码按钮、终局都按结算前的样子显示，不提前剧透
+const LAND = 700;
+const settled = (v) => v.phase !== 'done' || Date.now() >= tl.pay + LAND;
+const chipsOf = (v, s) => (settled(v) ? v.players[s].chips : v.players[s].chips - (payout(v)[s] || 0));
+const isOver = (v) => v.phase === 'done' && v.players.filter((p) => p && p.chips > 0).length < 2;
 
 // ---------- 座位 ----------
 function seatHtml(v, g, s) {
@@ -267,7 +287,7 @@ function seatHtml(v, g, s) {
   const turn = v.phase === 'hand' && v.turn === s;
   const winners = res ? new Set(res.pots.filter((x) => !x.refund).flatMap((x) => x.winners)) : new Set();
   const cls = ['seat', side, `d${d}`,
-    turn && 'turn', p.inHand && p.folded && 'folded', !p.inHand && 'out', p.inHand && p.allin && 'allin',
+    turn && 'turn', p.inHand && p.folded && 'folded', !p.inHand && 'out', v.phase === 'hand' && p.inHand && p.allin && 'allin',
     winners.has(s) && !res.uncontested && 'win', winners.has(s) && 'gets', !p.online && 'off', p.sitout && 'away'].filter(Boolean).join(' ');
   // 底牌：自己的另画在桌上；别人的贴在头像旁边，摊牌时翻开放大
   let hole = '';
@@ -286,18 +306,23 @@ function seatHtml(v, g, s) {
   <div class="${cls}" data-s="${s}" style="${style}">
     ${hole ? `<div class="hole ${showing ? 'open' : ''}">${hole}</div>` : ''}
     <button class="ava" title="${esc(p.name)}">${avImg(p)}${turn ? '<span class="ring"></span>' : ''}</button>
-    <div class="plate"><span class="nm">${esc(p.name)}</span>${g.small && d !== 0 ? '' : stackHtml(p)}</div>
-    ${g.small && d !== 0 ? `<div class="stk2">${stackHtml(p)}</div>` : ''}
+    <div class="plate"><span class="nm">${esc(p.name)}</span>${g.small && d !== 0 ? '' : stackHtml(v, s)}</div>
+    ${g.small && d !== 0 ? `<div class="stk2">${stackHtml(v, s)}</div>` : ''}
     ${blind ? `<img class="blind" src="${ART}blind-${blind}.webp" alt="">` : ''}
     ${s === v.button && v.phase !== 'lobby' ? `<img class="dseal" src="${ART}seal.webp" alt="">` : ''}
     ${turn && v.timer ? '<span class="candle"><span class="wax"></span><span class="flame"></span></span>' : ''}
     ${shownHand}
   </div>`;
 }
-const stackHtml = (p) => `<span class="chips"><img src="${ART}coin-gold.webp" alt=""><b>${fmt(p.chips)}</b></span>`;
+// 筹码输光、这手又没在打的人：铭牌上写“出局”
+function stackHtml(v, s) {
+  const p = v.players[s], c = chipsOf(v, s);
+  if (!c && settled(v) && !(v.phase === 'hand' && p.inHand)) return '<span class="chips gone"><b>出局</b></span>';
+  return `<span class="chips"><img src="${ART}coin-gold.webp" alt=""><b>${fmt(c)}</b></span>`;
+}
 
 // ---------- 行动区 ----------
-let raiseVal = null, preAct = null, preBet = 0;
+let raiseVal = null, raiseSeq = -1, preAct = null, preBet = 0;
 function sizing(v, mp) {
   const toCall = v.currentBet - mp.bet;
   const cap = mp.bet + mp.chips;
@@ -312,7 +337,7 @@ function sizing(v, mp) {
       ? [['2.5x', clamp(base * 2.5)], ['3x', clamp(base * 3)], ['4x', clamp(base * 4)], ['底池', potRaise(1)]]
       : [['2.5x', clamp(base * 2.5)], ['3x', clamp(base * 3)], ['底池', potRaise(1)]];
   } else {
-    presets = [['⅓', potRaise(1 / 3)], ['½', potRaise(1 / 2)], ['⅔', potRaise(2 / 3)], ['底池', potRaise(1)]];
+    presets = [['1/3', potRaise(1 / 3)], ['1/2', potRaise(1 / 2)], ['2/3', potRaise(2 / 3)], ['底池', potRaise(1)]];
   }
   presets.push(['全下', cap]);
   return { toCall, cap, minTo, presets };
@@ -324,7 +349,11 @@ function dockHtml(v) {
   let body = '';
   if (myTurn) {
     const { toCall, cap, minTo, presets } = sizing(v, mp);
-    const canRaise = !mp.acted && mp.chips > toCall;
+    // 别人都全下了（或只剩自己能动）就没有加注可言，只留跟注 / 弃牌
+    const rival = v.players.some((p, s) => p && s !== me && p.inHand && !p.folded && !p.allin);
+    const canRaise = !mp.acted && mp.chips > toCall && rival;
+    // 每次轮到自己都从最小加注额起步，不沿用上一手 / 上一条街拖到的数
+    if (raiseSeq !== v.actSeq) { raiseSeq = v.actSeq; raiseVal = minTo; }
     if (raiseVal == null || raiseVal < minTo || raiseVal > cap) raiseVal = minTo;
     const word = v.currentBet ? '加注到' : '下注';
     body = `
@@ -347,8 +376,12 @@ function dockHtml(v) {
     body = `<div class="preacts">${opts.map(([k, l]) => `<button class="pa ${preAct === k ? 'on' : ''}" data-pre="${k}"><i></i>${l}</button>`).join('')}</div>`;
   }
   const extra = [];
-  if (v.isHost && v.phase === 'done') extra.push(`<button id="dealNow" class="btn primary deal"><span>发下一手</span><i class="fill" style="--d:${ms(doneAt)}"></i></button>`);
-  if (mp.chips < v.stack && !(v.phase === 'hand' && mp.inHand)) extra.push(`<button id="rebuy" class="btn">补码到 ${fmt(v.stack)}</button>`);
+  const calm = settled(v);
+  if (v.isHost && v.phase === 'done') {
+    if (calm && isOver(v)) extra.push('<button id="reset" class="btn primary">再来一局</button>');
+    else extra.push(`<button id="dealNow" class="btn primary deal"><span>发下一手</span><i class="fill" style="--d:${ms(doneAt)}"></i></button>`);
+  }
+  if (calm && mp.chips < v.stack && !(v.phase === 'hand' && mp.inHand)) extra.push(`<button id="rebuy" class="btn">补码到 ${fmt(v.stack)}</button>`);
   if (mp.sitout) extra.push('<button id="back" class="btn">回到牌桌</button>');
   return `<div class="dock ${myTurn ? 'myturn' : ''}">${body}${extra.length ? `<div class="extra">${extra.join('')}</div>` : ''}</div>`;
 }
@@ -366,8 +399,10 @@ function myCardsHtml(v, g) {
   const p0 = seatPos(g, 0);
   const y = mineY(g);
   let txt = '';
+  // 只按已经落到桌上的公共牌算（全下后一条条翻的时候，牌型跟着翻出来的牌走）
+  const shownBoard = v.board.filter((_, k) => (tl.board[k] ?? 0) + FACE_UP <= Date.now() + 40);
   if (!mp.folded) {
-    if (v.board.length) txt = handName(best([...mp.hole, ...v.board]).score);
+    if (shownBoard.length) txt = handName(best([...mp.hole, ...shownBoard]).score);
     else {
       const [a, b] = mp.hole;
       const r = (c) => (c[0] === 'T' ? '10' : c[0]);
@@ -424,14 +459,25 @@ function renderTable(v) {
   const potShown = potAmt > 0 && !(res && res.uncontested);
   let banner = '';
   if (res && !res.uncontested) {
-    const top = res.pots.filter((x) => !x.refund);
-    const main = top[0];
-    if (main) banner = `<div class="verdict" style="--d:${ms(tl.hi)}"><b>${main.winners.map((i) => esc(v.players[i]?.name || '')).join('、')}</b><span>${esc(main.hand)}</span></div>`;
+    // 主池一条，边池赢家不同再各加一条
+    const rows = [];
+    for (const pt of res.pots.filter((x) => !x.refund)) {
+      const key = pt.winners.join() + pt.hand;
+      if (!rows.some((r) => r.key === key)) rows.push({ key, pt });
+    }
+    const tag = (i) => (rows.length > 1 ? `<i>${i ? '边池' : '主池'}</i>` : '');
+    if (rows.length) banner = `<div class="verdicts">${rows.slice(0, 3).map(({ pt }, i) => `<div class="verdict ${i ? 'side' : ''}" style="--d:${ms(tl.hi + i * 260)}">${tag(i)}<b>${pt.winners.map((w) => esc(v.players[w]?.name || '')).join('、')}</b><span>${esc(pt.hand)}</span></div>`).join('')}</div>`;
+  }
+  // 终局：只剩一个人有筹码
+  let final = '';
+  if (isOver(v)) {
+    const ch = v.players.findIndex((p) => p && p.chips > 0);
+    if (ch >= 0) final = `<div class="final" style="left:${g.cx}px;top:${g.cy}px;--d:${ms(tl.pay + LAND + 500)}"><img class="crown" src="${ART}coin-royal.webp" alt=""><div class="fplate"><b>${esc(v.players[ch].name)}</b><span class="chips"><img src="${ART}coin-gold.webp" alt=""><b>${fmt(v.players[ch].chips)}</b></span></div></div>`;
   }
 
-  const sceneCls = ['scene', g.wide ? 'wide' : 'stack', g.small && 'small', g.short && 'short', g.xs && 'xs', v.phase].filter(Boolean).join(' ');
+  const sceneCls = ['scene', g.wide ? 'wide' : 'stack', g.small && 'small', g.short && 'short', g.xs && 'xs', v.phase, final && 'over'].filter(Boolean).join(' ');
   app.innerHTML = `
-  <div class="${sceneCls}" style="--cx:${g.cx}px;--cy:${g.cy}px;--rx:${g.rx}px;--ry:${g.ry}px;--hi:${ms(tl.hi)};--pay:${ms(tl.pay)}">
+  <div class="${sceneCls}" style="--cx:${g.cx}px;--cy:${g.cy}px;--rx:${g.rx}px;--ry:${g.ry}px;--hi:${ms(tl.hi)};--pay:${ms(tl.pay)};--fin:${ms(tl.pay + LAND + 500)}">
     <div class="table ${g.hz ? '' : 'vert'}"></div>
     <div class="center">
       <div class="pot ${potShown ? '' : 'none'} ${res ? 'paying' : ''}">${potAmt > 0 ? `${potHtml(potAmt)}<b>${fmt(potAmt)}</b>` : ''}</div>
@@ -442,6 +488,7 @@ function renderTable(v) {
     ${bets}
     ${v.players.map((_, s) => seatHtml(v, g, s)).join('')}
     ${myCardsHtml(v, g)}
+    ${final}
     ${dockHtml(v)}
   </div>`;
 
@@ -461,7 +508,17 @@ function renderTable(v) {
   maybePreAct(v);
   paintTop(v);
   prev = v;
+  // 公共牌翻开、钱落到座位上的时刻再画一次：牌型标签、筹码数、补码 / 终局按钮跟着演出走
+  clearTimeout(refreshT);
+  const now = Date.now();
+  const at = [...tl.board.map((t) => t + FACE_UP), res ? tl.pay + LAND : 0].filter((t) => t > now);
+  if (at.length) refreshT = setTimeout(() => {
+    if (view !== v || lastScene !== 'table') return;
+    if (document.activeElement?.id === 'rr') pending = true; else render();
+  }, Math.min(...at) - now + 30);
 }
+let refreshT = null;
+const FACE_UP = 300; // 公共牌落下后大约这么久翻到正面
 
 function bind(v) {
   const me = v.me, mp = v.players[me];
@@ -495,6 +552,7 @@ function bind(v) {
     render();
   });
   $('#rebuy')?.addEventListener('click', () => go({ type: 'rebuy' }));
+  $('#reset')?.addEventListener('click', () => go({ type: 'reset' }));
   $('#back')?.addEventListener('click', () => go({ type: 'sitout', on: false }));
   $('#dealNow')?.addEventListener('click', () => { clearTimeout(autoTimer); autoTimer = null; go({ type: 'start' }); });
   app.querySelectorAll('.act, .btn, .pre, .pa, .chair').forEach((b) => b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.hover(); }));
@@ -570,7 +628,8 @@ function effects(v, g) {
     const at = seatEl(s) && mid(seatEl(s));
     if (!at) return;
     const up = seatEl(s).closest('.seat').classList.contains('up');
-    const sayAt = { x: at.x, y: up ? at.y + (g.small ? 50 : 64) : at.y - (g.small ? 40 : 50) };
+    // 自己的气泡放在头像右侧，不压自己的底牌和牌型
+    const sayAt = s === v.me ? { x: at.x + (g.small ? 64 : 92), y: at.y - 8 } : { x: at.x, y: up ? at.y + (g.small ? 50 : 64) : at.y - (g.small ? 40 : 50) };
     if (!same) {
       if (p.bet && v.phase === 'hand') { const b = app.querySelector(`.bet[data-s="${s}"]`); if (b) flyCoins(at, mid(b), p.bet, 250); }
       return;
@@ -683,7 +742,7 @@ function paintTop(v) {
   $('#tbChips').classList.toggle('hidden', !on);
   $('#tbBlinds').classList.toggle('hidden', !on);
   if (on) {
-    $('#tbChips b').textContent = fmt(mp.chips);
+    $('#tbChips b').textContent = fmt(chipsOf(v, v.me));
     $('#tbBlinds b').textContent = `${v.sb}/${v.bb}`;
   }
   $('#tbMid').textContent = on && v.handNo ? `第 ${v.handNo} 手` : '';
@@ -692,9 +751,9 @@ function paintRoster() {
   const v = view;
   if (!v) return;
   const mp = v.players[v.me];
-  const rows = v.players.map((p, s) => p && { p, s, net: p.chips + (v.phase === 'hand' && p.inHand ? p.total : 0) - p.buyin })
+  const rows = v.players.map((p, s) => p && { p, s, c: chipsOf(v, s), net: chipsOf(v, s) + (v.phase === 'hand' && p.inHand ? p.total : 0) - p.buyin })
     .filter(Boolean).sort((a, b) => b.net - a.net)
-    .map(({ p, s, net }) => `<tr class="${p.online ? '' : 'off'}"><td><div class="who"><span class="av">${avImg(p)}</span><span class="wn">${esc(p.name)}</span>${s === v.me ? '<small>你</small>' : ''}${p.bot ? '<small>机器人</small>' : ''}</div></td><td class="n">${fmt(p.chips)}</td><td class="n ${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${net > 0 ? '+' : ''}${fmt(net)}</td><td>${v.isHost && p.bot ? `<button class="kick" data-id="${s}">请离席</button>` : ''}</td></tr>`).join('');
+    .map(({ p, s, c, net }) => `<tr class="${p.online ? '' : 'off'}"><td><div class="who"><span class="av">${avImg(p)}</span><span class="wn">${esc(p.name)}</span>${s === v.me ? '<small>你</small>' : ''}${p.bot ? '<small>机器人</small>' : ''}</div></td><td class="n">${fmt(c)}</td><td class="n ${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${net > 0 ? '+' : ''}${fmt(net)}</td><td>${v.isHost && p.bot ? `<button class="kick" data-id="${s}">请离席</button>` : ''}</td></tr>`).join('');
   $('#rosterBody').innerHTML = `
     <table class="score"><tr><th></th><th>筹码</th><th>输赢</th><th></th></tr>${rows}</table>
     ${mp ? `<div class="toggles">

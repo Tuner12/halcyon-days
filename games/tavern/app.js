@@ -1,12 +1,12 @@
 import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261201145913';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261201145913';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261201232136';
 import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201145913';
 import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261201145913';
 import { scoped } from '../../shared/account.js?v=20261201145913';
 import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201145913';
 import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201145913';
 import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261201145913';
-import { mid, rand, flyCard, flyCoin, burst, stamp, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261201145913';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261201145913';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -107,7 +107,8 @@ $('#btnLog').onclick = () => $('#logd').showModal();
 
 // ---------- 进门：三个游戏共用的场景式入口（shared/gate，酒馆主题，招牌写英文名） ----------
 // 吧台上放一枚铜币，点一下抛起来转几圈
-const GATE = { theme: 'tavern', title: 'Tall Tales' };
+// 招牌字体 Uncial Antiqua 的大写 P 像 D、D 像 d、小写 t 像 c，所以按钮不用 Play / Enter，改用 Bluff / Join
+const GATE = { theme: 'tavern', title: 'Tall Tales', action: 'Bluff' };
 const coinToy = () => `<button type="button" class="g-coin" aria-hidden="true" tabindex="-1"><img src="${A('coin.webp')}" alt=""></button>`;
 const keepName = (n) => localStorage.setItem('sanren-name', n);
 const normCode = (v) => { let c = codeFromInput(v); if (c.length === 4) c = 'T' + c; return c.length === 5 ? c : ''; };
@@ -142,7 +143,7 @@ function renderHome() {
 function renderNameGate() {
   document.body.classList.add('gatepage');
   setTimeout(warmNet, 2500);
-  app.innerHTML = gateHtml({ ...GATE, extra: coinToy(), action: '入座', lock: false });
+  app.innerHTML = gateHtml({ ...GATE, extra: coinToy(), action: 'Join', lock: false });
   bindToy();
   bindGate(app, { onFail: () => gun.click(), onAction: (n) => { keepName(n); sceneSwap(() => { start(); }); } });
 }
@@ -175,11 +176,16 @@ function hostDo(pid, a) {
 }
 
 // 机器人：只在房主页面里跑，只看它自己座位的视图。掉线超过一会儿的人也由它代打
-const BOT_NAMES = ['独眼老汤', '酒保玛姬', '铁匠约恩', '吟游诗人', '赌徒卡尔', '修士本笃'];
+// 每个机器人配一张对得上名字的肖像（序号见 assets/portraits），撞了桌上已有的就换一张没人用的
+const BOTS = [['独眼老汤', 14], ['酒保玛姬', 5], ['铁匠约恩', 8], ['吟游诗人', 4], ['赌徒卡尔', 3], ['修士本笃', 6]];
+const avIdx = (code) => (/^\d{6}$/.test(code || '') ? +code % 16 : -1);
 function addBot() {
   const used = new Set(st.players.map((p) => p.name));
-  const name = BOT_NAMES.find((n) => !used.has(n)) || `酒客${st.players.length}`;
-  hostDo('bot_' + genCode(5), { type: 'join', name, stars: 0, av: randomAvatar() });
+  const taken = new Set(st.players.map((p) => avIdx(p.av)));
+  const [name, want] = BOTS.find(([n]) => !used.has(n)) || [`酒客${st.players.length}`, -1];
+  let av = want >= 0 && !taken.has(want) ? want : -1;
+  if (av < 0) { const free = Array.from({ length: 16 }, (_, k) => k).filter((k) => !taken.has(k)); av = free.length ? free[Math.floor(Math.random() * free.length)] : avIdx(randomAvatar()); }
+  hostDo('bot_' + genCode(5), { type: 'join', name, stars: 0, av: String(av).padStart(6, '0') });
 }
 let botTimer = null, nextTimer = null;
 const autoPlays = (p) => p.bot || (p.online === false && Date.now() - (offSince.get(p.id) || Date.now()) > 8000);
@@ -339,7 +345,7 @@ function seatHtml(v, i) {
   <div class="seat pos-${mine ? 'me' : seatPos(N, rel)} ${turn ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${p.online ? '' : 'off'}" data-i="${i}" style="--c:${AV_COLORS[i % 4]}">
     <div class="por">${avImg(p)}${p.coin ? `<img class="coin" src="${COIN}" alt="" title="铜币">` : ''}</div>
     <div class="plate"><b>${esc(p.name)}</b>${pips(p)}</div>
-    ${mine ? '' : `<div class="hold">${fan}${p.alive ? `<em>${p.count}</em>` : ''}</div>`}
+    ${mine ? '' : `<div class="hold">${fan}${p.alive && p.count ? `<em>${p.count}</em>` : ''}</div>`}
     ${p.online ? '' : '<span class="flag">掉线</span>'}
   </div>`;
 }
@@ -394,7 +400,7 @@ function stageHtml(v) {
   const sh = v.phase !== 'reveal' ? v.shot : null;
   return `
   <div class="stage ${sh ? (sh.dead ? 'bang' : 'safe') : ''}">
-    <div class="rv">${R.cards.map((f) => faceCard(f, `big ${f === v.target || f === WILD ? 'ok' : 'bad'}`)).join('')}</div>
+    <div class="rv"><span class="rvby" style="--c:${AV_COLORS[R.by % 4]}">${avImg(v.players[R.by])}</span>${R.cards.map((f) => faceCard(f, `big ${f === v.target || f === WILD ? 'ok' : 'bad'}`)).join('')}</div>
     <div class="verdict ${R.truth ? 'honest' : 'liar'}"><b>${R.truth ? '实话' : '撒谎'}</b></div>
     <div class="gunbox">
       <div class="who">${avImg(L)}<b>${esc(L.name)}</b></div>
@@ -654,9 +660,10 @@ function myTurnCue(v, prev) {
 
 // 发牌：牌从牌堆飞到各家，本轮的牌翻开
 function introDeal(v, first) {
-  const deck = $('.deck .pc') || $('.center');
-  if (!deck || first === true) return;
-  const d = mid(deck);
+  if (first === true) return;
+  // 四人桌 20 张全发完，桌上没有余牌：从桌心发，牌按余牌那张的大小飞
+  const deck = $('.deck .pc');
+  const d = deck ? mid(deck) : { ...mid($('.pile') || $('.center')), w: 60 };
   const slots = [...app.querySelectorAll('.hand .slot')];
   slots.forEach((s) => s.classList.add('hidden-in'));
   const seats = [...app.querySelectorAll('.opps .seat:not(.dead) .hold')];
@@ -721,8 +728,8 @@ function animCall(v, ev) {
   t += 250;
   setTimeout(() => {
     stage.classList.add('judged');
-    const vd = stage.querySelector('.verdict');
-    if (vd) { stamp(mid(vd), ev.truth ? '实话' : '撒谎', ev.truth ? 'honest' : 'liar'); }
+    // 印章就是牌上那枚静态印章，这一下砸下来（样式 .stage.intro.judged .verdict b）
+    shake(stage.querySelector('.rv'), 7, 260);
     if (ev.truth) sfx.honest(); else sfx.caught();
     if (ev.coin >= 0) coinTo(ev.coin, ev.caller, 300);
   }, t);

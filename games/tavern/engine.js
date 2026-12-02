@@ -147,12 +147,12 @@ export function act(st, pid, a) {
       const L = st.last, liar = st.players[L.by], me = st.players[i];
       const truth = !L.lie;
       const loser = truth ? i : L.by;
-      // 被冤枉的人拿一枚铜币
-      const coin = truth && giveCoin(st, L.by) ? L.by : -1;
       if (me.stat) { if (truth) me.stat.wrong += 1; else me.stat.catches += 1; }
       st.reveal = { by: L.by, caller: i, cards: L.cards.map((c) => c.f), truth, loser, spun: false };
       st.phase = 'reveal';
       log(st, `${me.name} 翻开 ${liar.name} 的牌：${truth ? '没撒谎' : '撒谎了'}`, truth ? 'miss' : 'catch');
+      // 被冤枉的人拿一枚铜币（记录排在翻牌之后）
+      const coin = truth && giveCoin(st, L.by) ? L.by : -1;
       evt(st, 'call', { by: L.by, caller: i, truth, loser, coin });
       return null;
     }
