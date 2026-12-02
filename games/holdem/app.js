@@ -2,8 +2,8 @@ import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../share
 import { gateHtml, bindGate } from '../../shared/gate.js?v=20261201145913';
 import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261201145913';
 import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261201145913';
-import * as engine from './engine.js?v=20261201232136';
-import { runTable } from './host.js?v=20261201232136';
+import * as engine from './engine.js?v=20261201234534';
+import { runTable } from './host.js?v=20261201234534';
 import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261201145913';
 import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261201145913';
 import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261201145913';
@@ -194,7 +194,19 @@ function geo() {
   const cx = W / 2, cy = 7 + half + top * sy;
   return { W, H, small, wide, hz, dock, cx, cy, sx, sy, rx, ry, ang: hz ? ANG_H : ANG_V, short: wide && sy < 260, xs: W < 370 };
 }
+// 单挑：对手不按九人桌的角度坐，挪到桌子正上方，和自己隔桌相对
+function tableGeo(v) {
+  const g = geo();
+  const seated = v.players.map((p, s) => (p ? s : -1)).filter((s) => s >= 0);
+  if (seated.length === 2 && v.me >= 0) {
+    const opp = seated.find((s) => s !== v.me);
+    // 横向居中；高度和九人桌最上面那排一样（再往上会顶到顶栏）
+    g.pin = { [relSeat(v, opp)]: { x: g.cx, y: g.cy + g.sy * Math.sin(g.ang[4] * Math.PI / 180) } };
+  }
+  return g;
+}
 function seatPos(g, d) {
+  if (g.pin?.[d]) return { ...g.pin[d], t: -Math.PI / 2 };
   const t = g.ang[d] * Math.PI / 180;
   return { x: g.cx + g.sx * Math.cos(t), y: g.cy + g.sy * Math.sin(t), t };
 }
@@ -260,14 +272,14 @@ function payout(v) {
     let odd = pt.amount - share * n;
     for (let k = 1; k <= SEATS; k++) { const s = (v.button + k) % SEATS; if (pt.winners.includes(s)) { pay[s] = (pay[s] || 0) + share + (odd > 0 ? 1 : 0); odd--; } }
   }
-  if (res.uncontested && res.back) { const w = res.pots[0].winners[0]; pay[w] = (pay[w] || 0) + res.back; }
   return pay;
 }
 // 钱飞到座位上之前，筹码、补码按钮、终局都按结算前的样子显示，不提前剧透
 const LAND = 700;
 const settled = (v) => v.phase !== 'done' || Date.now() >= tl.pay + LAND;
 const chipsOf = (v, s) => (settled(v) ? v.players[s].chips : v.players[s].chips - (payout(v)[s] || 0));
-const isOver = (v) => v.phase === 'done' && v.players.filter((p) => p && p.chips > 0).length < 2;
+// 终局：除了还有筹码的人，输光的机器人会自己补码也算在内；凑不齐两个人才算完
+const isOver = (v) => v.phase === 'done' && v.players.filter((p) => p && (p.chips > 0 || p.bot)).length < 2;
 
 // ---------- 座位 ----------
 function seatHtml(v, g, s) {
@@ -425,7 +437,7 @@ function order(v, s) {
 
 function renderTable(v) {
   plan(v);
-  const g = geo();
+  const g = tableGeo(v);
   const me = v.me;
   const res = v.phase === 'done' ? v.result : null;
   const winners = res ? new Set(res.pots.filter((x) => !x.refund).flatMap((x) => x.winners)) : new Set();
@@ -503,6 +515,7 @@ function renderTable(v) {
     });
   }
   bind(v);
+  if (room.isHost && v.phase === 'done' && settled(v) && v.players.some((p) => p?.bot && p.chips <= 0)) setTimeout(() => room.rebuyBots(), 0);
   effects(v, g);
   runTimers(v);
   maybePreAct(v);
@@ -554,7 +567,7 @@ function bind(v) {
   $('#rebuy')?.addEventListener('click', () => go({ type: 'rebuy' }));
   $('#reset')?.addEventListener('click', () => go({ type: 'reset' }));
   $('#back')?.addEventListener('click', () => go({ type: 'sitout', on: false }));
-  $('#dealNow')?.addEventListener('click', () => { clearTimeout(autoTimer); autoTimer = null; go({ type: 'start' }); });
+  $('#dealNow')?.addEventListener('click', () => { clearTimeout(autoTimer); autoTimer = null; room.rebuyBots(); go({ type: 'start' }); });
   app.querySelectorAll('.act, .btn, .pre, .pa, .chair').forEach((b) => b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx.hover(); }));
   // 空座：自己换过去，房主还能请机器人
   app.querySelectorAll('[data-empty]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); seatMenu(b, +b.dataset.empty, v); });
@@ -651,13 +664,17 @@ function effects(v, g) {
   });
   // 一条街打完（或这手结束）：下注收进底池
   if (same) {
-    const moved = p0.players.map((q, s) => (q?.bet && (!v.players[s] || v.players[s].bet === 0 || v.phase === 'done') ? { s, amt: q.bet } : null)).filter(Boolean);
+    // 没人跟的那截（引擎当场退回、从 total 里扣掉了）飞回自己座位，其余的收进底池
+    const back = (s) => { const q = p0.players[s], p = v.players[s]; return q && p ? Math.max(0, q.total - p.total) : 0; };
+    const moved = p0.players.map((q, s) => (q?.bet && (!v.players[s] || v.players[s].bet === 0 || v.phase === 'done') ? { s, amt: q.bet - Math.min(q.bet, back(s)), ret: Math.min(q.bet, back(s)) } : null)).filter(Boolean);
     if (moved.length && (p0.street !== v.street || v.phase === 'done')) {
       const to = potPt();
-      moved.forEach(({ s, amt }) => {
+      const r = $('.scene').getBoundingClientRect();
+      moved.forEach(({ s, amt, ret }) => {
         const b = betPos(g, v, s);
-        const r = $('.scene').getBoundingClientRect();
-        flyCoins({ x: r.left + b.x, y: r.top + b.y }, to, amt, 0, 3);
+        const from = { x: r.left + b.x, y: r.top + b.y };
+        if (amt > 0) flyCoins(from, to, amt, 0, 3);
+        if (ret > 0 && seatEl(s)) flyCoins(from, mid(seatEl(s)), ret, 120, 3);
       });
       setTimeout(() => sfx.coins(4), 380);
     }
@@ -670,17 +687,25 @@ function effects(v, g) {
     Object.values(tl.reveal).forEach((t) => { if (t) setTimeout(() => sfx.flip(), Math.max(0, t - now)); });
     setTimeout(() => {
       const from = potPt();
+      const landed = {};
       v.result.pots.forEach((pt) => pt.winners.forEach((s) => {
         const el = seatEl(s);
         if (!el) return;
         const to = mid(el);
-        const each = pt.amount / pt.winners.length;
-        const end = flyCoins(from, to, each, 0);
-        const up = el.closest('.seat')?.classList.contains('up');
-        const mine = s === v.me;
-        const at = mine ? { x: to.x + (g.small ? 62 : 84), y: to.y - 4 } : { x: to.x, y: up ? to.y + 70 : to.y - 30 };
-        if (!pt.refund) { gain(at, Math.round(each), end - 200); sparkle(to, 14, end - 150); }
+        const end = flyCoins(from, to, pt.amount / pt.winners.length, 0);
+        landed[s] = Math.max(landed[s] || 0, end);
+        if (!pt.refund) sparkle(to, 14, end - 150);
       }));
+      // 飘出来的数字是这手的净赢：分到的钱减去这手自己投进去的；没赚到的不飘
+      const pay = payout(v);
+      Object.keys(landed).forEach((k) => {
+        const s = +k, el = seatEl(s), net = (pay[s] || 0) - (v.players[s]?.total || 0);
+        if (!el || net <= 0) return;
+        const to = mid(el);
+        const up = el.closest('.seat')?.classList.contains('up');
+        const at = s === v.me ? { x: to.x + (g.small ? 62 : 84), y: to.y - 4 } : { x: to.x, y: up ? to.y + 70 : to.y - 30 };
+        gain(at, net, landed[s] - 200);
+      });
       sfx.pour(12);
       if (!v.result.uncontested) setTimeout(() => sfx.win(), 200);
     }, Math.max(0, tl.pay - now));
@@ -696,6 +721,7 @@ function runTimers(v) {
       autoTimer = setTimeout(() => {
         autoTimer = null;
         const st = room.state;
+        room.rebuyBots();
         if (st && st.phase === 'done' && st.players.filter((p) => p && p.chips > 0 && p.online !== false && !p.sitout).length >= MIN_P) room.hostAct({ type: 'start' });
       }, Math.max(0, doneAt - Date.now()) + AUTO_NEXT);
     }

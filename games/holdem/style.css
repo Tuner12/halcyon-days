@@ -774,3 +774,6 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 @keyframes fadeAway { to { opacity: 0; visibility: hidden; } }
 /* 点不了的空座（别人在打这手、自己又不是房主）不画那块空铭牌，免得像残影 */
 .seat.empty:not(.open) { visibility: hidden; }
+/* 手机上方座位：亮出的牌挂在筹码数下面，不压住筹码 */
+.small .seat.up .hole.open { top: calc(100% + 6px); }
+.small .seat.up .hname { top: calc(100% + 54px); }

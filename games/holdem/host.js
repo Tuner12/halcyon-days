@@ -1,8 +1,8 @@
 // 德州扑克 · 房间：房主浏览器做裁判、心跳、掉线检测、道具转发，外加机器人。
 // 和 shared/room.js 同一套协议，多了两件事：机器人不发消息、不算掉线；轮到机器人时由房主页面替它决策。
 import { hostRoom, joinRoom } from '../../shared/net.js?v=20261201145913';
-import * as engine from './engine.js?v=20261201232136';
-import { decide, BOT_NAMES } from './bots.js?v=20261201232136';
+import * as engine from './engine.js?v=20261201234534';
+import { decide, BOT_NAMES } from './bots.js?v=20261201234534';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 
@@ -133,6 +133,14 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
       hostDo(me, { type: 'addbot', id: 'bot_' + rid(), name, av, seat });
     },
     kickBot(id) { if (isHost && st) hostDo(me, { type: 'kickbot', id }); },
+    // 输光的机器人补码到起始筹码（一手打完、钱落地后由页面调用）
+    rebuyBots() {
+      if (!isHost || !st || st.phase === 'hand') return 0;
+      let n = 0;
+      for (const b of st.players) if (b?.bot && b.chips <= 0 && !engine.act(st, b.id, { type: 'rebuy' })) n++;
+      if (n) broadcast();
+      return n;
+    },
     poke: () => botStep(),
     get state() { return st; },
   };

@@ -153,16 +153,27 @@ function startHand(st) {
   return null;
 }
 
+// 一轮下注结束：下得最多的人比第二多的多出来的那截没人跟，当场退回
+function returnUncalled(st) {
+  const ps = seats(st).filter((p) => p.inHand);
+  if (ps.length < 2) return;
+  const bets = ps.map((p) => p.bet).sort((a, b) => b - a);
+  const x = bets[0] - bets[1];
+  if (x <= 0) return;
+  const p = ps.find((q) => q.bet === bets[0]);
+  p.bet -= x; p.total -= x; p.chips += x;
+  if (p.chips > 0) p.allin = false;
+  log(st, `退回 ${x} 给 ${p.name}`, 'sys');
+}
+
 function endUncontested(st) {
   const w = st.players.findIndex(live);
   const p = st.players[w];
-  // 没人跟的那部分下注退回
-  const others = Math.max(0, ...seats(st).filter((q) => q !== p && q.inHand).map((q) => q.total));
-  const back = Math.max(0, p.total - others);
-  const pot = seats(st).reduce((s, q) => s + (q.inHand ? q.total : 0), 0) - back;
-  p.chips += pot + back;
-  st.result = { pots: [{ amount: pot, winners: [w], hand: '' }], shown: [], uncontested: true, back };
-  log(st, `${p.name} 收下底池 ${pot}${back ? `（退回未跟注的 ${back}）` : ''}`, 'win');
+  returnUncalled(st);
+  const pot = seats(st).reduce((s, q) => s + (q.inHand ? q.total : 0), 0);
+  p.chips += pot;
+  st.result = { pots: [{ amount: pot, winners: [w], hand: '' }], shown: [], uncontested: true };
+  log(st, `${p.name} 收下底池 ${pot}`, 'win');
   finish(st);
 }
 
@@ -250,6 +261,7 @@ function advance(st) {
       setTurn(st, nextFrom(st, from, (p) => canAct(p) && (!p.acted || p.bet < st.currentBet)));
       return;
     }
+    returnUncalled(st);
     for (const p of seats(st)) { p.bet = 0; p.acted = false; }
     st.currentBet = 0; st.minRaise = st.bb;
     if (st.street === 3) return showdown(st);
