@@ -2,7 +2,7 @@
 // 头像码仍是 6 位数字（各游戏的规则引擎按这个格式校验），数值对肖像数取余就是第几张；
 // 以前像素头像留下的旧码照样有效，只是会落到某一张肖像上。
 
-import { scoped } from './account.js?v=20261204161550';
+import { scoped } from './account.js?v=20261204170214';
 
 export const COUNT = 16;
 export const PARTS = []; // 旧的捏脸部件表，留个空的免得老代码引用出错

@@ -56,8 +56,9 @@ html:not(.door-shut):not(.door-opening) .g-mote { animation: g-rise var(--d, 7s)
 .g-lock > * { position: absolute; translate: -50% -50%; pointer-events: auto; }
 .g-seal { left: calc(var(--g-seal-x) * 1%); top: calc(var(--g-seal-y) * 1%); width: calc(var(--g-seal-d) * 1%); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
 .g-seal::before { content: ""; position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 120, 90, .8), rgba(255, 120, 90, 0) 70%); opacity: 0; transition: opacity .2s; pointer-events: none; }
-.g-seal:hover:not(:disabled) { background: none; } .g-seal:hover::before { opacity: .6; }
-.g-seal:active:not(:disabled) { transform: scale(.9); box-shadow: none; }
+.g-seal:hover:not(:disabled) { background: none; } @media (hover: hover) { .g-seal:hover::before { opacity: .6; } }
+.g-seal:active::before, .g-seal.down::before { opacity: .9; transition-duration: .05s; }
+.g-seal:active:not(:disabled), .g-seal.down { transform: scale(.9); box-shadow: none; }
 .g-lock.ready .g-seal::before { opacity: .9; animation: g-pulse 1.3s ease-in-out infinite; }
 .g-go { left: calc(var(--g-go-x) * 1%); top: calc(var(--g-go-y) * 1%); width: calc(var(--g-go-w) * 1%); height: calc(var(--g-go-h) * 1%); padding: 0; border: 0; border-radius: 30%; background: none; box-shadow: none; display: grid; place-items: center; }
 .g-go::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--g-glow-d, 170%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--g-glow), transparent 72%); opacity: .3; pointer-events: none; transition: opacity .25s; }
@@ -66,9 +67,13 @@ html:not(.door-shut):not(.door-opening) .g-go::before { animation: g-pulse 3.2s 
   color: #f0cd76; background: linear-gradient(#fff3c8 10%, #f0cd76 48%, #b7822e 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 -.05em 0 rgba(0,0,0,.8)) drop-shadow(0 .05em 0 rgba(255, 236, 190, .28)); transition: filter .25s, transform .14s cubic-bezier(.2, 1.7, .4, 1); }
 .gate.tavern .g-go b { background-image: linear-gradient(#ffe7b0 10%, #e9b866 50%, #9d6420 92%); filter: drop-shadow(0 -.05em 0 rgba(40, 18, 4, .9)) drop-shadow(0 .06em 0 rgba(255, 220, 160, .3)); }
-.g-go:hover:not(:disabled) { background: none; } .g-go:hover::before { opacity: .9; animation: none; }
-.g-go:hover b { transform: scale(1.06); filter: drop-shadow(0 -.05em 0 rgba(0,0,0,.6)) drop-shadow(0 0 .35em rgba(255, 214, 120, .95)); }
-.g-go:active:not(:disabled) { transform: none; box-shadow: none; } .g-go:active b { transform: scale(.94); }
+.g-go:hover:not(:disabled) { background: none; }
+@media (hover: hover) { .g-go:hover::before { opacity: .9; animation: none; }
+  .g-go:hover b { transform: scale(1.06); filter: drop-shadow(0 -.05em 0 rgba(0,0,0,.6)) drop-shadow(0 0 .35em rgba(255, 214, 120, .95)); } }
+/* 按下：光一下子涨满，字往里一压；手指一碰就有，不等松开 */
+.g-go:active:not(:disabled) { transform: none; box-shadow: none; }
+.g-go:active::before, .g-go.down::before { opacity: 1; animation: none; transition-duration: .05s; }
+.g-go:active b, .g-go.down b { transform: scale(.92); filter: drop-shadow(0 -.05em 0 rgba(0,0,0,.6)) drop-shadow(0 0 .45em rgba(255, 224, 140, 1)); transition-duration: .06s; }
 @keyframes g-pulse { 50% { opacity: .75; transform: scale(1.07); } }
 /* 烛火：贴在画里蜡烛火苗的位置上，轻轻闪 */
 .g-flame { width: 7em; height: 7em; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 130, .55), rgba(255, 190, 100, 0) 70%); pointer-events: none; opacity: .55; }

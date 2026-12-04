@@ -61,15 +61,20 @@ button {
   box-shadow: 0 2px 0 #b9a47a;
   transition: background .15s, transform .08s, box-shadow .08s, opacity .15s;
 }
-button:hover:not(:disabled) { background: #fff6e4; }
-button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 #b9a47a; }
+/* 通用按钮的悬停和按下：用 :where 把优先级降到 0，各游戏自己的按钮样式总能盖过它；悬停只给有鼠标的设备，触屏上不会“粘住” */
+@media (hover: hover) { :where(button:hover:not(:disabled)) { background: #fff6e4; } }
+:where(button:active:not(:disabled)) { transform: translateY(2px); box-shadow: 0 0 0 #b9a47a; }
+/* 触屏：点按不等 300ms、不双击放大；按钮和图不弹长按菜单、不被拖走 */
+a, button, label, summary, [role=button] { touch-action: manipulation; }
+button, [role=button] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+img { -webkit-user-drag: none; }
 button:disabled { opacity: .45; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--brass-2); outline-offset: 2px; }
 button.green { background: var(--brass); color: #22190f; box-shadow: 0 2px 0 #8c6c32; }
-button.green:hover:not(:disabled) { background: var(--brass-2); }
+@media (hover: hover) { button.green:hover:not(:disabled) { background: var(--brass-2); } }
 button.gold { background: var(--brass); color: #22190f; box-shadow: 0 2px 0 #8c6c32; }
 button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-button.ghost:hover:not(:disabled) { background: rgba(255,255,255,.05); }
+@media (hover: hover) { button.ghost:hover:not(:disabled) { background: rgba(255,255,255,.05); } }
 button.ghost:active:not(:disabled) { box-shadow: inset 0 0 0 1px var(--line); }
 input, select {
   font: inherit; padding: .6em .8em; border-radius: 8px; border: 1px solid var(--line);
@@ -116,7 +121,10 @@ dialog b { color: var(--brass-2); }
   font-size: 14px; animation: pop .15s; box-shadow: 0 8px 24px rgba(0,0,0,.4);
 }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 6px); } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* 系统设了“减少动态效果”：关掉所有关键帧动画（伪元素也算），过渡只留颜色和透明度，位移、缩放直接跳到终点 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-property: opacity, color, background-color, border-color, filter !important; }
+}
 
 /* 进场的门（shared/door.js）：两扇门板各占半屏，沿外侧门轴向里推开 */
 .door { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; contain: strict; background: #0d0907; }

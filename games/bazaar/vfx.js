@@ -23,8 +23,14 @@ const T = (x, y, r = 0, s = 1) => `translate(-50%, -50%) translate(${x}px, ${y}p
 
 // 一张牌从 a 飞到 b；w 是牌宽。face 是正面的 html：飞行中先正面再翻成背面（keep 时一直是正面）
 export function flyCard(a, b, { w = 90, delay = 0, dur = 520, face = '', keep = false, rot = rand(-14, 14), arc = 40, onEnd } = {}) {
-  const el = node('fx-card', a, `<i class="b"></i>${face ? `<i class="f">${face}</i>` : ''}`, `width:${w}px`);
   const s0 = (a.w || w) / w, s1 = (b.w || w) / w;
+  // 减弱动效：不飞，在落点淡入淡出一下
+  if (reduced()) {
+    const el = node('fx-card', b, '<i class="b"></i>', `width:${w}px;transform:${T(0, 0, 0, s1)}`);
+    el.animate([{ opacity: 0 }, { opacity: .9, offset: .4 }, { opacity: 0 }], { duration: Math.min(dur, 360), delay, fill: 'both' }).onfinish = () => { onEnd?.(); el.remove(); };
+    return el;
+  }
+  const el = node('fx-card', a, `<i class="b"></i>${face ? `<i class="f">${face}</i>` : ''}`, `width:${w}px`);
   const anim = el.animate([
     { transform: T(0, 0, 0, s0), opacity: 1 },
     { transform: T((b.x - a.x) * .55, (b.y - a.y) * .55 - arc, rot * .6, (s0 + s1) / 2 * 1.08), offset: .55 },
@@ -36,6 +42,7 @@ export function flyCard(a, b, { w = 90, delay = 0, dur = 520, face = '', keep = 
 }
 
 export function burst(at, color, n = 14, power = 1) {
+  if (reduced()) return;
   for (let i = 0; i < n; i++) {
     const a = rand(0, Math.PI * 2), r = rand(30, 90) * power, s = rand(3, 8);
     const sp = node('fx-spark', at, '', `--c:${color};width:${s}px;height:${s}px`);
@@ -63,6 +70,11 @@ export function shake(el, power = 14, dur = 520) {
 export function banner(text, cls = '') {
   document.querySelectorAll('.fx-banner').forEach((b) => b.remove());
   const el = node(`fx-banner ${cls}`, { x: innerWidth / 2, y: innerHeight * .42 }, `<b>${text}</b>`);
+  if (reduced()) {
+    el.style.transform = 'translate(-50%, -50%)';
+    el.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1300, fill: 'both' }).onfinish = () => el.remove();
+    return;
+  }
   el.animate([
     { transform: 'translate(-50%, -50%) scaleX(.2)', opacity: 0 },
     { transform: 'translate(-50%, -50%) scaleX(1.04)', opacity: 1, offset: .12 },
@@ -93,6 +105,11 @@ export function ripple(at, color = 'rgba(255, 220, 140, .8)', n = 2) {
 // 飘起来的字（反应时间、罚几张）
 export function floatText(at, text, cls = '') {
   const el = node(`fx-float ${cls}`, at, `<b>${text}</b>`);
+  if (reduced()) {
+    el.style.transform = T(0, -10);
+    el.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500, fill: 'both' }).onfinish = () => el.remove();
+    return;
+  }
   el.animate([
     { transform: T(0, 10, 0, .6), opacity: 0 },
     { transform: T(0, -10, 0, 1.1), opacity: 1, offset: .2 },

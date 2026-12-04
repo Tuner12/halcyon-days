@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261204161550';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261204161550';
-import { openPropMenu, playProp } from './props.js?v=20261204161550';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204161550';
-import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261204161550';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204161550';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204161550';
-import { scoped } from '../../shared/account.js?v=20261204161550';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261204161550';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261204170214';
+import { openPropMenu, playProp } from './props.js?v=20261204170214';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204170214';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261204170214';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
+import { scoped } from '../../shared/account.js?v=20261204170214';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261204170214';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -64,6 +64,24 @@ addEventListener('pointerover', (e) => {
   }, 380);
 });
 addEventListener('pointerdown', hideTip, true);
+// 按下的即时反馈：手指一碰就加 .down（样式表里和 :active 同样处理），不等浏览器判断是不是在滚动；松手、取消就去掉
+const PRESSABLE = 'button, .dbtn, .av.clickable, .setrow, .h-crystal';
+let pressedEl = null, lastPointer = 'mouse';
+const unpress = () => { pressedEl?.classList.remove('down'); pressedEl = null; };
+addEventListener('pointerdown', (e) => {
+  lastPointer = e.pointerType;
+  if (e.button) return;
+  const t = e.target.closest?.(PRESSABLE);
+  unpress();
+  if (!t || t.disabled || t.querySelector?.(':scope > input:disabled')) return;
+  pressedEl = t; t.classList.add('down');
+}, true);
+addEventListener('pointerup', unpress, true);
+addEventListener('pointercancel', unpress, true);
+addEventListener('blur', unpress);
+// iOS Safari 要页面上有 touchstart 监听才给 :active；手指长按桌面不弹系统菜单
+addEventListener('touchstart', () => {}, { passive: true });
+addEventListener('contextmenu', (e) => { if (lastPointer !== 'mouse' && e.target.closest?.('#app, .topbar, .pm')) e.preventDefault(); });
 addEventListener('scroll', hideTip, true);
 // shared/net.js 报的联机状态换成游戏里的说法（省略号去掉，木牌上自己会闪三个点）
 const NET_WORDS = { '连接中…': '连接中', '断线，重连中…': '断线，重连中' };
@@ -178,11 +196,13 @@ function bindDrift() {
   app.querySelectorAll('.g-drift').forEach((d) => {
     d.onpointerenter = (e) => { if (e.pointerType === 'mouse') sfx.tick(); };
     d.onclick = () => {
+      if (d._busy) return;
+      d._busy = true;
       const n = (+d.dataset.n % 8) + 1;
       sfx.stone();
-      d.firstElementChild.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(90deg) scale(1.25)' }], { duration: 170, easing: 'ease-in' }).onfinish = () => {
+      d.firstElementChild.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(90deg) scale(1.25)' }], { duration: 140, easing: 'ease-in' }).onfinish = () => {
         d.dataset.n = n; d.innerHTML = stone(n);
-        d.firstElementChild.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+        d.firstElementChild.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 220, easing: 'cubic-bezier(.2,1.5,.4,1)' }).onfinish = () => { d._busy = false; };
       };
     };
   });
@@ -402,6 +422,8 @@ function warmTable() {
   (window.requestIdleCallback || setTimeout)(() => go(0), { timeout: 1500 });
 }
 
+// 画框里的人只在刚坐下（或换了肖像）时浮现一次，别的重画不再闪
+const seenFaces = new Set();
 function renderLobby(v) {
   warmTable();
   const n = v.players.length;
@@ -415,7 +437,7 @@ function renderLobby(v) {
     const mine = k === v.me, t = tierOf(p.stars);
     return `<div class="h-seat s${k} ${mine ? 'mine' : ''} ${p.online ? '' : 'off'}">
       <button type="button" class="h-face" ${mine ? 'id="myFace" data-tip="换肖像"' : 'tabindex="-1"'}>
-        <img src="${avatarUrl(p.av || p.name)}" alt="">
+        <img src="${avatarUrl(p.av || p.name)}" alt="" class="${seenFaces.has(`${k}|${p.name}|${avatarUrl(p.av || p.name)}`) ? '' : 'fresh'}">
         ${k === 0 ? '<em class="tl">房主</em>' : p.bot ? '<em class="tl">机器人</em>' : ''}
         <span class="h-tier">${t.name}<i>${t.top ? `★${t.sub}` : '★'.repeat(t.sub) + '☆'.repeat(3 - t.sub)}</i></span>
       </button>
@@ -423,6 +445,8 @@ function renderLobby(v) {
       <span class="h-name">${esc(p.name)}</span>
     </div>`;
   }).join('');
+  seenFaces.clear();
+  v.players.forEach((p, k) => seenFaces.add(`${k}|${p.name}|${avatarUrl(p.av || p.name)}`));
   const canGo = v.isHost && n >= MIN_P;
   app.innerHTML = `
   <section class="gate hall"><div class="g-scene">
@@ -450,7 +474,13 @@ function renderLobby(v) {
   };
   if (canGo) $('#go').onclick = () => { sfx.pick(); send({ type: 'start' }); };
   if (v.isHost) $('#adv').onchange = (e) => { sfx.tick(); send({ type: 'config', adv: e.target.checked }); };
-  app.querySelectorAll('.h-kick').forEach((b) => b.onclick = () => { sfx.fail(); send({ type: 'kick', id: v.ids?.[+b.dataset.k] }); });
+  // 移出：画框先缩走，再真的发出去；按钮立刻失效，连点只算一次
+  app.querySelectorAll('.h-kick').forEach((b) => b.onclick = () => {
+    if (b.disabled) return;
+    b.disabled = true; sfx.fail();
+    b.closest('.h-seat')?.classList.add('leaving');
+    setTimeout(() => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }), 160);
+  });
   app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
   // 点自己的画框，换一张肖像
   const face = $('#myFace');
@@ -462,6 +492,7 @@ function renderLobby(v) {
   };
 }
 
+let flagKey = '', comboShown = 0, logKey = '', castShownFor = 0;
 const owlCount = (p) => (Array.isArray(p.owl) ? p.owl.length : p.owl) || 0;
 const owlHtml = (p) => (owlCount(p) ? `<div class="owl">${Array.isArray(p.owl) ? p.owl.map((n) => stone(n, 'xs')).join('') : stoneBack('xs').repeat(p.owl)}</div>` : '');
 
@@ -478,12 +509,24 @@ function gemsHtml(p) {
   shownScore.set(p.name, p.score);
   return `<div class="gems">${Array.from({ length: WIN }, (_, k) => `<i class="${k < p.score ? 'on' : ''}${k >= prev && k < p.score ? ' new' : ''}" style="--d:${(k - prev) * 90}ms"></i>`).join('')}</div>`;
 }
+const shownCount = new Map();
+let drawOk = false;
 function seatHtml(v, i, hp) {
   const p = v.players[i];
   const mine = i === v.me;
   const turn = v.phase === 'play' && v.turn === i;
   const known = mine ? (v.known || []) : [];
-  const tiles = p.hand ? p.hand.map((n) => stone(n)).join('') : known.map((n) => stone(n, 'known')).join('') + stoneBack().repeat(Math.max(0, p.count - known.length));
+  // 回合末补进来的符石（排在最后）标出来，一块块落下
+  const cnt = p.hand ? p.hand.length : p.count, was = shownCount.get(p.name);
+  const add = drawOk && was != null ? Math.max(0, cnt - was) : 0;
+  shownCount.set(p.name, cnt);
+  const mark = (html, k) => {
+    if (k < cnt - add) return html;
+    const kk = `--k:${k - (cnt - add)}`;
+    html = html.replace('class="stone ', 'class="stone drawn ');
+    return html.includes('style="') ? html.replace('style="', `style="${kk};`) : html.replace('<span ', `<span style="${kk}" `);
+  };
+  const tiles = p.hand ? p.hand.map((n, k) => mark(stone(n), k)).join('') : [...known.map((n) => stone(n, 'known')), ...Array(Math.max(0, p.count - known.length)).fill(stoneBack())].map(mark).join('');
   const rel = mine ? '你' : relOf(v, i) + (p.bot ? ' · 机器人' : '');
   const tal = p.talent ? TALENTS[p.talent] : null;
   return `
@@ -495,7 +538,7 @@ function seatHtml(v, i, hp) {
         ${hpbar(hp, p.maxHp)}
         ${gemsHtml(p)}
       </div>
-      ${turn && !mine ? '<span class="flag">念咒中</span>' : ''}
+      ${turn && !mine ? `<span class="flag ${flagKey === `${v.round}-${i}` ? 'still' : ''}">念咒中</span>` : ''}
     </div>
     <div class="rack">${tiles || '<span class="none">符石用完了</span>'}${owlHtml(p)}</div>
   </div>`;
@@ -581,7 +624,15 @@ function renderGame(v) {
   }
 
   const dealt = v.round !== prevRound;
-  app.innerHTML = `
+  drawOk = !dealt && !first;
+  const lk = `${v.log.length}|${v.log[v.log.length - 1]?.text || ''}`, logFresh = !first && lk !== logKey;
+  logKey = lk;
+  // 手牌这一排在重画时一直留在页面上（只换类名和牌面），选中、取消、轮到谁时牌才能顺着过渡过去，不是瞬间跳。
+  // 节点一旦离开过文档就没有“变化前的样式”，过渡不会发生，所以别的部分换掉、手牌不动
+  const oldScene = app.querySelector(':scope > .scene');
+  const oldHand = oldScene?.querySelector(':scope > .hand');
+  const oldOv = app.querySelector(':scope > .overlay');
+  const html = `
   <div class="scene n${N} ${dealt && !first ? 'deal' : ''}">
     <div class="opps" style="--n:${opp.length}">${opp.map((i) => seatHtml(v, i, shown[i])).join('')}</div>
     <div class="stage">
@@ -590,7 +641,7 @@ function renderGame(v) {
         <div class="pile secret"><div class="row2">${stoneBack('sm').repeat(v.secretCount) || '<i class="nil">空</i>'}</div><span>密藏 <b>${v.secretCount}</b></span></div>
         ${v.open?.length ? `<div class="pile"><div class="row2">${v.open.map((n) => stone(n, 'sm')).join('')}</div><span>明置</span></div>` : ''}
       </div>
-      ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
+      ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}${k < v.combo && k >= comboShown ? ' new' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
       <div class="ctrl">
         ${v.isHost && !myTurn && cur && !cur.online ? '<button id="skipT" class="btn">跳过掉线者</button>' : ''}
       </div>
@@ -598,30 +649,58 @@ function renderGame(v) {
     <div class="merow">
       ${seatHtml(v, me, shown[me])}
       <div class="prompt ${myTurn ? 'go' : ''}">${prompt}</div>
-      ${myTurn && sp && playable(sel) ? '<button id="castT" class="btn primary cast">施放</button>' : ''}
+      ${myTurn && sp && playable(sel) ? `<button id="castT" class="btn primary cast ${castShownFor === sel ? 'still' : ''}">施放</button>` : ''}
       <button id="endT" class="btn endturn ${myTurn && v.casted ? 'ready' : ''}" ${myTurn && v.casted ? '' : 'disabled'}>结束回合</button>
     </div>
-    <aside class="logside"><h3>咒语记录</h3><ol>${logHtml(v)}</ol></aside>
+    <aside class="logside"><h3>咒语记录</h3><ol>${logHtml(v, logFresh)}</ol></aside>
     <div class="hand ${myTurn ? 'live' : ''}">${cards}</div>
   </div>
   ${v.phase === 'roundEnd' || v.phase === 'over' ? overlay(v) : ''}`;
+  if (oldHand && oldHand.children.length === 8) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const nScene = tpl.content.querySelector('.scene'), nHand = nScene.querySelector(':scope > .hand');
+    [...oldScene.children].forEach((c) => { if (c !== oldHand) c.remove(); });
+    [...nScene.children].forEach((c) => { if (c !== nHand) oldScene.insertBefore(c, oldHand); });
+    oldScene.className = nScene.className;
+    [...app.children].forEach((c) => { if (c !== oldScene) c.remove(); });
+    nScene.remove();
+    app.append(tpl.content);
+    syncHand(oldHand, nHand);
+  } else app.innerHTML = html;
   $('#logd ol').innerHTML = logHtml(v);
+  // 结算面板被收起：旧的那张挪到 body 上播完卷走再删
+  if (oldOv && !app.querySelector('.overlay')) {
+    document.body.appendChild(oldOv);
+    [oldOv, oldOv.firstElementChild].forEach((el) => { el.style.removeProperty('animation'); el.style.removeProperty('animation-delay'); });
+    oldOv.classList.add('out');
+    setTimeout(() => oldOv.remove(), 260);
+  }
+  comboShown = v.adv && v.phase === 'play' ? v.combo || 0 : 0;
+  flagKey = v.phase === 'play' && v.turn !== me ? `${v.round}-${v.turn}` : '';
+  castShownFor = $('#castT') ? sel : 0;
 
   layoutHand();
-  bindHand(v, playable);
-  // 施放按钮贴在选中的那张牌头顶上
-  const castBtn = $('#castT'), picked = app.querySelector('.slot.sel .card');
-  if (castBtn && picked) {
-    const r = picked.getBoundingClientRect();
-    castBtn.style.left = `${Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2))}px`;
-    castBtn.style.top = `${r.top - 10}px`;
+  handCtx = { playable };
+  bindHand();
+  // 施放按钮贴在选中的那张牌头顶上。牌还在升起的过渡里，按它升到位以后的位置算：
+  // 牌宽 168、高 240，以底边中点为原点放大到 1.02，再上移 --ty
+  const castBtn = $('#castT'), pickedSlot = app.querySelector('.slot.sel');
+  if (castBtn && pickedSlot) {
+    const r = pickedSlot.getBoundingClientRect(), cs = getComputedStyle(pickedSlot);
+    const dx = parseFloat(pickedSlot.style.getPropertyValue('--dx')) || 0, ty = parseFloat(cs.getPropertyValue('--ty')) || -30;
+    castBtn.style.left = `${Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2 + dx))}px`;
+    castBtn.style.top = `${r.bottom + ty - 240 * 1.02 - 10}px`;
   }
-  $('#castT')?.addEventListener('click', () => {
+  $('#castT')?.addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    if (b.disabled) return;
+    b.disabled = true; b.classList.add('gone');
     const c = app.querySelector(`.slot[data-n="${sel}"] .card`);
     if (c) { grabFrom(c, 0); c.parentElement.classList.add('away'); }
     cast(sel);
   });
-  $('#endT')?.addEventListener('click', () => { sfx.tick(); send({ type: 'end' }); });
+  $('#endT')?.addEventListener('click', (e) => { e.currentTarget.disabled = true; e.currentTarget.classList.remove('ready'); sfx.tick(); send({ type: 'end' }); });
   $('#skipT')?.addEventListener('click', () => { sfx.tick(); send({ type: 'skip' }); });
   $('#nextR')?.addEventListener('click', (e) => { e.currentTarget.disabled = true; sfx.pick(); send({ type: 'start' }); });
   app.querySelectorAll('.seat').forEach((el) => {
@@ -633,6 +712,17 @@ function renderGame(v) {
 
   if (dealt && !first) sfx.deal(HAND);
   if (fresh) runCast(v, ev);
+  // 这一下施法直接结束了本轮：结算面板等这段演出播完再落下（面板的 HTML 是在知道演出多长之前拼好的）
+  const ovEl = app.querySelector(':scope > .overlay:not(.still)');
+  if (ovEl && fresh) {
+    resultShownAt = Math.max(resultShownAt, fxUntil + 300);
+    const w = Math.max(0, resultShownAt - Date.now());
+    [ovEl, ovEl.firstElementChild].forEach((el) => { el.style.animationDelay = `${w}ms`; });
+    ovEl.style.setProperty('--w', `${w}ms`);
+  }
+  // 新补的符石等施法演出播完再落
+  const dd = Math.max(0, fxUntil - Date.now() - 300);
+  if (dd) app.querySelectorAll('.rack .stone.drawn').forEach((el) => el.style.setProperty('--dd', `${dd}ms`));
   if (fresh && ev.comboHit) setTimeout(() => turnBanner(`${v.players[ev.by].name} 三连击 +1 分`), Math.max(0, fxUntil - Date.now() - 300));
   if (v.phase === 'over') settleRank(v);
   if (v.phase === 'over' && prevPhase !== 'over' && !first) setTimeout(() => sfx.win(), Math.max(0, fxUntil - Date.now()));
@@ -648,10 +738,10 @@ function renderGame(v) {
 }
 
 // 记录：把「3 号「月神的祷言」」换成带颜色的编号徽记，读起来短
-function logHtml(v) {
-  return v.log.slice().reverse().map((l) => {
+function logHtml(v, fresh = false) {
+  return v.log.slice().reverse().map((l, k) => {
     const t = esc(l.text).replace(/(\d) 号「([^」]+)」(失败)?/g, (_, n, name, fail) => `<b class="ln" style="--c:${SPELLS[+n].color}">${n}</b>${name}${fail ? ' 失败' : ''}`);
-    return `<li class="${l.kind}">${t}</li>`;
+    return `<li class="${l.kind}${fresh && !k ? ' new' : ''}">${t}</li>`;
   }).join('');
 }
 
@@ -671,7 +761,8 @@ function flyPending() {
   const s = SPELLS[f.n], center = mid(stage);
   const el = fxNode('fx-card pending', center, `<div class="card big" style="--c:${s.color}">${cardInner(s, null)}</div>`);
   const w0 = el.getBoundingClientRect().width || 1;
-  el.animate([
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, fill: 'forwards' });
+  else el.animate([
     { transform: fxT(f.x - center.x, f.y - center.y, `scale(${f.w / w0}) rotate(${f.rot}deg)`) },
     { transform: fxT(0, 0, 'scale(1.04) rotate(-1deg)'), offset: .8 },
     { transform: fxT(0, 0, 'scale(1) rotate(0)') },
@@ -728,23 +819,63 @@ function runCast(v, ev) {
   if (ev.d[v.me]) { topHpLock = true; $('#tbHp b').textContent = `${Math.max(0, Math.min(v.players[v.me].maxHp, v.players[v.me].hp - ev.d[v.me]))}/${v.players[v.me].maxHp}`; setTimeout(() => { topHpLock = false; if (view) paintTop(view); }, dur); }
 }
 
-// 手牌：悬停抬起，点一下选中，往上拖出去直接施放
-function bindHand(v, playable) {
-  const stage = $('.stage');
+// 重画时手牌节点留着不动：类名和牌面换成新的，按下、弹回这些正在进行的状态留着
+const TRANSIENT = ['press', 'peek', 'back', 'drag', 'armed'];
+function syncHand(old, fresh) {
+  const olds = [...old.children], news = [...fresh.children];
+  news.forEach((s, k) => {
+    const o = olds[k], keep = TRANSIENT.filter((c) => o.classList.contains(c));
+    o.className = s.className; keep.forEach((c) => o.classList.add(c));
+    if (!o.classList.contains('sel')) o.style.removeProperty('--dx');
+    const oc = o.firstElementChild, nc = s.firstElementChild;
+    if (oc.innerHTML !== nc.innerHTML) oc.innerHTML = nc.innerHTML;
+  });
+  old.className = fresh.className;
+}
+
+// 手牌：悬停抬起，点一下选中，往上拖出去直接施放。
+// 事件只绑一次（节点会跨重画保留），用到的当前状态从 handCtx 里取
+let handCtx = { playable: () => false };
+const clamp = (a, x, b) => Math.max(a, Math.min(b, x));
+function bindHand() {
   app.querySelectorAll('.slot').forEach((slot) => {
+    if (slot._bound) return;
+    slot._bound = true;
     const n = +slot.dataset.n;
     const card = slot.firstElementChild;
-    let pid = null, sx = 0, sy = 0, moved = false;
+    let pid = null, sx = 0, sy = 0, moved = false, ptype = 'mouse';
+    // 拖动时的位置在 pointermove 里只记下来，每帧画一次；松手前的横向速度让牌往甩的方向歪
+    let px = 0, py = 0, lx = 0, vx = 0, raf = 0, rot = 0, mult = 1.28;
+    const stage = () => $('.stage');
+    const paintDrag = () => {
+      raf = 0;
+      if (!moved || pid == null) return;
+      const dx = px - sx, dy = py - sy;
+      vx *= .78;
+      rot = clamp(-16, dx / 26 + vx * 1.1, 16);
+      card.style.transform = `translate(${dx}px, ${dy - 16}px) rotate(${rot.toFixed(2)}deg) scale(calc(var(--s) * ${mult}))`;
+      const armed = dy < -Math.max(70, slot.offsetHeight * .55);
+      if (armed !== slot.classList.contains('armed')) { slot.classList.toggle('armed', armed); stage()?.classList.toggle('armed', armed); if (armed) sfx.tick(); }
+      if (Math.abs(vx) > .05) raf = requestAnimationFrame(paintDrag);
+    };
+    const clearPose = () => slot.classList.remove('press', 'peek');
     const reset = () => {
+      cancelAnimationFrame(raf); raf = 0;
       slot.classList.remove('drag', 'armed');
-      stage.classList.remove('drop', 'armed');
+      stage()?.classList.remove('drop', 'armed');
       card.style.transform = '';
+      // 弹回原位用稍长一点的过渡
+      slot.classList.add('back');
+      clearTimeout(slot._back); slot._back = setTimeout(() => slot.classList.remove('back'), 300);
     };
     slot.onpointerenter = (e) => { if (e.pointerType === 'mouse' && !dragging) sfx.tick(); };
     slot.onpointerdown = (e) => {
       if (e.button) return;
-      pid = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      pid = e.pointerId; sx = px = lx = e.clientX; sy = py = e.clientY; moved = false; vx = 0; ptype = e.pointerType;
       try { slot.setPointerCapture(pid); } catch {}
+      // 鼠标按下牌往下一压；手指按住牌抬起放大（触屏没有悬停，靠这个看清牌面）
+      slot.classList.add(ptype === 'mouse' ? 'press' : 'peek');
+      if (ptype !== 'mouse') { slot.style.zIndex = 45; }
     };
     slot.onpointerleave = () => { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); };
     slot.onpointermove = (e) => {
@@ -755,25 +886,34 @@ function bindHand(v, playable) {
         card.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 12 + 'deg');
       }
       if (pid !== e.pointerId) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
+      px = e.clientX; py = e.clientY;
       if (!moved) {
-        if (Math.hypot(dx, dy) < 9 || !playable(n)) return;
+        if (Math.hypot(px - sx, py - sy) < 9 || !handCtx.playable(n)) return;
         moved = true; dragging = true;
+        mult = ptype === 'mouse' ? 1.28 : 1.42;
+        clearPose();
+        slot.style.zIndex = '';
         slot.classList.add('drag');
-        stage.classList.add('drop');
+        stage()?.classList.add('drop');
         sfx.pick();
       }
-      const armed = dy < -Math.max(70, slot.offsetHeight * .55);
-      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-14, Math.min(14, dx / 18))}deg) scale(${armed ? .78 : .7})`;
-      if (armed !== slot.classList.contains('armed')) { slot.classList.toggle('armed', armed); stage.classList.toggle('armed', armed); if (armed) sfx.tick(); }
+      vx = vx * .5 + (px - lx) * .5; lx = px;
+      if (!raf) raf = requestAnimationFrame(paintDrag);
     };
     const up = (e, cancel) => {
       if (pid !== e.pointerId) return;
       pid = null;
+      slot.style.zIndex = '';
+      clearPose();
       if (moved) {
         const armed = slot.classList.contains('armed') && !cancel;
         dragging = false;
-        if (armed) { grabFrom(card, Math.max(-14, Math.min(14, (e.clientX - sx) / 18))); slot.classList.add('away'); slot.classList.remove('drag', 'armed'); stage.classList.remove('drop', 'armed'); cast(n); return; }
+        if (armed) {
+          cancelAnimationFrame(raf); raf = 0;
+          grabFrom(card, rot); slot.classList.add('away'); slot.classList.remove('drag', 'armed'); stage()?.classList.remove('drop', 'armed');
+          card.style.transform = '';
+          cast(n); return;
+        }
         reset();
         if (pendingRender) { pendingRender = false; render(); }
       } else if (!cancel) {
@@ -789,21 +929,33 @@ function bindHand(v, playable) {
 
 // 进阶规则：开局二选一天赋
 // 选天赋：两张天赋牌浮在塔里，各带一块刻着首字的符石；谁还在选，用一排肖像表示（还在选的会暗着呼吸）
+let draftChose = ''; // 刚点中、还没等到结果的天赋
 function renderDraft(v) {
   const mine = v.players[v.me];
   const card = (id, picked = false) => `<button type="button" class="t-card ${picked ? 'picked' : ''}" data-id="${id}" ${picked ? 'disabled' : ''}>
       <span class="t-rune" style="background-image:url(${HP}tal-${id}.webp)"></span><b>${TALENTS[id].name}</b><span class="t-desc">${TALENTS[id].desc}</span></button>`;
   const waitingN = v.players.filter((p) => !p.talent).length;
+  // 发牌动画只在第一次进来时播；别人选好了重画时不再重发一遍
+  const again = !!app.querySelector('.t-stage');
+  const settle = !v.offer && !!draftChose;
+  if (!v.offer) draftChose = '';
   app.innerHTML = `
-  <section class="t-stage">
+  <section class="t-stage ${again ? 'still' : ''}">
     <h1 class="t-title">${v.offer ? '选一个天赋' : '你的天赋'}</h1>
-    <div class="t-offers">${v.offer ? v.offer.map((id) => card(id)).join('') : card(mine.talent, true)}</div>
+    <div class="t-offers">${v.offer ? v.offer.map((id) => (draftChose ? card(id, false).replace('class="t-card ', `disabled class="t-card ${id === draftChose ? 'chosen' : 'dropped'} `) : card(id))).join('') : card(mine.talent, true).replace('class="t-card ', `class="t-card ${settle ? 'settle' : ''} `)}</div>
     <div class="t-who">${v.players.map((p, i) => `<span class="t-face ${p.talent ? 'done' : ''}" data-tip="${esc(p.name)}"><img src="${avatarUrl(p.av || p.name)}" alt=""></span>`).join('')}</div>
     ${v.isHost && !v.offer && waitingN ? '<button id="pickall" class="btn t-skip">替他人随机选</button>' : ''}
   </section>`;
   app.querySelectorAll('.t-card:not(.picked)').forEach((b) => {
     b.onpointerenter = (e) => { if (e.pointerType === 'mouse') sfx.tick(); };
-    b.onclick = () => { sfx.pick(); send({ type: 'pick', id: b.dataset.id }); };
+    // 点中的那张抬起发光，另一张沉下去；两张都立刻失效，等动作做完再发出去
+    b.onclick = () => {
+      if (b.disabled) return;
+      sfx.pick();
+      app.querySelectorAll('.t-card').forEach((x) => { x.disabled = true; x.classList.add(x === b ? 'chosen' : 'dropped'); });
+      draftChose = b.dataset.id;
+      setTimeout(() => send({ type: 'pick', id: b.dataset.id }), 200);
+    };
   });
   $('#pickall')?.addEventListener('click', () => { sfx.pick(); send({ type: 'pickall' }); });
 }
@@ -820,11 +972,11 @@ function overlay(v) {
   const wait = Math.max(0, resultShownAt - Date.now());
   const anim = wait ? `animation-delay:${wait}ms` : 'animation:none';
   return `
-  <div class="overlay" style="${anim}"><div class="scroll" style="${anim}">
+  <div class="overlay ${wait ? '' : 'still'}" style="${anim};--w:${wait}ms;--n:${v.players.length + 1}"><div class="scroll" style="${anim}">
     <h2>${over ? `${esc((v.winners || []).join('、'))} 获胜` : `第 ${v.round} 轮结束`}</h2>
     <ul class="why">${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-    <table><tr class="th"><td></td><td>本轮</td><td>总分</td></tr>${v.players.map((p, i) => `<tr class="${(v.winners || []).includes(p.name) && over ? 'champ' : ''} ${i === v.me ? 'me' : ''}"><td class="who2">${avatar(p, i)}<div><b>${esc(p.name)}${i === v.me ? '（你）' : ''}</b><small>${p.hp > 0 ? `剩 ${p.hp} 生命` : '倒下'}</small><div class="hands">${p.hand.map((n) => stone(n, 'xs')).join('') || '—'}</div></div></td><td class="g ${r.gain[i] ? '' : 'zero'}">+${r.gain[i] || 0}</td><td class="tot">${p.score}</td></tr>`).join('')}
-    <tr class="sec"><td class="who2"><div><small>密藏符石</small><div class="hands">${(v.secret || []).map((n) => stone(n, 'xs')).join('') || '—'}</div></div></td><td></td><td></td></tr></table>
+    <table><tr class="th"><td></td><td>本轮</td><td>总分</td></tr>${v.players.map((p, i) => `<tr style="--k:${i}" class="${(v.winners || []).includes(p.name) && over ? 'champ' : ''} ${i === v.me ? 'me' : ''}"><td class="who2">${avatar(p, i)}<div><b>${esc(p.name)}${i === v.me ? '（你）' : ''}</b><small>${p.hp > 0 ? `剩 ${p.hp} 生命` : '倒下'}</small><div class="hands">${p.hand.map((n) => stone(n, 'xs')).join('') || '—'}</div></div></td><td class="g ${r.gain[i] ? '' : 'zero'}" style="--k:${i}">+${r.gain[i] || 0}</td><td class="tot">${p.score}</td></tr>`).join('')}
+    <tr class="sec" style="--k:${v.players.length}"><td class="who2"><div><small>密藏符石</small><div class="hands">${(v.secret || []).map((n) => stone(n, 'xs')).join('') || '—'}</div></div></td><td></td><td></td></tr></table>
     ${over && rankDelta && rankDelta.key === `${v.room}-${v.gameNo}` ? `<div class="rankline">段位 ${tierHtml(rankDelta.before)}${rankDelta.after !== rankDelta.before ? `<i class="arrow"></i>${tierHtml(rankDelta.after)}` : ''}</div>` : ''}
     ${v.isHost ? `<button id="nextR" class="btn primary big">${over ? '再来一局' : '下一轮'}</button>` : `<p class="sub">等房主开始${over ? '新一局' : '下一轮'}</p>`}
   </div></div>`;

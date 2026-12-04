@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204161550';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261204161550';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204161550';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204161550';
-import { scoped } from '../../shared/account.js?v=20261204161550';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204161550';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204161550';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204161550';
-import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261204161550';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261204170214';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204170214';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204170214';
+import { scoped } from '../../shared/account.js?v=20261204170214';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204170214';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner, reduced } from './vfx.js?v=20261204170214';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -68,6 +68,23 @@ addEventListener('pointerover', (e) => {
 });
 addEventListener('pointerout', (e) => { const o = tipEl?.owner; if (o && !o.contains(e.relatedTarget)) hideTip(); });
 addEventListener('pointerdown', hideTip, true);
+// 触屏：iOS 上要有一个 touchstart 监听，按钮的 :active 按下效果才会出现；牌桌里长按不弹菜单、图片拖不走
+addEventListener('touchstart', () => {}, { passive: true });
+addEventListener('contextmenu', (e) => { if (e.target.closest?.('.scene, .topbar, #vfx')) e.preventDefault(); });
+addEventListener('dragstart', (e) => { if (e.target.closest?.('.scene, .topbar')) e.preventDefault(); });
+// 快速一点时 :active 往往一帧都画不出来：按下就挂 .press，至少留 90ms，保证手指能看到按下去的那一下
+const PRESSABLE = '.btn, button.ib, .por.clickable, .por.mine, .stool.addbot, .plate button.act, .letter, .deckbtn:not(.idle), .aved-grid button';
+addEventListener('pointerdown', (e) => {
+  const el = !e.button && e.target.closest?.(PRESSABLE);
+  if (!el || el.disabled) return;
+  el.classList.add('press');
+  const t0 = performance.now();
+  const off = () => {
+    removeEventListener('pointerup', off, true); removeEventListener('pointercancel', off, true);
+    setTimeout(() => el.classList.remove('press'), Math.max(0, 90 - (performance.now() - t0)));
+  };
+  addEventListener('pointerup', off, true); addEventListener('pointercancel', off, true);
+}, true);
 function setStatus(t) {
   const s = $('#status');
   s.textContent = t || '';
@@ -116,18 +133,26 @@ $('#btnRules').onclick = () => openDlg($('#rules'));
 $('#btnInvite').onclick = async () => {
   if (await copyText(inviteUrl(ROOM))) { sfx.coin(); toast('邀请链接已复制'); }
 };
+// 开关旁的铃：打开时晃两下，关上时轻轻一沉
+const ring = (box) => {
+  const bell = box.nextElementSibling;
+  if (!bell || reduced()) return;
+  bell.animate(box.checked
+    ? [{ rotate: '0deg' }, { rotate: '-22deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }]
+    : [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], { duration: box.checked ? 420 : 200, easing: 'ease-out' });
+};
 // 设置：音效开关、音量、回小镇
 $('#btnSet').onclick = () => {
   const d = $('#setd'), snd = $('#setSnd'), vol = $('#setVol');
   const fill = (r) => r.style.setProperty('--p', r.value + '%');
   snd.checked = soundOn(); vol.value = Math.round(getVolume() * 100); vol.disabled = !soundOn(); fill(vol);
-  snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.coin(); };
+  snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.coin(); ring(snd); };
   vol.oninput = () => { setVolume(vol.value / 100); fill(vol); };
   vol.onchange = () => sfx.coin();
   const mus = $('#setMus'), mvol = $('#setMusVol'), now = $('#setNow');
   const paintMusic = () => { mus.checked = musicOn(); mvol.disabled = !musicOn(); now.textContent = musicOn() && nowPlaying() ? nowPlaying() : ''; };
   mvol.value = Math.round(musicVolume() * 100); fill(mvol);
-  mus.onchange = () => { setMusicOn(mus.checked); sfx.coin(); paintMusic(); };
+  mus.onchange = () => { setMusicOn(mus.checked); sfx.coin(); paintMusic(); ring(mus); };
   mvol.oninput = () => { setMusicVolume(mvol.value / 100); fill(mvol); };
   $('#setCredit').textContent = MUSIC_CREDIT;
   const off = onMusicChange(paintMusic);
@@ -480,12 +505,29 @@ function renderGame(v) {
   lastRound = v.round; lastGame = v.gameNo;
 }
 
+// 按钮按下去以后保持“压住”的样子、不再接受点击，直到新画面把它换掉（防连点重复发送）
+const commit = (b) => { b.classList.add('sent'); b.blur(); };
+function bindActs() {
+  $('#btnPlay')?.addEventListener('click', (e) => { if (sel.size) commit(e.currentTarget); playSel(); });
+  $('#btnCall')?.addEventListener('click', (e) => { commit(e.currentTarget); sfx.pick(); send({ type: 'call' }); });
+}
+// 扣扳机：按住时击锤先扳起来、转轮往前顶一下；手指滑走就放下，松手才算扣
+function bindTrigger() {
+  const b = $('#btnPull'), stage = $('.stage');
+  if (!b || !stage) return;
+  const aim = (on) => { if (stage.classList.contains('aim') === on) return; stage.classList.toggle('aim', on); if (on) sfx.tick(); };
+  b.addEventListener('pointerdown', (e) => { if (!e.button) aim(true); });
+  const drop = () => setTimeout(() => { if (!b.classList.contains('sent')) aim(false); }, 0);
+  b.addEventListener('pointerup', drop);
+  b.addEventListener('pointercancel', drop);
+  b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') drop(); });
+  b.addEventListener('click', () => { aim(true); commit(b); $('#btnSpin')?.classList.add('sent'); send({ type: 'pull' }); });
+}
 function bindGame(v) {
   bindHand(v);
-  $('#btnPlay')?.addEventListener('click', () => playSel());
-  $('#btnCall')?.addEventListener('click', () => { sfx.pick(); send({ type: 'call' }); });
-  $('#btnPull')?.addEventListener('click', (e) => { e.currentTarget.disabled = true; send({ type: 'pull' }); });
-  $('#btnSpin')?.addEventListener('click', (e) => { e.currentTarget.disabled = true; send({ type: 'spin' }); });
+  bindActs();
+  bindTrigger();
+  $('#btnSpin')?.addEventListener('click', (e) => { commit(e.currentTarget); $('#btnPull')?.classList.add('sent'); send({ type: 'spin' }); });
   $('#again')?.addEventListener('click', () => send({ type: 'start' }));
   app.querySelectorAll('.seat .por').forEach((el) => {
     const i = +el.closest('.seat').dataset.i;
@@ -504,6 +546,23 @@ function playSel(extra) {
 }
 
 // 手牌：悬停放大，点一下选中，往上拖到桌面出牌（连同已选的）
+// 按下就有反馈（.press 抬一点），松手才算点；拖起来以后牌跟着手指走，按移动速度左右倾斜
+function syncPlayBtn() {
+  const b = $('#btnPlay');
+  if (!b) return;
+  const n = sel.size, was = b.textContent;
+  b.disabled = !n;
+  b.textContent = n ? `出牌 ${n}` : '出牌';
+  if (n && b.textContent !== was && !reduced()) b.animate([{ scale: 1.08 }, { scale: 1 }], { duration: 200, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+}
+function deny(slot) {
+  toast(`一次最多 ${MAX_PLAY} 张`, true);
+  const card = slot.firstElementChild;
+  slot.classList.add('deny');
+  setTimeout(() => slot.classList.remove('deny'), 320);
+  if (!reduced()) card.animate([{ translate: '0 0' }, { translate: '-8px 0' }, { translate: '7px 0' }, { translate: '-5px 0' }, { translate: '3px 0' }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
+  navigator.vibrate?.(30);
+}
 function bindHand(v) {
   const hand = $('.hand');
   if (!hand) return;
@@ -512,52 +571,73 @@ function bindHand(v) {
   hand.querySelectorAll('.slot').forEach((slot) => {
     const id = +slot.dataset.id;
     const card = slot.firstElementChild;
-    let pid = null, sx = 0, sy = 0, moved = false;
+    let pid = null, sx = 0, sy = 0, sy0 = 0, moved = false, armed = false;
+    let dx = 0, dy = 0, lx = 0, lt = 0, vx = 0, tilt = 0, sc = 1, raf = 0;
+    // 拖动中每帧画一次：倾斜和缩放都向目标值缓动，手停下来牌也会慢慢摆正
+    const paint = () => {
+      tilt += (Math.max(-16, Math.min(16, vx * 12)) - tilt) * .22;
+      vx *= .82;
+      sc += ((armed ? .85 : 1.1) - sc) * .3;
+      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${tilt.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      raf = requestAnimationFrame(paint);
+    };
     slot.onpointerenter = (e) => { if (e.pointerType === 'mouse' && !dragging) sfx.tick(); };
     slot.onpointerdown = (e) => {
       if (e.button) return;
-      pid = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      pid = e.pointerId; sx = lx = e.clientX; sy = sy0 = e.clientY; lt = e.timeStamp; moved = false; armed = false;
+      slot.classList.add('press');
       try { slot.setPointerCapture(pid); } catch {}
     };
     slot.onpointermove = (e) => {
       if (pid !== e.pointerId) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
+      dx = e.clientX - sx; dy = e.clientY - sy;
       if (!moved) {
         if (Math.hypot(dx, dy) < 9 || !live) return;
         moved = true; dragging = true;
+        slot.classList.remove('press');
         slot.classList.add('drag');
+        hand.classList.add('dragging');
         table.classList.add('drop');
         sfx.pick();
+        // 从牌当前的样子（悬停放大或选中抬起）接着拖，不先跳回原位
+        const m = new DOMMatrix(getComputedStyle(card).transform);
+        sy -= m.f; sc = Math.hypot(m.a, m.b) || 1; dy = e.clientY - sy;
+        raf = requestAnimationFrame(paint);
       }
-      const armed = dy < -Math.max(80, slot.offsetHeight * .6);
-      card.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-12, Math.min(12, dx / 20))}deg) scale(${armed ? .85 : 1.05})`;
-      if (armed !== slot.classList.contains('armed')) { slot.classList.toggle('armed', armed); table.classList.toggle('armed', armed); if (armed) sfx.tick(); }
+      const dt = Math.max(1, e.timeStamp - lt);
+      vx = vx * .5 + ((e.clientX - lx) / dt) * .5; lx = e.clientX; lt = e.timeStamp;
+      // 判定看手指实际往上拖了多远，不算牌原本悬停/选中时抬起的那一截
+      const a = e.clientY - sy0 < -Math.max(80, slot.offsetHeight * .6);
+      if (a !== armed) { armed = a; slot.classList.toggle('armed', a); table.classList.toggle('armed', a); if (a) sfx.tick(); }
     };
     const up = (e, cancel) => {
       if (pid !== e.pointerId) return;
       pid = null;
+      slot.classList.remove('press');
       if (moved) {
-        const armed = slot.classList.contains('armed') && !cancel;
+        cancelAnimationFrame(raf);
+        const go = armed && !cancel;
         dragging = false;
         slot.classList.remove('drag', 'armed');
+        hand.classList.remove('dragging');
         table.classList.remove('drop', 'armed');
-        if (armed) { playSel(id); return; }
+        if (go) { playSel(id); return; }
+        // 没拖到桌上：去掉内联位置，牌按自己的过渡弹回手里
         card.style.transform = '';
         pump();
       } else if (!cancel && live) {
         if (sel.has(id)) sel.delete(id);
-        else if (sel.size >= MAX_PLAY) { toast(`一次最多 ${MAX_PLAY} 张`, true); return; }
+        else if (sel.size >= MAX_PLAY) return deny(slot);
         else sel.add(id);
         sfx.pick();
         slot.classList.toggle('sel', sel.has(id));
-        const acts = $('.acts');
-        if (acts) acts.outerHTML = actionsHtml(view);
-        $('#btnPlay')?.addEventListener('click', () => playSel());
-        $('#btnCall')?.addEventListener('click', () => { sfx.pick(); send({ type: 'call' }); });
+        if (sel.has(id) && !reduced()) card.animate([{ scale: 1.08 }, { scale: 1 }], { duration: 220, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+        syncPlayBtn();
       }
     };
     slot.onpointerup = (e) => up(e, false);
     slot.onpointercancel = (e) => up(e, true);
+    slot.onlostpointercapture = (e) => up(e, true);
   });
 }
 
@@ -584,8 +664,22 @@ const deckPile = () => `<span class="dpile">${[0, 1, 2].map((k) => backCard('', 
 
 // ---------- 大厅：开局前的同一张牌桌，人就坐在牌局里的座位上 ----------
 const LOBBY_POS = ['me', 'l', 't', 'r'];
+let lobbyWho = null; // 上一次大厅里坐着谁，新来的人弹一下
+const whoKey = (p) => `${p.name}|${p.av}`;
+// 被请走的人：留一个替身在原处缩下去淡掉，新画面同时换上空座
+function ghostOut(el) {
+  if (!el || reduced()) return;
+  const r = el.getBoundingClientRect();
+  const g = el.cloneNode(true);
+  g.classList.remove('arrive');
+  g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;transform:none;z-index:60;pointer-events:none`;
+  document.body.appendChild(g);
+  g.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .7, translate: '0 10px' }], { duration: 220, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).onfinish = () => g.remove();
+}
 function renderLobby(v) {
   const n = v.players.length;
+  const prevWho = lobbyWho;
+  lobbyWho = new Set(v.players.map(whoKey));
   const seats = Array.from({ length: MAX_P }, (_, rel) => {
     const i = (v.me + rel) % MAX_P;
     return { rel, i, p: i < n ? v.players[i] : null };
@@ -600,7 +694,7 @@ function renderLobby(v) {
       </div>`;
     const tags = [i === 0 ? '房主' : '', p.bot ? '机器人' : '', p.online ? '' : '掉线'].filter(Boolean).join(' · ');
     return `
-      <div class="seat lob pos-${pos} ${p.online ? '' : 'off'}" data-i="${i}" style="--c:${AV_COLORS[i % 4]}">
+      <div class="seat lob pos-${pos} ${p.online ? '' : 'off'} ${prevWho && !prevWho.has(whoKey(p)) ? 'arrive' : ''}" data-i="${i}" style="--c:${AV_COLORS[i % 4]}">
         <div class="por ${rel === 0 ? 'mine' : ''}" ${rel === 0 ? 'data-tip="换形象" role="button" tabindex="0"' : ''}>${avImg(p)}</div>
         <div class="plate"><b>${esc(p.name)}</b><span class="meta">${tierHtml(p.stars)}${tags ? `<small>${tags}</small>` : ''}</span>${rel === 0 ? '<button class="act" id="avBtn">换形象</button>' : ''}${v.isHost && rel > 0 ? `<button class="act kick" data-k="${i}">请走</button>` : ''}</div>
       </div>`;
@@ -628,7 +722,7 @@ function renderLobby(v) {
   const openAv = () => openAvatar();
   app.querySelector('.por.mine')?.addEventListener('click', openAv);
   $('#avBtn')?.addEventListener('click', openAv);
-  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => { sfx.pick(); send({ type: 'kick', id: v.ids?.[+b.dataset.k] }); });
+  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => { sfx.pick(); ghostOut(b.closest('.seat')); send({ type: 'kick', id: v.ids?.[+b.dataset.k] }); });
   app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
 }
 // 换形象：弹出肖像选择
@@ -666,6 +760,7 @@ function apply(v, quiet) {
   paintTop(v);
   if (v.me < 0) { app.innerHTML = '<section class="panel"><h1>你不在这一局里</h1><a class="btn" href="./">回去</a></section>'; return; }
   if (v.phase === 'lobby') { hideTip(); renderLobby(v); return; }
+  lobbyWho = null;
   const ev = v.ev;
   const fresh = !quiet && prev && prev.phase !== 'lobby' && ev && prev.ev && ev.k > prev.ev.k;
   // 出牌前记下自己那几张牌的位置，好让它们从手里飞出去
@@ -673,7 +768,11 @@ function apply(v, quiet) {
     ? ev.ids.map((id) => { const el = app.querySelector(`.slot[data-id="${id}"] .pc`); return el ? { ...mid(el), f: el.dataset.f } : null; })
     : null;
   if (v.phase === 'over') settleRank(v);
+  const before = handRects(), hadStage = !!app.querySelector('.stage');
   renderGame(v);
+  // 舞台已经在场时重画（比如扣下扳机），不再从黑里淡入一遍，免得整块闪一下
+  if (hadStage) app.querySelector('.stage')?.classList.add('cont');
+  slideHand(before);
   if (!fresh) { if (!prev || prev.phase === 'lobby') introDeal(v, !prev); return; }
   if (ev.type === 'deal') { introDeal(v); banner(`第 ${v.round} 轮 · ${FACE_NAME[v.target]}`, 'round'); }
   else if (ev.type === 'play') animPlay(v, ev, from);
@@ -681,6 +780,23 @@ function apply(v, quiet) {
   else if (ev.type === 'spin') animSpin(v, ev);
   else if (ev.type === 'pull') animPull(v, ev);
   myTurnCue(v, prev);
+}
+
+// 手牌重画前后对一下位置：出掉几张后，剩下的牌滑过去合拢，而不是一下跳到新位置
+function handRects() {
+  const m = new Map();
+  app.querySelectorAll('.hand .slot').forEach((s) => m.set(s.dataset.id, s.getBoundingClientRect()));
+  return m;
+}
+function slideHand(before) {
+  if (!before.size || reduced()) return;
+  app.querySelectorAll('.hand .slot').forEach((s) => {
+    const a = before.get(s.dataset.id);
+    if (!a) return;
+    const b = s.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) + Math.abs(dy) < 1) return;
+    s.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  });
 }
 
 function myTurnCue(v, prev) {
@@ -729,7 +845,11 @@ function animPlay(v, ev, from) {
     flyCard(a, { ...b, w: c.offsetWidth }, {
       w: c.offsetWidth, delay: j * 90, dur: 480, face: from?.[j] ? FACE_IMG[from[j].f] : '',
       rot: parseFloat(c.style.getPropertyValue('--r')) || 0,
-      onEnd: () => c.classList.remove('incoming'),
+      onEnd: () => {
+        c.classList.remove('incoming');
+        // 落桌：先压扁一点再弹回，像拍在木头上
+        if (!reduced()) c.animate([{ scale: 1.12 }, { scale: .96, offset: .45 }, { scale: 1 }], { duration: 200, easing: 'ease-out' });
+      },
     });
   });
   sfx.slide(ev.n);
@@ -793,6 +913,8 @@ function animPull(v, ev) {
   const stage = $('.stage');
   if (!stage) return;
   stage.classList.add('armed', 'judged', 'pulling');
+  // 自己扣的：击锤在按下时已经扳起，接着这个姿势往下演
+  if (ev.who === v.me) stage.querySelector('.gun')?.classList.add('cocked');
   const verdict = ev.dead ? 'bang' : 'safe';
   stage.classList.remove(verdict);
   const res = stage.querySelector('.result');

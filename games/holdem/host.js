@@ -1,8 +1,8 @@
 // 德州扑克 · 房间：房主浏览器做裁判、心跳、掉线检测、道具转发，外加机器人。
 // 和 shared/room.js 同一套协议，多了两件事：机器人不发消息、不算掉线；轮到机器人时由房主页面替它决策。
-import { hostRoom, joinRoom } from '../../shared/net.js?v=20261204161550';
-import * as engine from './engine.js?v=20261204161550';
-import { decide, BOT_NAMES, BOT_FACES } from './bots.js?v=20261204161550';
+import { hostRoom, joinRoom } from '../../shared/net.js?v=20261204170214';
+import * as engine from './engine.js?v=20261204170214';
+import { decide, BOT_NAMES, BOT_FACES } from './bots.js?v=20261204170214';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 

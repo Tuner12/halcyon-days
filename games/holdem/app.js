@@ -1,12 +1,12 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204161550';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204161550';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261204161550';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261204161550';
-import * as engine from './engine.js?v=20261204161550';
-import { runTable } from './host.js?v=20261204161550';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204161550';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204161550';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid } from './vfx.js?v=20261204161550';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261204170214';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261204170214';
+import * as engine from './engine.js?v=20261204170214';
+import { runTable } from './host.js?v=20261204170214';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204170214';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid, bump, landIn, still } from './vfx.js?v=20261204170214';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);
@@ -76,6 +76,42 @@ $('#btnSet').onclick = () => {
   $('#setd').showModal();
 };
 startMusic('council');
+
+// ---------- 手感：按下当下就沉（不等浏览器迟一拍的 :active），长按不弹系统菜单，弹窗点外面就收 ----------
+const PRESS = '.act, .pre, .step, .pa, .dock .btn, .smenu button, .seg button, .score .kick, dialog form button, dialog form .setleave, button.ib, .seat .ava, .seat.empty .chair, .panel a.btn, .h-kick, .h-obj, .setrow, .tg';
+let downEl = null;
+const release = () => { downEl?.classList.remove('down'); downEl = null; document.querySelector('.mine.peek')?.classList.remove('peek'); peeking = false; };
+let peeking = false;
+document.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  const b = e.target.closest?.(PRESS);
+  if (b && !b.disabled && !b.classList.contains('ro')) { downEl?.classList.remove('down'); b.classList.add('down'); downEl = b; }
+  // 按住自己的底牌：抬起来看
+  const m = e.target.closest?.('.mine');
+  if (m && e.pointerType !== 'mouse') { m.classList.add('peek'); peeking = true; }
+}, { passive: true });
+document.addEventListener('pointerup', release, { passive: true });
+document.addEventListener('pointercancel', release, { passive: true });
+addEventListener('blur', release);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.scene, .gate.chamber, .smenu, .dock')) e.preventDefault(); });
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => {
+  if (e.target !== d) return;
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+}));
+// 数字从旧值滚到新值
+function rollNum(el, from, to, d = 600) {
+  if (!el || from === to) return;
+  if (still()) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / d);
+    el.textContent = fmt(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+    if (k < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  el.textContent = fmt(from);
+  requestAnimationFrame(step);
+}
 $('#btnRoster').onclick = () => { paintRoster(); $('#roster').showModal(); };
 
 // ---------- 进门：共用的场景式入口（议事厅讲台上的名册） ----------
@@ -88,7 +124,7 @@ function bindCoins() {
     b.onpointerenter = (e) => { if (e.pointerType === 'mouse') sfx.hover(); };
     b.onclick = () => {
       sfx.coins(2);
-      b.firstElementChild.animate([{ transform: 'translateY(0) rotateY(0)' }, { transform: 'translateY(-1.6em) rotateY(540deg)', offset: .5 }, { transform: 'translateY(0) rotateY(1080deg)' }], { duration: 620, easing: 'cubic-bezier(.3,.7,.3,1)' });
+      if (!still()) b.firstElementChild.animate([{ transform: 'translateY(0) rotateY(0)' }, { transform: 'translateY(-1.6em) rotateY(540deg)', offset: .5 }, { transform: 'translateY(0) rotateY(1080deg)' }], { duration: 620, easing: 'cubic-bezier(.3,.7,.3,1)' });
     };
   });
 }
@@ -114,6 +150,7 @@ const avImg = (p) => `<img src="${avatarUrl(p.av || p.name)}" alt="" onerror="th
 const nextOf = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 // 画框（按行从左到右）对应的座位号：顺着画框往下点，人在桌边也是散开坐的
 const FRAME_SEAT = [0, 4, 5, 2, 7, 3, 6, 1, 8];
+let lobbySeen = null;
 function renderLobby(v) {
   const n = v.players.filter(Boolean).length;
   const host = v.isHost;
@@ -132,6 +169,8 @@ function renderLobby(v) {
   }).join('');
   const canGo = host && n >= MIN_P;
   const ro = host ? '' : 'ro';
+  const was = lobbySeen;
+  lobbySeen = { faces: v.players.map((p) => (p ? avatarUrl(p.av || p.name) : '')), stack: v.stack, bb: v.bb, timer: v.timer };
   app.innerHTML = `
   <section class="gate chamber"><div class="g-scene">
     <span class="h-code" title="房间号">${esc(v.room)}</span>
@@ -142,8 +181,23 @@ function renderLobby(v) {
     <button type="button" class="h-obj h-scroll" id="cp" title="复制邀请链接"><span class="h-val">邀请</span></button>
     <button type="button" class="g-go ${canGo ? '' : 'idle'}" id="go" ${canGo ? '' : 'disabled'}><b>${host ? '开始' : '稍候'}</b></button>
   </div></section>`;
+  FRAME_SEAT.forEach((s, f) => {
+    const now = lobbySeen.faces[s], old = was?.faces[s];
+    const fr = app.querySelector(`.h-seat.s${f} .h-face`);
+    if (!fr || now === old) return;
+    if (now) fr.querySelector('img')?.classList.add('fresh');
+    else if (old) {
+      const g = document.createElement('img');
+      g.className = 'h-gone'; g.src = old; g.alt = '';
+      fr.appendChild(g);
+      setTimeout(() => g.remove(), 300);
+    }
+  });
+  if (was) [['oStack', 'stack'], ['oBlinds', 'bb'], ['oTimer', 'timer']].forEach(([id, k]) => {
+    if (was[k] !== v[k]) { bump(app.querySelector(`#${id} .h-val`), 0, 1.25); bump(app.querySelector(`#${id} > :first-child`), 40, 1.12); }
+  });
   $('#cp').onclick = async () => {
-    if (!await copyInvite()) return;
+    if (!await copyInvite() || still()) return;
     $('#cp')?.animate([{ translate: '-50% -50%' }, { translate: '-50% calc(-50% - .8em)' }, { translate: '-50% -50%' }], { duration: 320, easing: 'cubic-bezier(.3,1.6,.5,1)' });
   };
   if (canGo) $('#go').onclick = () => { sfx.press(); room.send({ type: 'start' }); };
@@ -512,9 +566,10 @@ function renderTable(v) {
     if (ch >= 0) final = `<div class="final" style="left:${g.cx}px;top:${g.cy}px;--d:${ms(tl.pay + LAND + 500)}"><img class="crown" src="${ART}coin-royal.webp" alt=""><div class="fplate"><b>${esc(v.players[ch].name)}</b><span class="chips"><img src="${ART}coin-gold.webp" alt=""><b>${fmt(v.players[ch].chips)}</b></span></div></div>`;
   }
 
+  const oldDock = prev ? app.querySelector('.dock.myturn:not(.ghost)') : null;
   const sceneCls = ['scene', g.wide ? 'wide' : 'stack', g.small && 'small', g.short && 'short', g.xs && 'xs', v.phase, final && 'over'].filter(Boolean).join(' ');
   app.innerHTML = `
-  <div class="${sceneCls}" style="--cx:${g.cx}px;--cy:${g.cy}px;--rx:${g.rx}px;--ry:${g.ry}px;--hi:${ms(tl.hi)};--pay:${ms(tl.pay)};--fin:${ms(tl.pay + LAND + 500)}">
+  <div class="${sceneCls}" style="--cx:${g.cx}px;--cy:${g.cy}px;--rx:${g.rx}px;--ry:${g.ry}px;--hi:${ms(tl.hi)};--pay:${ms(tl.pay)};--fin:${ms(tl.pay + LAND + 500)};--sd:${ms(tl.deal)}">
     <div class="table ${g.hz ? '' : 'vert'}"></div>
     <div class="center">
       <div class="pot ${potShown ? '' : 'none'} ${res ? 'paying' : ''}">${potAmt > 0 ? potHtml(potAmt) : ''}${v.pot > 0 ? `<span class="pv"><i>底池</i><b>${fmt(v.pot)}</b></span>` : ''}</div>
@@ -540,6 +595,8 @@ function renderTable(v) {
     });
   }
   countUp();
+  dockMotion(v, oldDock);
+  if (peeking) app.querySelector('.mine')?.classList.add('peek');
   bind(v);
   if (room.isHost && v.phase === 'done' && settled(v) && v.players.some((p) => p?.bot && p.chips <= 0)) setTimeout(() => room.rebuyBots(), 0);
   effects(v, g);
@@ -558,9 +615,32 @@ function renderTable(v) {
 }
 let refreshT = null;
 const FACE_UP = 300;
+// 行动区：内容换了一种（轮到自己 / 预选 / 发下一手）才做入场；轮到自己的那块点完后留个残影沉下去
+let dockKey = '';
+function dockMotion(v, oldDock) {
+  const d = app.querySelector('.dock');
+  if (!d) return;
+  const turn = d.classList.contains('myturn');
+  const key = turn ? `t${v.actSeq}` : [d.querySelector('.preacts') && `p${v.handNo}`, ...[...d.querySelectorAll('.extra button')].map((b) => b.id + v.handNo)].filter(Boolean).join('|');
+  if (key && key !== dockKey && prev) d.classList.add('enter');
+  dockKey = key;
+  if (oldDock && !turn) {
+    oldDock.classList.add('ghost');
+    oldDock.classList.remove('enter');
+    oldDock.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    $('.scene').appendChild(oldDock);
+    const kf = still() ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 16px' }];
+    oldDock.animate(kf, { duration: 200, delay: 60, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'both' }).onfinish = () => oldDock.remove();
+  }
+}
 // 铭牌上的筹码数变多（赢钱落地、补码）时从旧数滚到新数，金色闪一下
 const shownChips = {};
+let shownPot = 0;
 function countUp() {
+  const pv = app.querySelector('.pot .pv b');
+  const pot = view?.pot || 0;
+  if (pv && prev && pot > shownPot && view.handNo === prev.handNo) rollNum(pv, shownPot, pot, 260);
+  shownPot = pot;
   app.querySelectorAll('.seat[data-s] .chips b[data-n]').forEach((b) => {
     const s = +b.closest('.seat').dataset.s, n = +b.dataset.n, was = shownChips[s];
     shownChips[s] = n;
@@ -580,21 +660,30 @@ function countUp() {
 function bind(v) {
   const me = v.me, mp = v.players[me];
   const go = (a) => { sfx.press(); room.send(a); };
-  const act = (a) => {
+  const act = (a, btn) => {
     if (sentSeq === v.actSeq) return;
     const seq = sentSeq = v.actSeq;
+    btn?.classList.add('picked');
     app.querySelector('.dock')?.classList.add('sent');
     go(a);
     // 消息丢了也别把人锁死：4 秒还没回音就放开
     setTimeout(() => { if (sentSeq === seq) { sentSeq = -1; app.querySelector('.dock')?.classList.remove('sent'); } }, 4000);
   };
-  $('#aFold')?.addEventListener('click', () => act({ type: 'fold' }));
-  $('#aCheck')?.addEventListener('click', () => act({ type: 'check' }));
-  $('#aCall')?.addEventListener('click', () => act({ type: 'call' }));
+  $('#aFold')?.addEventListener('click', (e) => act({ type: 'fold' }, e.currentTarget));
+  $('#aCheck')?.addEventListener('click', (e) => act({ type: 'check' }, e.currentTarget));
+  $('#aCall')?.addEventListener('click', (e) => act({ type: 'call' }, e.currentTarget));
   if (mp && $('#aRaise')) {
     const { cap, minTo } = sizing(v, mp);
+    let rollA = null;
     const setR = (x, quiet) => {
+      const was = raiseVal;
       raiseVal = Math.max(minTo, Math.min(cap, Math.round(+x || 0)));
+      // 金额变了：数字从变化的方向滚进来（加往上、减往下）
+      if (raiseVal !== was && $('#rv')) {
+        rollA?.cancel();
+        const up = raiseVal > was;
+        rollA = $('#rv').animate(still() ? [{ opacity: .4 }, { opacity: 1 }] : [{ translate: `0 ${up ? 9 : -9}px`, opacity: .3 }, { translate: '0 0', opacity: 1 }], { duration: 140, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
       $('#rr').value = raiseVal;
       $('#rr').style.setProperty('--p', ((raiseVal - minTo) / Math.max(1, cap - minTo) * 100).toFixed(1) + '%');
       $('#aRaise span').textContent = raiseVal >= cap ? '全下' : (v.currentBet ? '加注到' : '下注');
@@ -614,14 +703,31 @@ function bind(v) {
     };
     $('#rr').onchange = () => sfx.coins(1);
     app.querySelectorAll('.pre').forEach((b) => b.onclick = () => setR(b.dataset.to));
-    app.querySelectorAll('.step').forEach((b) => b.onclick = () => setR(raiseVal + (+b.dataset.d) * v.bb));
-    $('#aRaise').onclick = () => act(raiseVal >= cap ? { type: 'allin' } : { type: 'raise', to: raiseVal });
+    // 加减钮：按一下走一个大盲，按住不放连续走
+    app.querySelectorAll('.step').forEach((b) => {
+      const d = +b.dataset.d;
+      let rep = null;
+      const stop = () => { clearTimeout(rep); rep = null; };
+      const once = () => { const was = raiseVal; setR(raiseVal + d * v.bb); return raiseVal !== was; };
+      b.onpointerdown = (e) => {
+        if (e.button) return;
+        try { b.setPointerCapture(e.pointerId); } catch {}
+        once();
+        const loop = (t) => { rep = setTimeout(() => { if (b.isConnected && once()) loop(70); else stop(); }, t); };
+        loop(380);
+      };
+      b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
+      b.onclick = (e) => { if (e.detail === 0) setR(raiseVal + d * v.bb); };
+    });
+    $('#aRaise').onclick = (e) => act(raiseVal >= cap ? { type: 'allin' } : { type: 'raise', to: raiseVal }, e.currentTarget);
   }
   app.querySelectorAll('[data-pre]').forEach((b) => b.onclick = () => {
-    preAct = preAct === b.dataset.pre ? null : b.dataset.pre;
+    const k = b.dataset.pre;
+    preAct = preAct === k ? null : k;
     preBet = v.currentBet;
     sfx.tick();
     render();
+    app.querySelector(`[data-pre="${k}"]`)?.classList.add('pop');
   });
   $('#rebuy')?.addEventListener('click', () => go({ type: 'rebuy' }));
   $('#reset')?.addEventListener('click', () => go({ type: 'reset' }));
@@ -639,8 +745,17 @@ function bind(v) {
 }
 
 let menuEl = null;
+// 收起空座菜单：缩回去再拿掉
+function closeMenu() {
+  const m = menuEl;
+  if (!m) return;
+  menuEl = null;
+  m.style.pointerEvents = 'none';
+  const kf = still() ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }];
+  m.animate(kf, { duration: 120, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).onfinish = () => m.remove();
+}
 function seatMenu(anchor, s, v) {
-  closePropMenu(); menuEl?.remove();
+  closePropMenu(); closeMenu();
   const mp = v.players[v.me];
   const items = [];
   if (!(v.phase === 'hand' && mp?.inHand)) items.push(['move', '坐这里']);
@@ -652,14 +767,17 @@ function seatMenu(anchor, s, v) {
   document.body.appendChild(menuEl);
   const r = anchor.getBoundingClientRect();
   menuEl.style.left = Math.max(8, Math.min(innerWidth - menuEl.offsetWidth - 8, r.left + r.width / 2 - menuEl.offsetWidth / 2)) + 'px';
-  menuEl.style.top = Math.min(innerHeight - menuEl.offsetHeight - 8, r.bottom + 6) + 'px';
+  const top = Math.min(innerHeight - menuEl.offsetHeight - 8, r.bottom + 6);
+  menuEl.style.top = top + 'px';
+  menuEl.classList.toggle('above', top < r.bottom);
   menuEl.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    menuEl.remove(); menuEl = null;
+    closeMenu();
     sfx.seal();
     if (b.dataset.k === 'move') room.send({ type: 'move', seat: s }); else room.addBot(s);
   };
-  setTimeout(() => document.addEventListener('pointerdown', (e) => { if (menuEl && !menuEl.contains(e.target)) { menuEl.remove(); menuEl = null; } }, { once: true }), 0);
+  const mine = menuEl;
+  setTimeout(() => document.addEventListener('pointerdown', (e) => { if (menuEl === mine && !mine.contains(e.target)) closeMenu(); }, { once: true }), 0);
 }
 
 // 预选动作：轮到自己时自动执行
@@ -703,15 +821,21 @@ function effects(v, g) {
     // 自己的气泡放在头像右侧，不压自己的底牌和牌型
     const sayAt = s === v.me ? { x: at.x + (g.small ? 64 : 92), y: at.y - 8 } : { x: at.x, y: up ? at.y + (g.small ? 84 : 64) : at.y - (g.small ? 40 : 50) };
     if (!same) {
-      if (p.bet && v.phase === 'hand') { const b = app.querySelector(`.bet[data-s="${s}"]`); if (b) flyCoins(at, mid(b), p.bet, 250); }
+      if (p.bet && v.phase === 'hand') { const b = app.querySelector(`.bet[data-s="${s}"]`); if (b) landIn(b, flyCoins(at, mid(b), p.bet, 250) - 120); }
       return;
     }
     if (p.folded && !q.folded) {
       bubble(sayAt, '弃牌', 'fold'); sfx.fold();
       if (s !== v.me) { flyBack(at, { x: g.cx, y: g.cy }, 0, -10); flyBack(at, { x: g.cx, y: g.cy }, 60, 12); }
+      else {
+        // 自己弃牌：两张牌背从手上飞回桌心，原处的牌压暗沉下去
+        const m = app.querySelector('.mine');
+        m?.classList.add('fresh');
+        m?.querySelectorAll('.pc').forEach((c, k) => flyBack(mid(c), { x: g.cx, y: g.cy }, k * 50, k ? 7 : -7, c.offsetWidth));
+      }
     } else if (p.bet > q.bet) {
       const b = app.querySelector(`.bet[data-s="${s}"]`);
-      if (b) flyCoins(at, mid(b), p.bet - q.bet);
+      if (b) { const end = flyCoins(at, mid(b), p.bet - q.bet); if (q.bet) bump(b, end - 160); else landIn(b, end - 140); }
       setTimeout(() => (p.allin ? sfx.shove() : sfx.coins(3)), 220);
       const word = p.allin ? '全下' : p.last === '加注' ? `加注 ${fmt(p.bet)}` : p.last === '下注' ? `下注 ${fmt(p.bet)}` : '跟注';
       bubble(sayAt, word, p.allin ? 'allin' : '');
@@ -729,12 +853,15 @@ function effects(v, g) {
     if (moved.length && (p0.street !== v.street || v.phase === 'done')) {
       const to = potPt();
       const r = $('.scene').getBoundingClientRect();
+      let first = Infinity;
       moved.forEach(({ s, amt, ret }) => {
         const b = betPos(g, v, s);
         const from = { x: r.left + b.x, y: r.top + b.y };
-        if (amt > 0) flyCoins(from, to, amt, 0, 3);
+        if (amt > 0) first = Math.min(first, flyCoins(from, to, amt, 0, 3));
         if (ret > 0 && seatEl(s)) flyCoins(from, mid(seatEl(s)), ret, 120, 3);
       });
+      // 硬币落进底池那一下，桌心的硬币堆弹一下
+      if (first < Infinity) bump($('.pot .pile'), first - 140, 1.16);
       setTimeout(() => sfx.coins(4), 380);
     }
     // 新翻开的公共牌
@@ -753,6 +880,8 @@ function effects(v, g) {
         const to = mid(el);
         const end = flyCoins(from, to, pt.amount / pt.winners.length, 0);
         landed[s] = Math.max(landed[s] || 0, end);
+        // 第一枚硬币落到头像上时，头像接住似的弹一下
+        bump(el, Math.max(0, end - 420), 1.1);
         if (!pt.refund) sparkle(to, 14, end - 150);
       }));
       // 飘出来的数字是这手的净赢：分到的钱减去这手自己投进去的；没赚到的不飘
@@ -834,6 +963,7 @@ function paintTop(v) {
   }
   $('#tbMid').textContent = on && v.handNo ? `第 ${v.handNo} 手` : '';
 }
+let rosterPop = '';
 function paintRoster() {
   const v = view;
   if (!v) return;
@@ -859,8 +989,9 @@ function paintRoster() {
     room.send({ type: 'config', stack: v.stack, bb: v.bb, timer: v.timer, [b.parentElement.dataset.k]: +b.dataset.v });
     setTimeout(paintRoster, 80);
   });
-  $('#optAway')?.addEventListener('change', (e) => room.send({ type: 'sitout', on: e.target.checked }));
-  $('#opt4c')?.addEventListener('change', (e) => { fourColor = e.target.checked; localStorage.setItem('holdem-4c', fourColor ? '1' : '0'); render(); });
+  if (rosterPop) { document.querySelector(`#${rosterPop} + i`)?.classList.add('pop'); rosterPop = ''; }
+  $('#optAway')?.addEventListener('change', (e) => { rosterPop = 'optAway'; room.send({ type: 'sitout', on: e.target.checked }); });
+  $('#opt4c')?.addEventListener('change', (e) => { rosterPop = 'opt4c'; fourColor = e.target.checked; localStorage.setItem('holdem-4c', fourColor ? '1' : '0'); render(); });
 }
 
 // 大厅 ↔ 牌桌、等待 → 大厅这类整屏换场景时走视图过渡；同一场景内的更新直接画

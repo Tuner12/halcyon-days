@@ -22,8 +22,8 @@
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261204161550">
-<link rel="stylesheet" href="shared/base.css?v=20261204161550">
+<link rel="stylesheet" href="shared/fonts.css?v=20261204170214">
+<link rel="stylesheet" href="shared/base.css?v=20261204170214">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -50,14 +50,28 @@
   .pick b { margin: 0 0 4px; text-align: center; font: 900 15px var(--title); letter-spacing: .2em; color: #f0d58e; text-shadow: 0 2px 0 #1e1004; }
   .pick button { display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 6px; border: 0; border-radius: 7px; background: rgba(20, 10, 2, .35); box-shadow: inset 0 0 0 1px rgba(233, 189, 90, .28); color: #ffe7b0; font: 900 16px var(--title); letter-spacing: .1em; text-align: left; text-shadow: 0 1px 0 #1e1004; transition: background .15s, transform .15s; }
   .pick button img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
-  .pick button:hover:not(:disabled) { background: rgba(255, 214, 120, .16); box-shadow: inset 0 0 0 1px rgba(255, 220, 140, .7); transform: translateX(-2px); }
-  .pick button:active:not(:disabled) { transform: translateX(-2px) scale(.98); }
+  @media (hover: hover) { .pick button:hover:not(:disabled) { background: rgba(255, 214, 120, .16); box-shadow: inset 0 0 0 1px rgba(255, 220, 140, .7); transform: translateX(-2px); } }
+  .pick button:active:not(:disabled) { transform: translateX(-2px) scale(.96); background: rgba(255, 214, 120, .24); transition-duration: .06s; }
+  .pick.on button { animation: pickrow .32s cubic-bezier(.2, 1.3, .4, 1) both; }
+  .pick.on button:nth-of-type(2) { animation-delay: .04s; } .pick.on button:nth-of-type(3) { animation-delay: .08s; } .pick.on button:nth-of-type(4) { animation-delay: .12s; }
+  @keyframes pickrow { from { opacity: 0; transform: translateX(14px); } }
+  .pick.out { display: flex; pointer-events: none; animation: pickout .16s ease-in forwards; }
+  @keyframes pickout { to { opacity: 0; transform: translateY(-6px) scaleY(.92); } }
+  .hjoin input { transition: border-color .2s, box-shadow .2s; }
+  .hjoin input:focus { outline: none; border-color: #e9bd5a; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 3px rgba(233, 189, 90, .22); }
+  .hjoin input.bad { animation: errin .32s; border-color: #c0503a; }
+  .hlogo:active img { transform: scale(.9) rotate(-6deg); transition-duration: .08s; }
 
   /* 账号 */
   .hright { display: flex; align-items: center; gap: 10px; }
   /* 音乐开关：一枚黄铜圆钮 */
   button.mus { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: url(assets/council/knob.webp) center / 100% no-repeat; box-shadow: 0 3px 5px rgba(0,0,0,.45); }
-  button.mus:hover:not(:disabled) { background: url(assets/council/knob.webp) center / 100% no-repeat; filter: brightness(1.12); }
+  button.mus { transition: transform .2s cubic-bezier(.2,1.4,.4,1), filter .15s; }
+  button.mus:hover:not(:disabled) { background: url(assets/council/knob.webp) center / 100% no-repeat; }
+  @media (hover: hover) { button.mus:hover:not(:disabled) { filter: brightness(1.12); transform: rotate(-12deg); } }
+  button.mus:active:not(:disabled) { transform: scale(.88) rotate(-28deg); transition-duration: .07s; }
+  button.mus.turn { animation: knob .42s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes knob { 35% { transform: scale(.9) rotate(-70deg); } }
   button.mus svg { width: 19px; height: 19px; fill: none; stroke: #4a2c0c; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 0 rgba(255, 240, 190, .6)); }
   button.mus .x { display: none; stroke: #8a1a10; }
   button.mus.off { filter: saturate(.35) brightness(.8); } button.mus.off .x { display: inline; }
@@ -66,7 +80,13 @@
   /* 账号：金边圆头像 + 木牌名字 */
   button.acct { position: relative; display: flex; align-items: center; height: 34px; padding: 0 16px 0 44px; margin-left: 6px; border: 0; border-style: solid; border-image: url(assets/hp/ui-plaque.webp) 34 fill / 11px / 0 stretch; background: none; box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45));
     color: #ffe3a0; font: 900 15px var(--title); letter-spacing: .08em; white-space: nowrap; text-shadow: 0 2px 0 #1e1004; }
-  button.acct:hover:not(:disabled) { background: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) brightness(1.15); }
+  button.acct { transition: filter .15s, transform .2s cubic-bezier(.2,1.4,.4,1); }
+  button.acct:hover:not(:disabled) { background: none; }
+  @media (hover: hover) { button.acct:hover:not(:disabled) { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) brightness(1.15); } button.acct:hover .face { transform: scale(1.08) rotate(-5deg); } }
+  button.acct:active:not(:disabled) { transform: translateY(1px) scale(.95); transition-duration: .07s; }
+  button.acct .face { transition: transform .25s cubic-bezier(.2,1.4,.4,1); }
+  button.acct.fresh .face { animation: facein .55s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes facein { from { opacity: 0; transform: scale(.3) rotate(-40deg); } }
   button.acct .face { position: absolute; left: -8px; top: 50%; width: 42px; height: 42px; margin-top: -21px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #56646b, #1a2024);
     box-shadow: 0 0 0 2px #2a1606, 0 0 0 4px #e9bd5a, 0 0 0 5.5px #5a3610, 0 4px 8px rgba(0,0,0,.6); }
   button.acct .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -81,11 +101,21 @@
   #acctd .tabs { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 30px;
     border-style: solid; border-image: url(assets/hp/ui-plank.webp) 44 74 50 74 fill / 14px 24px 16px 24px / 0 stretch; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); white-space: nowrap; }
   #acctd .tabs button, #acctd .tabs h2 { margin: 0; padding: 4px 12px; border: 0; background: none; box-shadow: none; font: 900 22px var(--title); letter-spacing: .16em; color: rgba(240, 214, 160, .42); text-shadow: 0 2px 0 #1e1004; }
-  #acctd .tabs button:hover:not(:disabled) { background: none; color: rgba(255, 230, 175, .75); }
+  #acctd .tabs button { transition: color .2s, text-shadow .2s, transform .18s cubic-bezier(.2,1.4,.4,1); }
+  #acctd .tabs button:hover:not(:disabled) { background: none; }
+  @media (hover: hover) { #acctd .tabs button:hover:not(:disabled) { color: rgba(255, 230, 175, .75); } }
+  #acctd .tabs button:active:not(:disabled) { transform: scale(.92); transition-duration: .06s; }
+  #acctd .tabs .on { animation: tabon .3s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes tabon { from { transform: scale(.86); } }
+  #acctd form.swap { animation: swapin .26s cubic-bezier(.2,.8,.2,1); }
+  @keyframes swapin { from { opacity: 0; transform: translateX(var(--dx, 14px)); } }
   #acctd .tabs .on, #acctd .tabs h2 { color: #ffe08c; text-shadow: 0 2px 0 #1e1004, 0 0 12px rgba(255, 196, 80, .55); }
   #acctd .tabs i { width: 6px; height: 6px; transform: rotate(45deg); background: #c9973c; box-shadow: 0 1px 0 #1e1004; }
   #acctd .shut { position: absolute; right: 24px; top: 22px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: #6b4a22; font: 700 22px/30px var(--title); }
-  #acctd .shut:hover:not(:disabled) { background: rgba(90, 54, 16, .12); color: #2a1a08; }
+  #acctd .shut { transition: transform .22s cubic-bezier(.2,1.4,.4,1), background .15s, color .15s; }
+  #acctd .shut:hover:not(:disabled) { background: none; }
+  @media (hover: hover) { #acctd .shut:hover:not(:disabled) { background: rgba(90, 54, 16, .12); color: #2a1a08; transform: rotate(90deg); } }
+  #acctd .shut:active:not(:disabled) { transform: scale(.82); transition-duration: .06s; }
   #acctd form { display: flex; flex-direction: column; gap: 14px; margin: 0; }
   #acctd input { width: 100%; padding: .45em .2em .3em; border: 0; border-bottom: 2px solid rgba(90, 58, 22, .55); border-radius: 0; background: linear-gradient(transparent 70%, rgba(120, 80, 30, .08)); color: #2a1a08; font: 700 19px var(--hand); letter-spacing: .04em; outline: none; transition: border-color .2s; }
   #acctd input::placeholder { color: rgba(90, 64, 34, .55); }
@@ -95,9 +125,12 @@
   @keyframes errin { 30% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
   #acctd .go { margin-top: 8px; font: 900 18px var(--title); letter-spacing: .16em; padding: .6em; border-radius: 10px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 0 #4f3718, 0 8px 14px rgba(60, 30, 5, .35); }
   #acctd .go:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); }
-  #acctd .go:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 6px rgba(60, 30, 5, .3); }
+  #acctd .go { transition: transform .08s, box-shadow .08s, filter .15s; }
+  #acctd .go:active:not(:disabled) { filter: brightness(.95);  transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 6px rgba(60, 30, 5, .3); }
   #acctd .alt { align-self: center; padding: .3em 1em; border: 0; background: none; box-shadow: none; color: #8a2f1e; font: 700 15px var(--hand); letter-spacing: .06em; }
-  #acctd .alt:hover:not(:disabled) { background: none; color: #5a1408; text-decoration: underline; }
+  #acctd .alt:hover:not(:disabled) { background: none; }
+  @media (hover: hover) { #acctd .alt:hover:not(:disabled) { color: #5a1408; text-decoration: underline; } }
+  #acctd .alt:active:not(:disabled) { transform: scale(.95); }
   #acctd .me { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 4px 0 16px; font: 900 24px var(--title); letter-spacing: .08em; }
   #acctd .me .pf { position: relative; width: 112px; height: 112px; }
   #acctd .me .pf img { position: absolute; inset: 14%; width: 72%; height: 72%; object-fit: cover; background: radial-gradient(circle at 50% 35%, #56646b, #1a2024); }
@@ -135,8 +168,10 @@
   .bld { position: absolute; inset: -6%; background: linear-gradient(rgba(255, 226, 160, .3), rgba(255, 226, 160, .3)), url(assets/town.webp); background-repeat: no-repeat; background-blend-mode: screen; opacity: 0; pointer-events: none;
     -webkit-mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%); mask: radial-gradient(ellipse closest-side, #000 62%, transparent 100%);
     transform-origin: 50% 85%; transition: opacity .2s, transform .28s cubic-bezier(.2,1.4,.4,1); }
-  .spot:hover .bld, .spot:focus-visible .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); }
-  .spot.soon:hover .bld { opacity: .55; transform: scale(1.03); }
+  .spot:focus-visible .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); }
+  @media (hover: hover) { .spot:hover .bld { opacity: 1; transform: scale(1.07) translateY(-1.5%); } .spot.soon:hover .bld { opacity: .55; transform: scale(1.03); } }
+  /* 手指按下的一瞬间建筑就亮起、往上一提，不等松手 */
+  a.spot:active .bld, a.spot.press .bld { opacity: 1; transform: scale(1.05) translateY(-1%); transition-duration: .08s, .14s; }
   .sign { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
   /* 牌匾：每个地点一块画出来的招牌，字叠在中间的空白处 */
   .plaque { position: relative; display: block; width: var(--pw, 168px); aspect-ratio: var(--ar); background: center / contain no-repeat; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)); transform-origin: 50% 10%; transition: filter .2s; }
@@ -153,11 +188,12 @@
   .p-bell b { text-shadow: 0 2px 0 #10302a, 0 0 6px rgba(8, 30, 26, .6); } .p-bell small { color: #f5dc9a; text-shadow: 0 1px 0 #10302a; }
   .p-plank { --ar: 380 / 240; --ty: 62%; --pw: 150px; background-image: url(assets/sign-plank.webp); color: #2a1608; }
   .p-plank b { text-shadow: 0 1px 0 rgba(255, 230, 190, .45); } .p-plank small { color: #4a2e18; }
-  .spot:hover .plaque, a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.12); }
+  a.spot:focus-visible .plaque { animation: sway 1.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.12); }
+  @media (hover: hover) { .spot:hover .plaque { animation: sway 1.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.12); } .spot.soon:hover .plaque { animation: nope .4s; } }
   @keyframes sway { 20% { transform: rotate(6deg); } 45% { transform: rotate(-4deg); } 70% { transform: rotate(2deg); } 100% { transform: none; } }
-  a.spot:active .plaque { transform: scale(.96); }
+  .plaque { transition: filter .2s, transform .18s cubic-bezier(.2,1.4,.4,1); }
+  a.spot:active .plaque, a.spot.press .plaque { animation: none; transform: scale(.94); transition-duration: .08s; filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)) brightness(1.15); }
   .spot.soon .plaque b { font-size: 19px; }
-  .spot.soon:hover .plaque { animation: nope .4s; }
   @keyframes nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
   /* 小镇里的活气：炊烟和亮着的窗 */
@@ -177,7 +213,12 @@
   .recent h2 { margin: 0 0 6px; font: 900 15px var(--title); letter-spacing: .1em; }
   .recent ul { list-style: none; margin: 0; padding: 0; }
   .recent a { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; border-top: 1.5px dashed rgba(90, 63, 30, .35); text-decoration: none; font: 700 15px var(--hand); }
-  .recent a:hover { color: #8a2f1e; }
+  .recent:not(:empty) { animation: notein .55s .35s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes notein { from { opacity: 0; transform: translateY(40px) rotate(-7deg); } }
+  .recent a { transition: color .15s, transform .2s cubic-bezier(.2,1.4,.4,1); }
+  .recent a img { transition: transform .25s cubic-bezier(.2,1.4,.4,1); }
+  @media (hover: hover) { .recent a:hover { color: #8a2f1e; transform: translateX(3px); } .recent a:hover img { transform: scale(1.12) rotate(-6deg); } }
+  .recent a:active { color: #8a2f1e; transform: translateX(3px) scale(.98); transition-duration: .06s; }
   .recent a img { width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
   .recent .when { font-size: 12px; color: #8a744f; }
   .recent .code { font: 700 13px "Kreon", Georgia, serif; letter-spacing: .1em; color: #8a744f; margin-left: 6px; }
@@ -271,7 +312,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261204161550', 'shared/gate.css?v=20261204161550', 'shared/door.js?v=20261204161550', 'games/yaoshan/style.css?v=20261204161550', 'games/yaoshan/app.js?v=20261204161550', 'games/yaoshan/engine.js?v=20261204161550', 'games/yaoshan/vfx.js?v=20261204161550', 'games/yaoshan/props.js?v=20261204161550', 'games/yaoshan/sound.js?v=20261204161550', 'shared/net.js?v=20261204161550', 'shared/gate.js?v=20261204161550', 'shared/avatar.js?v=20261204161550', 'shared/account.js?v=20261204161550',
+  const WARM = ['shared/base.css?v=20261204170214', 'shared/gate.css?v=20261204170214', 'shared/door.js?v=20261204170214', 'games/yaoshan/style.css?v=20261204170214', 'games/yaoshan/app.js?v=20261204170214', 'games/yaoshan/engine.js?v=20261204170214', 'games/yaoshan/vfx.js?v=20261204170214', 'games/yaoshan/props.js?v=20261204170214', 'games/yaoshan/sound.js?v=20261204170214', 'shared/net.js?v=20261204170214', 'shared/gate.js?v=20261204170214', 'shared/avatar.js?v=20261204170214', 'shared/account.js?v=20261204170214',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/hp/entry.webp', 'assets/hp/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -292,6 +333,11 @@
   }, { once: true }));
   const veil = document.getElementById('veil');
   addEventListener('pageshow', () => { map.classList.remove('zoom'); veil.classList.remove('on'); });
+  // 手指一碰建筑就给反馈：浏览器在能左右拖的地图里会等一下才亮 :active，这里在 pointerdown 时直接加上，拖动或松手就撤掉
+  const unpress = () => document.querySelectorAll('.spot.press').forEach((x) => x.classList.remove('press'));
+  map.addEventListener('pointerdown', (e) => { const sp = e.target.closest('a.spot'); if (sp) sp.classList.add('press'); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) map.addEventListener(t, unpress);
+  addEventListener('pageshow', unpress);
   // 手机上先把第一个游戏滚到中间
   const sm = document.getElementById('sm');
   sm.addEventListener('scroll', () => document.getElementById('swipe').classList.add('off'), { once: true, passive: true });
@@ -319,33 +365,39 @@
   document.getElementById('join').onsubmit = (e) => {
     e.preventDefault();
     const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (code.length < 4) { input.focus(); return; }
+    if (code.length < 4) { input.focus(); input.classList.remove('bad'); void input.offsetWidth; input.classList.add('bad'); return; }
     const hit = recent.find((r) => r.room === code);
     if (hit) return enter(hit.game, code);
     if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);
     if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
     if (code.length === 5 && code[0] === 'T') return enter('tavern', code);
     if (code.length === 5 && code[0] === 'B') return enter('bazaar', code);
-    pick.classList.add('on');
+    pick.classList.remove('out'); pick.classList.add('on');
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
   };
-  input.addEventListener('input', () => pick.classList.remove('on'));
-  addEventListener('pointerdown', (e) => { if (pick.classList.contains('on') && !e.target.closest('.hjoin')) pick.classList.remove('on'); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') pick.classList.remove('on'); });
+  // 收起木牌：先播收起动画，播完再藏
+  const closePick = () => { if (!pick.classList.contains('on')) return; pick.classList.remove('on'); pick.classList.add('out'); };
+  pick.addEventListener('animationend', (e) => { if (e.animationName === 'pickout') pick.classList.remove('out'); });
+  input.addEventListener('input', () => { closePick(); input.classList.remove('bad'); });
+  addEventListener('pointerdown', (e) => { if (!e.target.closest('.hjoin')) closePick(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closePick(); });
 </script>
 <script>
+  // iOS Safari 要页面上挂着一个 touchstart 监听，按住按钮时 :active 的按下效果才会出现
+  addEventListener('touchstart', () => {}, { passive: true });
   // 离线缓存（sw.js）：本地开发时默认不装；要试就 localStorage.setItem('sw-dev', 1)
   if ('serviceWorker' in navigator && !(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !localStorage.getItem('sw-dev')))
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261204161550';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261204161550';
-  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261204161550';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261204170214';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261204170214';
+  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261204170214';
   // 背景音乐：小镇的两首；顶栏按钮开关，鼠标停上去显示曲名和致谢
   const musBtn = document.getElementById('mus');
   const paintMus = () => { musBtn.classList.toggle('off', !musicOn()); musBtn.classList.toggle('playing', musicOn() && !!nowPlaying()); musBtn.title = (musicOn() && nowPlaying() ? nowPlaying() + ' · ' : '') + MUSIC_CREDIT; };
-  musBtn.onclick = () => setMusicOn(!musicOn());
+  musBtn.onclick = () => { setMusicOn(!musicOn()); musBtn.classList.remove('turn'); void musBtn.offsetWidth; musBtn.classList.add('turn'); };
+  musBtn.addEventListener('animationend', (e) => { if (e.animationName === 'knob') musBtn.classList.remove('turn'); });
   onMusicChange(paintMus); paintMus();
   startMusic('town');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -374,7 +426,7 @@
         ${reg ? '<input id="ap2" type="password" autocomplete="new-password" placeholder="再输一次密码" aria-label="再输一次密码">' : ''}
         <p class="err" id="ae" role="alert"></p>
         <button class="go">${reg ? '注册' : '登录'}</button></form>`;
-      dlg.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => { if (b.dataset.m !== mode) { mode = b.dataset.m; open(); const a = dlg.querySelector('#an'); (a.value ? dlg.querySelector('#ap') : a).focus(); } });
+      dlg.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => { if (b.dataset.m !== mode) { mode = b.dataset.m; open(); const f = dlg.querySelector('#af'); f.style.setProperty('--dx', mode === 'register' ? '14px' : '-14px'); f.classList.add('swap'); const a = dlg.querySelector('#an'); (a.value ? dlg.querySelector('#ap') : a).focus(); } });
       const err = (m) => { const e = dlg.querySelector('#ae'); e.textContent = ''; void e.offsetWidth; e.textContent = m; };
       dlg.querySelector('#af').onsubmit = async (e) => {
         e.preventDefault();
@@ -384,7 +436,7 @@
           if (!p) { dlg.querySelector('#ap').focus(); throw new Error('先写密码'); }
           if (reg && p !== dlg.querySelector('#ap2').value) throw new Error('两次密码不一样');
           await (reg ? register(n, p) : login(n, p));
-          mode = 'login'; paint(); dlg.close();
+          mode = 'login'; paint(); dlg.close(); btn.classList.add('fresh');
         } catch (x) { err(x.message || String(x)); }
       };
     }
@@ -392,6 +444,7 @@
     if (!dlg.open) dlg.showModal();
   }
   btn.onclick = open;
+  btn.addEventListener('animationend', (e) => { if (e.animationName === 'facein') btn.classList.remove('fresh'); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   paint();
 </script>

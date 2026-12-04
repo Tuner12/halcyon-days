@@ -1,6 +1,6 @@
 // 盲咒 · 互动道具：朝别人丢元素、行礼、请全桌喝咖啡。只是好玩，不影响对局。
-import { sfx } from './sound.js?v=20261204161550';
-import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261204161550';
+import { sfx } from './sound.js?v=20261204170214';
+import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261204170214';
 
 // 图标：单色发光剪影 + 白色内芯
 const core = '<path d="M20 20l3.500 5-3.500 5-3.500-5z" fill="#fff"/>';
@@ -33,17 +33,30 @@ const svg = (p, size = 34) => (painted
 
 const css = `
 .pi { display: block; border-radius: 50%; box-shadow: 0 4px 8px rgba(0,0,0,.6); transition: box-shadow .15s; }
-.pm button:hover .pi { box-shadow: 0 0 0 2px #f6cf5a, 0 0 18px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); }
+@media (hover: hover) { .pm button:hover .pi { box-shadow: 0 0 0 2px #f6cf5a, 0 0 18px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); } }
 .fx-ico .pi { box-shadow: 0 0 16px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); }
 .pm { position: fixed; z-index: 80; padding: 18px 20px 14px; display: grid; grid-template-columns: repeat(4, 84px); gap: 8px 4px; color: #f3e6cf;
   border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 16px 26px 18px 26px / 2px 4px stretch;
-  filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); user-select: none; -webkit-user-select: none;
-  animation: pm-in .16s cubic-bezier(.2,1.4,.4,1); transform-origin: 50% 0; }
+  filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  animation: pm-in .18s cubic-bezier(.2,1.4,.4,1); transform-origin: var(--ox, 50%) var(--oy, 0); }
 @keyframes pm-in { from { opacity: 0; transform: scale(.8); } }
+/* 收起：缩回头像那边、淡出 */
+.pm.out { animation: pm-out .12s cubic-bezier(.4,0,1,1) forwards; pointer-events: none; }
+@keyframes pm-out { to { opacity: 0; transform: scale(.88); } }
+/* 图标跟着面板一个个弹出来 */
+@keyframes pm-btn { from { opacity: 0; transform: translateY(8px) scale(.85); } }
+@media (prefers-reduced-motion: reduce) {
+  .pm, .pm button { animation: pm-fade .12s ease-out both !important; }
+  .pm.out { animation: pm-fade-out .1s ease-in forwards !important; }
+}
+@keyframes pm-fade { from { opacity: 0; } }
+@keyframes pm-fade-out { to { opacity: 0; } }
 .pm button { all: unset; cursor: var(--cur-hot); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 4px; border-radius: 6px;
-  font: 900 12px var(--title, serif); letter-spacing: .04em; color: #f6e3b4; text-shadow: 0 2px 0 rgba(0,0,0,.7); white-space: nowrap; transition: transform .12s cubic-bezier(.2,1.6,.4,1); }
-.pm button:hover { transform: translateY(-3px) scale(1.06); color: #ffe9a8; }
-.pm button:active { transform: scale(.94); transition-duration: .05s; }
+  font: 900 12px var(--title, serif); letter-spacing: .04em; color: #f6e3b4; text-shadow: 0 2px 0 rgba(0,0,0,.7); white-space: nowrap; transition: transform .16s cubic-bezier(.2,1.5,.4,1);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  animation: pm-btn .22s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(var(--k, 0) * 18ms + 40ms); }
+@media (hover: hover) { .pm button:hover { transform: translateY(-3px) scale(1.06); color: #ffe9a8; } }
+.pm button:active, .pm button.down { transform: scale(.9); transition-duration: .05s; }
 .pm button:focus-visible { outline: 2px solid #f6cf5a; outline-offset: 2px; }
 .pm.solo { grid-template-columns: 110px; }
 @media (max-width: 420px) { .pm { grid-template-columns: repeat(4, 74px); padding: 14px 14px 10px; } .pm .pi { width: 50px; height: 50px; } }
@@ -74,16 +87,26 @@ function style() {
 }
 
 let menu = null;
-export function closePropMenu() { menu?.remove(); menu = null; }
+// 点着同一个头像收起菜单：按下时就关了，紧跟着的那次 click 不再重新打开
+let shutBy = null, shutAt = 0;
+export function closePropMenu() {
+  const m = menu;
+  menu = null;
+  if (!m) return;
+  m.classList.add('out');
+  setTimeout(() => m.remove(), 130);
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu) closePropMenu(); });
 // only = 'all' 时只列出对全桌的道具（点自己的头像）
 export function openPropMenu(anchor, onPick, only) {
   style();
+  if (shutBy === anchor && Date.now() - shutAt < 600) { shutBy = null; return; }
   closePropMenu();
   const list = PROPS.filter((p) => (only === 'all' ? p.all : true));
   menu = document.createElement('div');
   menu.className = 'pm';
   if (only === 'all') menu.classList.add('solo');
-  menu.innerHTML = list.map((p) => `<button data-k="${p.k}">${svg(p, 58)}<span>${p.label}</span></button>`).join('');
+  menu.innerHTML = list.map((p, k) => `<button data-k="${p.k}" style="--k:${k}">${svg(p, 58)}<span>${p.label}</span></button>`).join('');
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
   const w = menu.offsetWidth, h = menu.offsetHeight;
@@ -91,13 +114,24 @@ export function openPropMenu(anchor, onPick, only) {
   if (y + h > innerHeight - 8) y = r.top - h - 8;
   menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
   menu.style.top = Math.max(8, y) + 'px';
+  // 从头像那一侧展开
+  menu.style.setProperty('--ox', `${Math.max(0, Math.min(w, r.left + r.width / 2 - parseFloat(menu.style.left)))}px`);
+  menu.style.setProperty('--oy', y < r.top ? '100%' : '0');
   menu.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     closePropMenu();
     onPick(b.dataset.k);
   };
-  setTimeout(() => document.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target)) closePropMenu(); }, { once: true }), 0);
+  const mine = menu;
+  const outside = (e) => {
+    if (menu !== mine) { document.removeEventListener('pointerdown', outside); return; }
+    if (mine.contains(e.target)) return;
+    document.removeEventListener('pointerdown', outside);
+    if (anchor.contains(e.target)) { shutBy = anchor; shutAt = Date.now(); }
+    closePropMenu();
+  };
+  setTimeout(() => document.addEventListener('pointerdown', outside), 0);
 }
 
 const rand = (a, b) => a + Math.random() * (b - a);

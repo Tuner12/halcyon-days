@@ -9,6 +9,11 @@ body {
   --enamel: linear-gradient(#2a3f8f, #18265a);
   --brass: linear-gradient(160deg, #f3d98e, #a97a2c 42%, #e6c069 68%, #7a5719);
   --stone: linear-gradient(rgba(30, 36, 44, .9), rgba(16, 19, 25, .95)), #1e232b url(../../assets/magic/slate.jpg) center / 300px;
+  /* 动效节奏：按下 60ms 落下，松开 250ms 弹回；其余 120–250ms */
+  --e-out: cubic-bezier(.2, .8, .3, 1);
+  --e-back: cubic-bezier(.3, 1.55, .5, 1);
+  --e-in: cubic-bezier(.5, 0, .8, .4);
+  --t-press: 60ms; --t-fast: .12s; --t-mid: .18s; --t-slow: .25s;
   background: #0c0d12 url(../../assets/council/hall.webp) center / cover fixed;
   color: var(--cream);
 }
@@ -31,7 +36,7 @@ html.door-opening .topbar { animation: barin .5s ease-out .45s both; }
 }
 .tb-name { display: flex; align-items: center; gap: 9px; text-decoration: none; white-space: nowrap; }
 .tb-name img { width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(90, 130, 255, .35)); transition: transform .25s cubic-bezier(.2,1.6,.4,1); }
-.tb-name:hover img { transform: rotate(-14deg) scale(1.15); }
+@media (hover: hover) { .tb-name:hover img { transform: rotate(-14deg) scale(1.15); } }
 .tb-name b { font: 400 22px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #0d1020) drop-shadow(0 0 1px #0d1020); }
 .tb-stat { display: inline-flex; align-items: center; gap: 6px; font: 700 19px/1 var(--num); color: #f3cc5e; text-shadow: 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; }
 .tb-stat img { width: 24px; height: 24px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.6)); }
@@ -40,7 +45,7 @@ html.door-opening .topbar { animation: barin .5s ease-out .45s both; }
 .tb-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .tb-room { font: 700 15px/1 var(--num); letter-spacing: .14em; color: rgba(243,230,207,.5); margin-right: 6px; }
 button.ib { width: 36px; height: 36px; padding: 0; border-radius: 8px; background: none; box-shadow: none; display: grid; place-items: center; transition: transform .15s cubic-bezier(.2,1.6,.4,1); }
-button.ib:hover:not(:disabled) { background: none; transform: scale(1.2) rotate(-6deg); }
+@media (hover: hover) { button.ib:hover:not(:disabled) { background: none; transform: scale(1.2) rotate(-6deg); } }
 button.ib:active:not(:disabled) { transform: scale(.9); box-shadow: none; }
 button.ib svg { width: 28px; height: 28px; fill: none; stroke: var(--cream); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 0 rgba(0,0,0,.6)); }
 
@@ -54,10 +59,10 @@ button.btn {
   text-shadow: 0 2px 0 rgba(0,0,0,.6);
   transition: transform .07s, box-shadow .07s, filter .15s;
 }
-button.btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); background: linear-gradient(rgba(90, 56, 28, .25), rgba(20, 12, 6, .55)), #4a2e18 url(../../assets/council/oak.webp) center / 220px; }
+@media (hover: hover) { button.btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); background: linear-gradient(rgba(90, 56, 28, .25), rgba(20, 12, 6, .55)), #4a2e18 url(../../assets/council/oak.webp) center / 220px; } }
 button.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), inset 0 -2px 4px rgba(0,0,0,.45), 0 0 0 #2a180a, 0 2px 4px rgba(0,0,0,.4); }
 button.btn.primary { color: #2a1a08; text-shadow: 0 1px 0 rgba(255,240,200,.5); background: linear-gradient(#fbe29a, #e0a93c 55%, #b8791c); border-color: #6b4a10; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 5px rgba(120, 70, 0, .35), 0 4px 0 #5a3a0c, 0 9px 14px rgba(0,0,0,.45); }
-button.btn.primary:hover:not(:disabled) { background: linear-gradient(#fde9ad, #e7b24a 55%, #c0832a); }
+@media (hover: hover) { button.btn.primary:hover:not(:disabled) { background: linear-gradient(#fde9ad, #e7b24a 55%, #c0832a); } }
 button.btn.primary:active:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #5a3a0c, 0 2px 4px rgba(0,0,0,.4); }
 button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 
@@ -86,7 +91,7 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 .cfgrow > span { width: 4.6em; flex: none; font: 700 14px var(--hand); color: var(--dim); }
 .seg { display: flex; flex-wrap: wrap; gap: 5px; }
 .seg button { padding: 5px 11px; border-radius: 6px; font: 700 14px var(--num); color: var(--cream); background: rgba(5, 7, 12, .55); border: 1.5px solid rgba(201, 154, 69, .45); box-shadow: 0 2px 0 #07080c; transition: transform .12s cubic-bezier(.2,1.6,.4,1), background .15s; }
-.seg button:hover:not(:disabled) { background: rgba(60, 80, 160, .35); transform: translateY(-2px); }
+@media (hover: hover) { .seg button:hover:not(:disabled) { background: rgba(60, 80, 160, .35); transform: translateY(-2px); } }
 .seg button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .seg button.on { background: var(--enamel); border-color: #f0c96a; color: #f6d77a; box-shadow: 0 0 0 1px #07080c, 0 0 10px rgba(240, 201, 106, .35), 0 2px 0 #07080c; }
 .seg button:disabled { opacity: 1; }
@@ -99,7 +104,7 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 .aved-grid { align-self: stretch; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .aved-grid button { padding: 0; aspect-ratio: 1; border-radius: 0; background: #111833; border: 2px solid rgba(201, 154, 69, .35); box-shadow: 0 2px 0 #07080c; overflow: hidden; transition: transform .12s cubic-bezier(.2,1.6,.4,1), border-color .15s; }
 .aved-grid button img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.aved-grid button:hover:not(:disabled) { transform: translateY(-2px) scale(1.06); border-color: #f0c96a; background: #111833; }
+@media (hover: hover) { .aved-grid button:hover:not(:disabled) { transform: translateY(-2px) scale(1.06); border-color: #f0c96a; background: #111833; } }
 .aved-grid button.on { border-color: #f6d77a; box-shadow: 0 0 0 2px #07080c, 0 0 12px rgba(246, 215, 122, .7); }
 
 /* ---------- 牌桌场景 ---------- */
@@ -194,7 +199,7 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
   transition: transform .14s cubic-bezier(.2,1.6,.4,1), filter .2s;
 }
 .seat .ava img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.seat .ava:hover:not(:disabled) { background: radial-gradient(circle at 50% 35%, #4a62b6, #121b3a); transform: scale(1.08) rotate(-2deg); }
+@media (hover: hover) { .seat .ava:hover:not(:disabled) { background: radial-gradient(circle at 50% 35%, #4a62b6, #121b3a); transform: scale(1.08) rotate(-2deg); } }
 .seat .ava:active:not(:disabled) { transform: scale(.94); }
 .seat .plate {
   position: relative; width: var(--pw); aspect-ratio: 420 / 131; margin-top: calc(var(--pw) * -.1); z-index: 1;
@@ -250,7 +255,7 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 .seat .hname.w { background: linear-gradient(#fbe29a, #e0a93c); box-shadow: 0 0 0 1px #6b4a10, 0 0 12px rgba(246, 207, 90, .7), 0 3px 6px rgba(0,0,0,.5); }
 .small .seat .hname { font-size: 10.5px; padding: 1px 5px 2px; }
 @keyframes hnPop { from { opacity: 0; transform: translateX(-50%) scale(.5); } }
-.seat .blind { position: absolute; z-index: 3; width: calc(var(--ava) * .42); height: calc(var(--ava) * .42); left: calc(50% - var(--ava) * .72); top: calc(var(--ava) * .55); filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); animation: sealIn .4s cubic-bezier(.2,1.5,.4,1); }
+.seat .blind { position: absolute; z-index: 3; width: calc(var(--ava) * .42); height: calc(var(--ava) * .42); left: calc(50% - var(--ava) * .72); top: calc(var(--ava) * .55); filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); animation: sealIn .4s var(--sd, 0s) cubic-bezier(.2,1.5,.4,1) both; }
 .seat.r .blind { left: auto; right: calc(50% - var(--ava) * .72); }
 
 /* 行动计时：一支蜡烛烧短 */
@@ -268,12 +273,12 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 
 /* 空座：一块暗下去的空铭牌 */
 .seat.empty .chair { display: block; width: calc(var(--pw) * .8); aspect-ratio: 420 / 131; padding: 0; border: 0; border-radius: 0; background: url(../../assets/council/plate.webp) center / 100% 100% no-repeat; box-shadow: none; opacity: .22; filter: grayscale(.7); transition: opacity .2s, transform .15s cubic-bezier(.2,1.6,.4,1), filter .2s; }
-.seat.empty.open .chair:hover:not(:disabled) { opacity: .85; filter: none; transform: scale(1.06); background: url(../../assets/council/plate.webp) center / 100% 100% no-repeat; }
+@media (hover: hover) { .seat.empty.open .chair:hover:not(:disabled) { opacity: .85; filter: none; transform: scale(1.06); background: url(../../assets/council/plate.webp) center / 100% 100% no-repeat; } }
 .seat.empty.open .chair:active:not(:disabled) { transform: scale(.95); }
 .smenu { position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid; border-image: var(--brass) 1; background: var(--stone); box-shadow: 0 0 0 2px #07080c, 0 12px 24px rgba(0,0,0,.6); animation: pmIn .16s cubic-bezier(.2,1.4,.4,1); }
 @keyframes pmIn { from { opacity: 0; transform: scale(.85); } }
 .smenu button { background: none; box-shadow: none; color: var(--cream); font: 900 15px var(--title); letter-spacing: .06em; padding: 8px 16px; border-radius: 4px; text-align: left; white-space: nowrap; }
-.smenu button:hover:not(:disabled) { background: rgba(60, 80, 160, .4); color: #f6d77a; }
+@media (hover: hover) { .smenu button:hover:not(:disabled) { background: rgba(60, 80, 160, .4); color: #f6d77a; } }
 
 /* 自己的底牌：大一点，摆在自己面前的桌沿上 */
 .mine { position: absolute; transform: translate(-50%, -50%); display: flex; z-index: 5; --cw: 74px; perspective: 900px; pointer-events: none; }
@@ -317,12 +322,12 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 @keyframes dockIn { from { transform: translateY(30px); opacity: 0; } }
 .presets { display: flex; gap: 6px; }
 .pre { flex: 1; padding: 6px 0 7px; border-radius: 4px; font: 700 14px/1 var(--num); color: #3a2410; background: #e2cfa6 url(../../assets/magic/parch.jpg) center / 200px; border: 1px solid #6b4a1c; box-shadow: 0 3px 0 #3a2410, inset 0 0 6px rgba(120, 80, 30, .35); transition: transform .08s; }
-.pre:hover:not(:disabled) { background: #f0dfb8 url(../../assets/magic/parch.jpg) center / 200px; transform: translateY(-2px); }
+@media (hover: hover) { .pre:hover:not(:disabled) { background: #f0dfb8 url(../../assets/magic/parch.jpg) center / 200px; transform: translateY(-2px); } }
 .pre:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 #3a2410; }
 .pre.on { background: linear-gradient(#fbe29a, #e0a93c); color: #2a1a08; box-shadow: 0 3px 0 #5a3a0c, 0 0 10px rgba(246, 207, 90, .6); }
 .slide { display: flex; align-items: center; gap: 8px; }
 .step { width: 34px; height: 34px; flex: none; padding: 0; border-radius: 50%; font: 700 20px/1 var(--num); color: #2a1a08; background: radial-gradient(circle at 40% 35%, #f6dc94, #b98a35 60%, #7a5719); border: 2px solid #3a2410; box-shadow: 0 3px 0 #2a180a, inset 0 1px 0 rgba(255,255,255,.5); }
-.step:hover:not(:disabled) { background: radial-gradient(circle at 40% 35%, #fde7a8, #c99a45 60%, #8a6628); }
+@media (hover: hover) { .step:hover:not(:disabled) { background: radial-gradient(circle at 40% 35%, #fde7a8, #c99a45 60%, #8a6628); } }
 .step:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 #2a180a; }
 .track { flex: 1; display: flex; }
 #rr { --p: 0%; flex: 1; -webkit-appearance: none; appearance: none; height: 12px; padding: 0; border-radius: 6px; border: 2px solid #2a180a; background: linear-gradient(90deg, #f0c96a, #c08a2c var(--p), #1a0f06 var(--p)); box-shadow: inset 0 2px 3px rgba(0,0,0,.6), 0 1px 0 rgba(255, 220, 150, .25); outline: none; }
@@ -340,16 +345,17 @@ button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
 }
 .act span { font: 900 19px/1 var(--title); letter-spacing: .08em; }
 .act small { font: 700 15px/1 var(--num); color: #fbe3a0; }
-.act:hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-2px); background: linear-gradient(rgba(70, 40, 18, .1), rgba(0,0,0,.45)), #4a2e18 url(../../assets/council/oak.webp) center / 220px; }
+@media (hover: hover) { .act:hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-2px); background: linear-gradient(rgba(70, 40, 18, .1), rgba(0,0,0,.45)), #4a2e18 url(../../assets/council/oak.webp) center / 220px; } }
 .act:active:not(:disabled) { transform: translateY(6px); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .2), inset 0 -2px 4px rgba(0,0,0,.4), 0 0 0 #22140a, 0 2px 4px rgba(0,0,0,.4); }
 .preacts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .stack .preacts { justify-content: center; }
 .pa { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px; border-radius: 6px; font: 700 14px var(--hand); color: var(--cream); background: rgba(8, 10, 18, .72); border: 1.5px solid rgba(201, 154, 69, .5); box-shadow: 0 3px 0 #07080c; transition: transform .1s; }
-.pa:hover:not(:disabled) { background: rgba(30, 40, 80, .8); transform: translateY(-1px); }
+@media (hover: hover) { .pa:hover:not(:disabled) { background: rgba(30, 40, 80, .8); transform: translateY(-1px); } }
 .pa:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
 .pa i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(201, 154, 69, .7), inset 0 2px 4px rgba(0,0,0,.6); }
 .pa.on { border-color: #f0c96a; color: #f6d77a; background: rgba(30, 40, 90, .85); }
-.pa.on i { box-shadow: none; background: url(../../assets/council/seal.webp) center / 130% no-repeat; animation: sealIn2 .3s cubic-bezier(.2,1.6,.4,1); }
+.pa.on i { box-shadow: none; background: url(../../assets/council/seal.webp) center / 130% no-repeat; }
+.pa.on.pop i { animation: sealIn2 .25s var(--e-back); }
 @keyframes sealIn2 { from { transform: scale(1.8) rotate(-40deg); opacity: 0; } }
 .extra { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .stack .extra { justify-content: center; }
@@ -389,7 +395,7 @@ dialog#rules h2, dialog#roster h2, dialog#setd h2 { margin: 0 0 14px; text-align
 dialog#rules p { font: 700 15px/1.75 var(--hand); }
 dialog form { display: flex; justify-content: center; margin-top: 12px; }
 dialog form button { font: 900 16px var(--title); letter-spacing: .1em; padding: .5em 1.6em; border-radius: 9px; color: #2a1a08; background: linear-gradient(#fbe29a, #e0a93c 55%, #b8791c); border: 2px solid #6b4a10; box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 4px 0 #5a3a0c; }
-dialog form button:hover:not(:disabled) { background: linear-gradient(#fde9ad, #e7b24a 55%, #c0832a); }
+@media (hover: hover) { dialog form button:hover:not(:disabled) { background: linear-gradient(#fde9ad, #e7b24a 55%, #c0832a); } }
 dialog form button:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
 .score { width: 100%; border-collapse: collapse; font: 700 15px var(--hand); }
 .score th { font: 700 12px var(--hand); color: var(--dim); text-align: right; padding: 0 6px 6px; }
@@ -408,7 +414,7 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .tg { display: inline-flex; align-items: center; gap: 8px; font: 700 15px var(--hand); }
 .tg input { position: absolute; opacity: 0; width: 0; height: 0; }
 .tg i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(201, 154, 69, .7), inset 0 2px 4px rgba(0,0,0,.6); }
-.tg input:checked + i { box-shadow: none; background: url(../../assets/council/seal.webp) center / 130% no-repeat; }
+.tg input:checked + i { box-shadow: none; }
 #roster h3 { margin: 16px 0 8px; text-align: center; font: 900 15px var(--title); letter-spacing: .2em; color: #f0c96a; }
 .plog { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font: 700 13.5px/1.5 var(--hand); scrollbar-width: thin; scrollbar-color: #6b4d1c transparent; }
 .plog li { padding-bottom: 5px; border-bottom: 1px solid rgba(243, 230, 207, .07); color: #e6dcc6; }
@@ -452,26 +458,26 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .dock { filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
 /* 下注档位：一排做旧羊皮纸签 */
 .pre { height: 34px; padding: 0 0 2px; border: 0; border-radius: 0; color: #3a2410; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); transition: transform .1s cubic-bezier(.2,1.6,.4,1), filter .15s; }
-.pre:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; transform: translateY(-3px) rotate(-1.5deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,.5)) brightness(1.08); }
+@media (hover: hover) { .pre:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; transform: translateY(-3px) rotate(-1.5deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,.5)) brightness(1.08); } }
 .pre:active:not(:disabled) { transform: translateY(2px) scale(.96); box-shadow: none; }
 .pre.on { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; color: #7a1a10; transform: translateY(-4px); filter: drop-shadow(0 0 6px rgba(246, 207, 90, .9)) drop-shadow(0 5px 3px rgba(0,0,0,.5)); }
 /* 滑杆：黄铜滑轨 + 金币滑块；两头是铜钮 */
 .step { width: 38px; height: 38px; border: 0; border-radius: 50%; color: #3a2410; text-shadow: 0 1px 0 rgba(255, 235, 180, .6); background: url(../../assets/council/knob.webp) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.55)); }
-.step:hover:not(:disabled) { background: url(../../assets/council/knob.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 2px rgba(0,0,0,.55)) brightness(1.12); }
+@media (hover: hover) { .step:hover:not(:disabled) { background: url(../../assets/council/knob.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 2px rgba(0,0,0,.55)) brightness(1.12); } }
 .step:active:not(:disabled) { transform: translateY(2px) scale(.94); box-shadow: none; }
 .track { position: relative; height: 30px; align-items: center; background: url(../../assets/council/rail.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
 #rr { margin: 0 6%; height: 30px; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(90deg, rgba(246, 207, 90, .55), rgba(246, 207, 90, .55) var(--p), transparent var(--p)) center / 100% 6px no-repeat; }
 /* 四块按钮牌：铁、蓝釉、金、红釉 */
 .act { height: auto; aspect-ratio: var(--btn-ar, 3.2); border: 0; border-radius: 0; background: var(--img) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 7px 6px rgba(0,0,0,.55)); transition: transform .08s, filter .15s; }
-.act:hover:not(:disabled) { background: var(--img) center / 100% 100% no-repeat; transform: translateY(-3px); filter: drop-shadow(0 10px 8px rgba(0,0,0,.55)) brightness(1.12); }
+@media (hover: hover) { .act:hover:not(:disabled) { background: var(--img) center / 100% 100% no-repeat; transform: translateY(-3px); filter: drop-shadow(0 10px 8px rgba(0,0,0,.55)) brightness(1.12); } }
 .act:active:not(:disabled) { transform: translateY(4px) scale(.97); box-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)) brightness(.95); }
-.act.fold:hover:not(:disabled), .act.call:hover:not(:disabled), .act.raise:hover:not(:disabled), .act.raise.shove:hover:not(:disabled) { background: var(--img) center / 100% 100% no-repeat; }
+@media (hover: hover) { .act.fold:hover:not(:disabled), .act.call:hover:not(:disabled), .act.raise:hover:not(:disabled), .act.raise.shove:hover:not(:disabled) { background: var(--img) center / 100% 100% no-repeat; } }
 
 .abtns { gap: 6px; }
 .small .act { height: auto; }
 /* 预选：一枚枚小羊皮纸签，选中盖火漆 */
 .pa { border: 0; border-radius: 0; padding: 8px 14px 9px 10px; color: #3a2410; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
-.pa:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; transform: translateY(-2px); }
+@media (hover: hover) { .pa:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; transform: translateY(-2px); } }
 .pa.on { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; color: #7a1a10; }
 .pa i { box-shadow: inset 0 0 0 2px rgba(90, 58, 24, .55); }
 .act { --btn-ar: 2.6; flex-direction: row; gap: 6px; padding: 0 8% 2px; }
@@ -482,10 +488,10 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .small .act small { font-size: 14px; }
 /* 牌桌上的其他按钮（发下一手、补码、回到牌桌）也用画出来的铭牌 */
 .dock .btn { border: 0; border-radius: 0; padding: .75em 1.8em .8em; box-shadow: none; background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 6px 5px rgba(0,0,0,.55)); }
-.dock .btn:hover:not(:disabled) { background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 8px 6px rgba(0,0,0,.55)) brightness(1.12); }
+@media (hover: hover) { .dock .btn:hover:not(:disabled) { background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 8px 6px rgba(0,0,0,.55)) brightness(1.12); } }
 .dock .btn:active:not(:disabled) { transform: translateY(3px) scale(.97); box-shadow: none; }
 .dock .btn.primary { background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat; color: #3a2208; }
-.dock .btn.primary:hover:not(:disabled) { background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat; }
+@media (hover: hover) { .dock .btn.primary:hover:not(:disabled) { background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat; } }
 button.btn.deal .fill { left: 10%; width: 80%; bottom: 14%; height: 3px; border-radius: 2px; background: rgba(90, 58, 12, .7); }
 .act.fold { --img: url(../../assets/council/btn-fold.webp); color: #e9e2d4; }
 .act.call { --img: url(../../assets/council/btn-call.webp); color: #f8ecd2; }
@@ -502,13 +508,13 @@ dialog#setd { max-width: 340px; }
 .setrow { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 4px; border-bottom: 1px solid rgba(233, 196, 110, .18); font: 700 17px var(--hand); }
 .setrow input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; }
 .setrow i { width: 30px; height: 30px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(201, 154, 69, .7), inset 0 2px 4px rgba(0,0,0,.6); }
-.setrow input:checked + i { box-shadow: none; background: url(../../assets/council/seal.webp) center / 130% no-repeat; animation: sealIn2 .3s cubic-bezier(.2,1.6,.4,1); }
+.setrow input:checked + i { box-shadow: none; }
 .setrow input[type=range] { -webkit-appearance: none; appearance: none; width: 180px; height: 26px; padding: 0 8px; border: 0; background: url(../../assets/council/rail.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
 .setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border: 0; background: url(../../assets/council/coin-gold.webp) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 .setrow input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; background: url(../../assets/council/coin-gold.webp) center / contain no-repeat; }
 .setrow input[type=range]:disabled { opacity: .35; }
 .setleave { display: block; margin: 16px 0 4px; text-align: center; font: 700 15px var(--hand); color: #f0c96a; text-decoration: underline; text-underline-offset: 4px; }
-.setleave:hover { color: #ffe39a; }
+@media (hover: hover) { .setleave:hover { color: #ffe39a; } }
 
 /* 竖屏 / 窄屏：摊牌饰带放到自己座位下方的空处，不和亮出的牌抢中间 */
 .vwrap { position: absolute; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; }
@@ -532,7 +538,7 @@ dialog#setd { max-width: 340px; }
 .stack:not(.small) .dock { left: 50%; right: auto; width: min(480px, 100%); transform: translateX(-50%); background: none; }
 .stack .dock.myturn { padding-top: 16px; }
 /* 庄家火漆印：挂在铭牌朝桌心的一端；自己两侧下方的邻座挂在外侧，自己的挂左端 */
-.seat .dseal { position: absolute; z-index: 4; width: calc(var(--ava) * .56); height: calc(var(--ava) * .56); top: calc(var(--ava) * .9 + var(--pw) * .1); filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); animation: sealIn .45s cubic-bezier(.2,1.5,.4,1); pointer-events: none; }
+.seat .dseal { position: absolute; z-index: 4; width: calc(var(--ava) * .56); height: calc(var(--ava) * .56); top: calc(var(--ava) * .9 + var(--pw) * .1); filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); animation: sealIn .45s var(--sd, 0s) cubic-bezier(.2,1.5,.4,1) both; pointer-events: none; }
 .seat.l .dseal { left: calc(50% + var(--pw) * .44); rotate: -12deg; }
 .seat.r .dseal, .seat.c .dseal, .seat.me .dseal { right: calc(50% + var(--pw) * .44); rotate: 12deg; }
 .seat.l.low .dseal { left: auto; right: calc(50% + var(--pw) * .44); }
@@ -564,8 +570,8 @@ dialog#setd { max-width: 340px; }
 html.door-shut body { background-image: none; }
 .g-coin { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 50%; width: 2.6em; height: 2.6em; perspective: 300px; transition: filter .2s; }
 .g-coin img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 .25em .2em rgba(0,0,0,.6)); transition: transform .2s cubic-bezier(.2,1.6,.4,1); }
-.g-coin:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .8)); }
-.g-coin:hover img { transform: scale(1.15) rotate(-8deg); }
+@media (hover: hover) { .g-coin:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .8)); } }
+@media (hover: hover) { .g-coin:hover img { transform: scale(1.15) rotate(-8deg); } }
 .g-coin:active:not(:disabled) { transform: none; box-shadow: none; }
 .g-coin.a { left: 37.6%; top: 57.6%; rotate: -14deg; }
 .g-coin.b { left: 61.5%; top: 86%; width: 2.2em; height: 2.2em; }
@@ -592,26 +598,27 @@ body { font-family: var(--hand); }
 .h-seat.s3 { left: 36.5%; top: 39.4%; } .h-seat.s4 { left: 50%; top: 39.4%; } .h-seat.s5 { left: 63.6%; top: 39.4%; }
 .h-seat.s6 { left: 36.5%; top: 58%; } .h-seat.s7 { left: 50%; top: 58%; } .h-seat.s8 { left: 63.6%; top: 58%; }
 .h-face { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 1px; background: none; box-shadow: none; overflow: hidden; display: block; }
-.h-face:hover:not(:disabled) { background: none; } .h-face:active:not(:disabled) { transform: none; box-shadow: none; }
-.h-face img { display: block; width: 100%; height: 100%; object-fit: cover; animation: h-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+@media (hover: hover) { .h-face:hover:not(:disabled) { background: none; } } .h-face:active:not(:disabled) { transform: none; box-shadow: none; }
+.h-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.h-face img.fresh { animation: h-in .4s var(--e-out) both; }
 @keyframes h-in { from { opacity: 0; transform: scale(1.18); } }
 .h-seat.off .h-face img { filter: grayscale(.9) brightness(.6); }
 .h-seat.own .h-face { box-shadow: 0 0 0 .2em #f6cf5a, 0 0 1.4em rgba(246, 207, 90, .65); transition: box-shadow .2s; }
-.h-seat.own .h-face:hover { box-shadow: 0 0 0 .28em #ffe9a8, 0 0 2em rgba(255, 226, 150, .9); }
-.h-seat.own .h-face:hover img { transform: scale(1.06); transition: transform .25s; }
+@media (hover: hover) { .h-seat.own .h-face:hover { box-shadow: 0 0 0 .28em #ffe9a8, 0 0 2em rgba(255, 226, 150, .9); } }
+@media (hover: hover) { .h-seat.own .h-face:hover img { transform: scale(1.06); transition: transform .25s; } }
 .h-face .tl { position: absolute; left: 0; top: 0; padding: .05em .45em .1em; font: 700 .95em var(--hand); font-style: normal; color: #f3e6cf; background: rgba(8, 12, 30, .8); border-bottom-right-radius: .45em; }
 /* 名字写在画框下的小铜牌上 */
 .h-name { position: absolute; left: 50%; top: 126.6%; translate: -50% -50%; max-width: 6.2em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 900 .98em/1.2 var(--title); letter-spacing: .02em; color: #2c1a06; text-shadow: 0 1px 0 rgba(255, 232, 160, .5); }
 /* 空画框：房主点开能请机器人、自己点开能换到这个座 */
 button.h-face[data-empty]::before { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(246, 207, 90, .32), transparent 70%); opacity: .35; transition: opacity .2s; }
-button.h-face[data-empty]:hover::before { opacity: 1; }
+@media (hover: hover) { button.h-face[data-empty]:hover::before { opacity: 1; } }
 .h-kick { position: absolute; right: -.8em; top: -.8em; width: 1.8em; height: 1.8em; padding: 0; border: 0; border-radius: 50%; background: #5a1a14; box-shadow: 0 0 0 .13em #e3c47c, 0 .2em .4em rgba(0,0,0,.6); opacity: 0; transition: opacity .15s, transform .12s; }
 .h-kick::before, .h-kick::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 8%; background: #f3e6cf; transform: rotate(45deg); } .h-kick::after { transform: rotate(-45deg); }
-.h-seat:hover .h-kick, .h-kick:focus-visible { opacity: 1; } .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); }
+.h-kick:focus-visible { opacity: 1; } @media (hover: hover) { .h-seat:hover .h-kick { opacity: 1; } } @media (hover: hover) { .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); } }
 @media (hover: none) { .h-kick { opacity: .85; } }
 /* 桌上的物件：金币堆是起始筹码，两枚徽章是盲注，蜡烛是行动时间，卷轴是邀请 */
 .h-obj { display: grid; justify-items: center; align-content: end; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transition: filter .2s; }
-.h-obj:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .7)); }
+@media (hover: hover) { .h-obj:hover:not(:disabled) { background: none; filter: drop-shadow(0 0 .6em rgba(255, 226, 150, .7)); } }
 .h-obj.ro, .h-obj.ro:hover { cursor: var(--cur); filter: none; }
 .h-obj:active:not(:disabled):not(.ro) { transform: none; box-shadow: none; translate: -50% calc(-50% + .15em); }
 .h-val { position: absolute; left: 50%; top: 100%; translate: -50% .2em; white-space: nowrap; padding: .12em .6em .18em; font: 700 1.3em/1 var(--num); color: #2a1a08; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 .15em .15em rgba(0,0,0,.55)); }
@@ -639,21 +646,21 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 .dock { filter: none; }
 .act, .act:hover:not(:disabled), .act:active:not(:disabled) { filter: none; border-radius: 9% / 28%; }
 .act { position: relative; box-shadow: 0 7px 8px -3px rgba(0,0,0,.6); }
-.act:hover:not(:disabled) { box-shadow: 0 10px 10px -3px rgba(0,0,0,.6); }
+@media (hover: hover) { .act:hover:not(:disabled) { box-shadow: 0 10px 10px -3px rgba(0,0,0,.6); } }
 .act:active:not(:disabled) { box-shadow: 0 2px 3px rgba(0,0,0,.6); }
 .act::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(255, 244, 210, .32), rgba(255, 244, 210, 0) 70%); opacity: 0; transition: opacity .15s; }
-.act:hover:not(:disabled)::after { opacity: 1; }
+@media (hover: hover) { .act:hover:not(:disabled)::after { opacity: 1; } }
 .act:active:not(:disabled)::after { opacity: .4; }
 .pre, .pre:hover:not(:disabled), .pre.on, .pa { filter: none; }
 .pre, .pa { position: relative; border-radius: 6px; box-shadow: 0 3px 3px -1px rgba(0,0,0,.55); }
 .pre::after, .pa::after { content: ""; position: absolute; inset: -2px; border-radius: 8px; pointer-events: none; opacity: 0; transition: opacity .15s; }
 .pre::after { box-shadow: 0 0 10px 2px rgba(246, 207, 90, .85); }
-.pre:hover:not(:disabled)::after { opacity: .45; }
+@media (hover: hover) { .pre:hover:not(:disabled)::after { opacity: .45; } }
 .pre.on::after { opacity: 1; }
 .step, .step:hover:not(:disabled) { filter: none; box-shadow: 0 3px 3px rgba(0,0,0,.55); }
 .step::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 244, 210, .4), transparent); opacity: 0; transition: opacity .15s; pointer-events: none; }
 .step { position: relative; }
-.step:hover:not(:disabled)::after { opacity: 1; }
+@media (hover: hover) { .step:hover:not(:disabled)::after { opacity: 1; } }
 .track { filter: none; }
 /* 庄家火漆印、盲注徽章：落座时有一下弹入动画 */
 .seat .dseal, .seat .blind { filter: none; border-radius: 50%; box-shadow: 0 3px 4px rgba(0,0,0,.5); }
@@ -669,7 +676,7 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 /* 大厅桌上的物件、入口金币：悬停光晕是垫在后面的一层 */
 .h-obj, .h-obj:hover:not(:disabled), .g-coin, .g-coin:hover:not(:disabled) { filter: none; }
 .h-obj::before, .g-coin::before { content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 226, 150, .45), transparent 70%); opacity: 0; transition: opacity .2s; pointer-events: none; }
-.h-obj:not(.ro):hover::before, .g-coin:hover::before { opacity: 1; }
+@media (hover: hover) { .h-obj:not(.ro):hover::before, .g-coin:hover::before { opacity: 1; } }
 .g-coin img { filter: none; border-radius: 50%; box-shadow: 0 .25em .3em rgba(0,0,0,.55); }
 
 /* ---------- 字号下限：大厅名字和小标签不小于 13px，手机牌桌上的字 12–13px ---------- */
@@ -756,7 +763,7 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 /* 空座：一块压暗的铭牌，写着“空座”；能点的悬停时亮起来 */
 .seat.empty .chair { opacity: .62; filter: grayscale(.5) brightness(.62); display: grid; place-items: center; }
 .seat.empty .chair::after { content: "空座"; padding-top: 6%; font: 700 13px/1 var(--hand); letter-spacing: .2em; color: #f3e6cf; text-shadow: 0 1px 0 #0b1230; }
-.seat.empty.open .chair:hover:not(:disabled) { opacity: 1; filter: none; }
+@media (hover: hover) { .seat.empty.open .chair:hover:not(:disabled) { opacity: 1; filter: none; } }
 .small .seat.empty .chair::after { font-size: 12px; }
 /* 手机上的空牌位叠在一起像一道色带：没翻出来的牌位不画 */
 .small .board .slot { opacity: 0; }
@@ -764,7 +771,7 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 /* 空座菜单：和道具菜单一样的石板，选项是一排铭牌 */
 .smenu { gap: 6px; padding: 10px; }
 .smenu button { padding: 9px 20px 10px; text-align: center; color: #f8ecd2; background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; border-radius: 0; text-shadow: 0 2px 0 rgba(0,0,0,.6); transition: transform .08s, filter .15s; }
-.smenu button:hover:not(:disabled) { background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; color: #f8ecd2; filter: brightness(1.15); }
+@media (hover: hover) { .smenu button:hover:not(:disabled) { background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; color: #f8ecd2; filter: brightness(1.15); } }
 .smenu button:active:not(:disabled) { transform: translateY(2px) scale(.97); box-shadow: none; }
 
 /* 大厅画框角上的“房主 / 机器人”：蓝釉小签 */
@@ -783,7 +790,7 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 
 /* 进不去 / 不在这桌：一块铭牌按钮 */
 .panel a.btn { align-self: center; display: inline-block; font: 900 16px var(--title); letter-spacing: .06em; padding: .75em 2.2em .8em; color: #f8ecd2; text-decoration: none; text-shadow: 0 2px 0 rgba(0,0,0,.6); background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 6px 5px rgba(0,0,0,.55)); transition: transform .08s, filter .15s; }
-.panel a.btn:hover { filter: drop-shadow(0 8px 6px rgba(0,0,0,.55)) brightness(1.12); transform: translateY(-2px); }
+@media (hover: hover) { .panel a.btn:hover { filter: drop-shadow(0 8px 6px rgba(0,0,0,.55)) brightness(1.12); transform: translateY(-2px); } }
 .panel a.btn:active { transform: translateY(3px) scale(.97); }
 
 /* ---------- 弹窗：石板 + 黄铜边 + 内描金线，标题挂在蓝釉铭牌上，按钮是画出来的铭牌 ---------- */
@@ -801,11 +808,11 @@ dialog form button, dialog form .setleave {
   color: #261203; text-shadow: 0 1px 0 rgba(255, 236, 170, .75); background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat;
   filter: drop-shadow(0 5px 4px rgba(0,0,0,.5)); transition: transform .08s, filter .15s;
 }
-dialog form button:hover:not(:disabled) { background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat; transform: translateY(-2px); filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)) brightness(1.1); }
+@media (hover: hover) { dialog form button:hover:not(:disabled) { background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat; transform: translateY(-2px); filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)) brightness(1.1); } }
 dialog form button:active:not(:disabled), dialog form .setleave:active { transform: translateY(3px) scale(.97); box-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 /* 设置里的“回到小镇”：次一级的蓝釉铭牌，和“关闭”并排 */
 dialog form .setleave { color: #f8ecd2; text-shadow: 0 2px 0 rgba(0,0,0,.6); background-image: url(../../assets/council/btn-call.webp); }
-dialog form .setleave:hover { color: #f8ecd2; transform: translateY(-2px); filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)) brightness(1.12); }
+@media (hover: hover) { dialog form .setleave:hover { color: #f8ecd2; transform: translateY(-2px); filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)) brightness(1.12); } }
 /* 规则：段落 + 一排牌型签 */
 dialog#rules p { margin: 0 0 10px; }
 dialog#rules h3 { margin: 16px 0 10px; text-align: center; font: 900 15px var(--title); letter-spacing: .2em; color: #f0c96a; text-shadow: 0 2px 0 #07080c; }
@@ -816,11 +823,11 @@ dialog#rules h3 { margin: 16px 0 10px; text-align: center; font: 900 15px var(--
 /* 名册：设置项用和下注档位一样的羊皮纸签，“离席”是一枚小签 */
 .seg { gap: 6px; }
 .seg button, .seg button:hover:not(:disabled), .seg button.on { height: 32px; padding: 0 13px 2px; border: 0; border-radius: 0; color: #3a2410; font: 700 14px var(--num); background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); transition: transform .1s cubic-bezier(.2, 1.6, .4, 1), filter .15s; }
-.seg button:hover:not(:disabled) { transform: translateY(-2px); filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)) brightness(1.08); }
+@media (hover: hover) { .seg button:hover:not(:disabled) { transform: translateY(-2px); filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)) brightness(1.08); } }
 .seg button.on { color: #7a1a10; transform: translateY(-3px); filter: drop-shadow(0 0 6px rgba(246, 207, 90, .9)) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
 .seg button:active:not(:disabled) { transform: translateY(2px) scale(.96); box-shadow: none; }
 .score .kick { margin: 0; padding: 5px 11px 6px; border: 0; border-radius: 0; box-shadow: none; font: 700 13px/1 var(--hand); color: #3a2410; text-decoration: none; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); transition: transform .1s, filter .15s; }
-.score .kick:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; color: #7a1a10; transform: translateY(-1px); filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)) brightness(1.08); }
+@media (hover: hover) { .score .kick:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; color: #7a1a10; transform: translateY(-1px); filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)) brightness(1.08); } }
 .score .kick:active:not(:disabled) { transform: translateY(2px) scale(.95); box-shadow: none; }
 .score th { letter-spacing: .1em; }
 .toggles { padding: 4px 0 12px; border-bottom: 1px solid rgba(233, 196, 110, .22); margin-bottom: 4px; }
@@ -838,4 +845,124 @@ dialog#rules, dialog#roster, dialog#setd, dialog#facesd { scrollbar-width: thin;
 @media (max-height: 900px) and (max-width: 500px) { .plog { max-height: 20vh; } }
 /* 动作已发出：整排按钮压暗、点不动，等房主回话 */
 .dock.sent .abtns, .dock.sent .sizer { pointer-events: none; }
-.dock.sent .act { filter: brightness(.7) saturate(.7); transform: translateY(3px); transition: filter .12s, transform .08s; }
+.dock.sent .act:not(.picked) { transform: translateY(3px); }
+.dock.sent .act:not(.picked)::before { opacity: 1; }
+.dock.sent .act.picked { transform: translateY(4px) scale(.97); box-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.dock.sent .act.picked::after { opacity: .8; }
+
+/* ---------- 手感：按下即沉、松开弹回；悬停只给有鼠标的设备 ---------- */
+/* 触屏：牌桌上不滚动、不缩放、长按不弹菜单；按下的反馈靠 .down（pointerdown 当下就加，不等浏览器的 :active） */
+html { -webkit-tap-highlight-color: transparent; }
+.scene { touch-action: none; }
+.scene, .smenu, .gate.chamber, dialog { -webkit-touch-callout: none; }
+.scene img, .gate.chamber img, .smenu img { -webkit-user-drag: none; }
+.act, .pre, .step, .pa, .dock .btn, .smenu button, .seg button, .score .kick, dialog form button, dialog form .setleave,
+button.ib, .seat .ava, .seat.empty .chair, .panel a.btn, .h-kick, .setrow i, .tg i {
+  transition: transform var(--t-slow) var(--e-back), opacity var(--t-mid) var(--e-out);
+}
+.h-obj { transition: translate var(--t-slow) var(--e-back); }
+:is(.act, .pre, .step, .pa, .dock .btn, .smenu button, .seg button, .score .kick, dialog form button, dialog form .setleave, button.ib, .seat .ava, .seat.empty .chair, .panel a.btn, .h-kick, .h-obj):is(:active, .down):not(:disabled) {
+  transition-duration: var(--t-press); transition-timing-function: ease-out;
+}
+.act:is(:active, .down):not(:disabled) { transform: translateY(4px) scale(.97); box-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.act:is(:active, .down):not(:disabled)::after { opacity: .45; transition-duration: var(--t-press); }
+.act::after { transition: opacity var(--t-mid) var(--e-out); }
+/* 发出去以后：没点的那几块压暗，点的那块保持按下、亮着 */
+.act::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(10, 6, 2, .5), rgba(10, 6, 2, .42) 60%, rgba(10, 6, 2, 0) 76%); opacity: 0; transition: opacity var(--t-mid) var(--e-out); }
+.pre:is(:active, .down):not(:disabled) { transform: translateY(2px) scale(.95); }
+.pre.on:is(:active, .down):not(:disabled) { transform: translateY(-1px) scale(.95); }
+.pre.on { transition: transform var(--t-slow) var(--e-back), opacity var(--t-mid); }
+.step:is(:active, .down):not(:disabled) { transform: translateY(2px) scale(.9); }
+.pa:is(:active, .down):not(:disabled) { transform: translateY(2px) scale(.96); }
+.pa.pop { animation: paPop .22s var(--e-back); }
+@keyframes paPop { from { scale: .92; } }
+.dock .btn:is(:active, .down):not(:disabled), .panel a.btn:is(:active, .down) { transform: translateY(3px) scale(.97); }
+.smenu button:is(:active, .down):not(:disabled) { transform: translateY(2px) scale(.96); }
+.seg button:is(:active, .down):not(:disabled) { transform: translateY(2px) scale(.95); }
+.score .kick:is(:active, .down):not(:disabled) { transform: translateY(2px) scale(.94); }
+dialog form :is(button, .setleave):is(:active, .down):not(:disabled) { transform: translateY(3px) scale(.96); filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+button.ib:is(:active, .down):not(:disabled) { transform: scale(.86); }
+.seat .ava:is(:active, .down):not(:disabled) { transform: scale(.92); }
+.seat.empty.open .chair:is(:active, .down):not(:disabled) { transform: scale(.94); opacity: 1; }
+.h-kick:is(:active, .down):not(:disabled) { transform: scale(.88); }
+.h-obj:not(.ro):is(:active, .down):not(:disabled) { translate: -50% calc(-50% + .15em); }
+.setrow:is(:active, .down) i, .tg:is(:active, .down) i { transform: scale(.88); transition-duration: var(--t-press); }
+
+/* 下注金额：数字跟着档位跳 */
+.act small { display: inline-block; }
+/* 手机：滑杆的可拖范围加高、金币大一号 */
+@media (pointer: coarse) {
+  #rr { height: 44px; margin-block: -7px; }
+  #rr::-webkit-slider-thumb { width: 40px; height: 40px; }
+  #rr::-moz-range-thumb { width: 40px; height: 40px; }
+  .step { width: 42px; height: 42px; }
+}
+#rr::-webkit-slider-thumb { transition: transform var(--t-fast) var(--e-back); }
+#rr:active::-webkit-slider-thumb { transform: scale(1.15) rotate(25deg); }
+
+/* 行动区：轮到自己时从下方升起（只在第一次出现时），几块按钮依次落位；用 translate，不和居中的 transform 打架 */
+.stack .dock.myturn, .wide .dock.myturn { animation: none; }
+.scene .dock.enter { animation: dockUp var(--t-slow) var(--e-out) backwards; }
+.dock.enter .act { animation: actUp .26s var(--e-back) backwards; }
+.dock.enter .act:nth-child(2) { animation-delay: 30ms; }
+.dock.enter .act:nth-child(3) { animation-delay: 60ms; }
+.dock.enter .pre { animation: actUp .22s var(--e-back) backwards; }
+.dock.enter .pre:nth-child(2) { animation-delay: 20ms; } .dock.enter .pre:nth-child(3) { animation-delay: 40ms; }
+.dock.enter .pre:nth-child(4) { animation-delay: 60ms; } .dock.enter .pre:nth-child(5) { animation-delay: 80ms; }
+@keyframes dockUp { from { translate: 0 18px; opacity: 0; } }
+@keyframes actUp { from { translate: 0 10px; opacity: 0; } }
+/* 点过之后的旧行动区：留在原地往下沉着淡掉 */
+.dock.ghost { pointer-events: none; z-index: 6; }
+
+/* 自己的底牌：鼠标移上去、手指按住时抬起来、略微扇开 */
+.mine { transition: translate var(--t-mid) var(--e-out); }
+.mine .pc { pointer-events: auto; transition: rotate var(--t-mid) var(--e-back); }
+@media (hover: hover) {
+  .mine:not(.folded):hover { translate: 0 -10px; }
+  .mine:not(.folded):hover .pc:first-child { rotate: -11deg; }
+  .mine:not(.folded):hover .pc + .pc { rotate: 11deg; }
+}
+.mine.peek:not(.folded) { translate: 0 -16px; }
+.mine.peek:not(.folded) .pc:first-child { rotate: -12deg; }
+.mine.peek:not(.folded) .pc + .pc { rotate: 12deg; }
+/* 弃牌：两张牌背飞回桌心，原处留下压暗的牌影慢慢沉下去 */
+.mine.folded.fresh .pc { animation: mineFold .3s .1s var(--e-out) backwards; }
+@keyframes mineFold { from { opacity: 0; translate: 0 -6px; } }
+
+/* 空座菜单：从座位下方展开，收起时缩回去 */
+.smenu { transform-origin: 50% 0; animation: smenuIn var(--t-mid) var(--e-back); }
+.smenu.above { transform-origin: 50% 100%; }
+@keyframes smenuIn { from { opacity: 0; transform: scale(.88) translateY(-4px); } }
+
+/* 弹窗：像牌匾一样从上方落下来，关闭时提回去；遮罩淡入 */
+dialog#rules, dialog#roster, dialog#setd, dialog#facesd {
+  transform: translateY(-18px) scale(.97);
+  transition: opacity var(--t-mid) var(--e-out), transform var(--t-slow) var(--e-back), overlay var(--t-slow) allow-discrete, display var(--t-slow) allow-discrete;
+}
+dialog#rules[open], dialog#roster[open], dialog#setd[open], dialog#facesd[open] { transform: none; }
+@starting-style { dialog#rules[open], dialog#roster[open], dialog#setd[open], dialog#facesd[open] { opacity: 0; transform: translateY(-18px) scale(.97); } }
+dialog:not([open]) { transition-timing-function: var(--e-in); transition-duration: var(--t-fast); }
+
+/* 火漆勾选：勾上时盖下去，取消时揭起来 */
+.setrow i, .tg i { position: relative; }
+.setrow i::after, .tg i::after { content: ""; position: absolute; inset: -15%; background: url(../../assets/council/seal.webp) center / contain no-repeat; opacity: 0; transform: scale(1.7) rotate(-35deg); transition: opacity var(--t-fast) var(--e-out), transform var(--t-slow) var(--e-back); pointer-events: none; }
+.setrow input:checked + i::after, .tg input:checked + i::after { opacity: 1; transform: none; }
+.tg input:checked + i.pop::after { animation: sealIn2 .25s var(--e-back); }
+.setrow, .tg { -webkit-user-select: none; user-select: none; }
+
+/* 大厅：离席的肖像淡出；改了的设置数字跳一下 */
+.h-face img.h-gone { position: absolute; inset: 0; pointer-events: none; animation: h-out .22s var(--e-in) forwards; }
+@keyframes h-out { to { opacity: 0; transform: scale(.82); } }
+
+/* 手机：飞行的硬币小一号，和桌上的硬币堆一致 */
+@media (max-width: 600px) { .fx-coin img { width: 20px; height: 20px; } }
+
+/* 减少动态：位移和缩放都去掉，只留淡入淡出（共用层把 CSS 动画全关了，这里把几处淡入要回来） */
+@media (prefers-reduced-motion: reduce) {
+  .scene .dock.enter, .smenu, .h-face img.fresh { animation: rmFade var(--t-mid) ease-out both !important; }
+  .mine, .mine .pc { transition: none !important; }
+  .mine.peek:not(.folded), .mine:not(.folded):hover { translate: none; }
+  dialog#rules, dialog#roster, dialog#setd, dialog#facesd { transform: none; transition: opacity var(--t-mid) ease-out, overlay var(--t-mid) allow-discrete, display var(--t-mid) allow-discrete !important; }
+  @starting-style { dialog#rules[open], dialog#roster[open], dialog#setd[open], dialog#facesd[open] { transform: none; } }
+}
+@keyframes rmFade { from { opacity: 0; } }

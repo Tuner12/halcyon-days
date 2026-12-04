@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204161550';
-import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261204161550';
-import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261204161550';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204161550';
-import { scoped } from '../../shared/account.js?v=20261204161550';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204161550';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204161550';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204161550';
-import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261204161550';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
+import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261204170214';
+import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261204170214';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204170214';
+import { scoped } from '../../shared/account.js?v=20261204170214';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204170214';
+import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261204170214';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -166,6 +166,20 @@ document.querySelectorAll('dialog').forEach((d) => {
   d.addEventListener('close', () => sfx.page(.6));
 });
 for (const id of ['btnRules', 'btnSet', 'btnLog']) $('#' + id).addEventListener('click', () => sfx.page(1));
+// 触屏按下态：手指一碰就挂 .down（:active 在手机上要等浏览器确认不是滑动才出现，iOS 还得有 touchstart 监听）
+document.addEventListener('touchstart', () => {}, { passive: true });
+const PRESSABLE = '.btn, .bell, .stack, .crate, .letter, .stall.lob .act, .por.clickable, .por.mine, .tog, .aved-grid button, button.ib, .tb-name';
+let downEl = null;
+const lift = () => { downEl?.classList.remove('down'); downEl = null; };
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') return;
+  const el = e.target.closest?.(PRESSABLE);
+  if (!el || el.disabled) return;
+  lift(); downEl = el; el.classList.add('down');
+}, { capture: true, passive: true });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, lift, { capture: true, passive: true });
+// 牌桌上长按不弹系统菜单（图片另存、选字）
+app.addEventListener('contextmenu', (e) => { if (e.target.closest('.scene')) e.preventDefault(); });
 
 // ---------- 进门：共用的场景式入口（集市主题，摊位上挂的小铜钟是开一桌） ----------
 // 招牌字体 Uncial Antiqua 的 P 像 D、小写 t 像 c，按钮上的字挑认得出的
@@ -438,17 +452,24 @@ function press() {
   const v = view;
   if (!v || v.phase !== 'play' || v.me < 0 || !v.players[v.me].alive) return;
   // 同一张桌面只能敲一次；判完之前不能再敲
-  if (pressedVer === shownVer || performance.now() - pressedAt < 400) return;
+  if (pressedVer === shownVer || performance.now() - pressedAt < 400) { dudBell(); return; }
   const rt = Math.round(performance.now() - shownAt);
   pressedVer = shownVer; pressedAt = performance.now();
+  // 反应时间上面已经量好；先出声、先把钟声发出去，画面后做，演出再多也不耽误判定
   sfx.ring(1);
+  send({ type: 'ring', ver: shownVer, rt });
   hitBell(1);
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(25);
   app.querySelector('.hub')?.classList.add('mine');
   // 房主没收下这一声（桌面已经换了）就不会有判钟事件：几秒后自己熄掉，不一直亮着
   clearTimeout(mineTimer);
   mineTimer = setTimeout(() => app.querySelector('.hub')?.classList.remove('mine'), 4500);
-  send({ type: 'ring', ver: shownVer, rt });
+}
+// 这张桌面已经敲过了还在拍：钟只轻轻一顿，不响，告诉你按到了但不算
+function dudBell() {
+  const img = app.querySelector('.scene.game .bimg');
+  if (!img || reduced() || img.getAnimations().some((a) => a.playState === 'running')) return;
+  img.animate([{ transform: 'none' }, { transform: 'translateY(2%) scale(.97, .95)', offset: .35 }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
 }
 function flipMine() {
   const v = view;
@@ -531,8 +552,11 @@ function renderGame(v) {
 }
 
 function bindGame(v) {
-  app.querySelector('.stall.me .stack')?.addEventListener('click', flipMine);
-  app.querySelector('.stall.me .pile')?.addEventListener('click', flipMine);
+  // 翻牌在按下那一刻就发出去（不等松手、不等 click）；click 只留给键盘（回车、空格按在牌叠上）
+  for (const el of app.querySelectorAll('.stall.me .stack, .stall.me .pile')) {
+    el.addEventListener('pointerdown', (e) => { if (e.button || !e.isPrimary) return; e.preventDefault(); flipMine(); });
+    el.addEventListener('click', (e) => { if (!e.detail) flipMine(); });
+  }
   $('#again')?.addEventListener('click', () => { sfx.ring(.7); send({ type: 'start' }); });
   app.querySelectorAll('.stall .por').forEach((el) => {
     const i = +el.closest('.stall').dataset.i;
@@ -563,6 +587,7 @@ function overHtml(v) {
 }
 
 // ---------- 大厅：开局前的同一张桌子，人就坐在牌局里的位置上 ----------
+let lobbySeen = null; // 上一次大厅里有谁：新坐下的人落座时弹一下
 function renderLobby(v) {
   const n = v.players.length;
   const seats = Array.from({ length: MAX_P }, (_, rel) => {
@@ -584,7 +609,7 @@ function renderLobby(v) {
     }
     const tags = [i === 0 ? '房主' : '', p.bot ? '机器人' : '', p.online ? '' : '掉线'].filter(Boolean).join(' · ');
     return `
-      <div class="stall lob side-${side} ${rel === 0 ? 'me' : ''} ${p.online ? '' : 'off'}" data-i="${i}" ${pos}>
+      <div class="stall lob side-${side} ${rel === 0 ? 'me' : ''} ${p.online ? '' : 'off'} ${lobbySeen && !lobbySeen.has(p.name) ? 'new' : ''}" data-i="${i}" ${pos}>
         <div class="por big ${rel === 0 ? 'mine' : ''}" ${rel === 0 ? 'title="换形象" role="button" tabindex="0"' : ''}>${avImg(p)}</div>
         <div class="who"><b>${esc(p.name)}</b><span class="meta">${tierHtml(p.stars)}${tags ? `<small>${tags}</small>` : ''}</span>${rel === 0 ? '<small class="act" id="avBtn">换形象</small>' : ''}${v.isHost && rel > 0 ? `<small class="act kick" data-k="${i}">请走</small>` : ''}</div>
       </div>`;
@@ -601,6 +626,7 @@ function renderLobby(v) {
       ${seats.map(seatL).join('')}
     </div>
   </div>`;
+  lobbySeen = new Set(v.players.map((p) => p.name));
   $('#cp').onclick = async () => {
     if (!(await copyText(inviteUrl(v.room)))) { toast(v.room); return; }
     const b = $('#cp'); if (!b) return;
@@ -611,7 +637,12 @@ function renderLobby(v) {
   const openAv = () => openAvatar();
   app.querySelector('.por.mine')?.addEventListener('click', openAv);
   $('#avBtn')?.addEventListener('click', openAv);
-  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
+  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => {
+    const s = b.closest('.stall');
+    if (s.classList.contains('bye')) return;
+    s.classList.add('bye');
+    setTimeout(() => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }), 140);
+  });
   app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
   app.querySelector('.por.mine')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAv(); } });
 }
@@ -725,6 +756,7 @@ function animFlip(v, ev) {
     const a = mid(s), b = mid(c);
     c.style.setProperty('--fx', `${a.x - b.x}px`);
     c.style.setProperty('--fy', `${a.y - b.y}px`);
+    c.style.setProperty('--fs', (s.offsetWidth / c.offsetWidth).toFixed(3));
     c.classList.add('flipin');
   }
   sfx.flip();
@@ -743,7 +775,8 @@ function animPress(v, ev) {
 function hitBell(k) {
   swingBell(k);
   const img = app.querySelector('.bimg'), bw = app.querySelector('.bwrap');
-  if (!img || !bw || reduced()) return;
+  if (!img || !bw) return;
+  if (reduced()) { flash('rgba(255, 232, 160, .22)', 220); return; }
   img.getAnimations().forEach((a) => a.cancel());
   img.animate([
     { transform: 'none' }, { transform: `translateY(${6 * k}%) scale(${1 - .1 * k}, ${1 - .14 * k})`, offset: .16 },

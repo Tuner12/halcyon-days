@@ -8,19 +8,27 @@ body {
   --brass: linear-gradient(160deg, #f1d48a, #a7772c 40%, #e2bd6a 65%, #7a5418);
   --rim: #b8893a;
   --pop: cubic-bezier(.2, 1.5, .4, 1);
+  /* 动效节奏：按下要快，松开带一点回弹，收起要干脆 */
+  --spring: cubic-bezier(.2, 1.25, .4, 1);
+  --out: cubic-bezier(.2, .8, .3, 1);
+  --in: cubic-bezier(.5, 0, .8, .4);
+  --t-press: .05s;
+  --t-fast: .14s;
+  --t: .2s;
   font-variant-numeric: tabular-nums;
   background: #140c07 url(../../assets/tavern/bg.webp) center / cover fixed;
 }
 body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%); pointer-events: none; z-index: 0; }
 html.door-shut body { background-image: none; }
 body.ingame { overflow: hidden; overscroll-behavior: none; touch-action: none; }
+/* 牌桌和顶栏里长按不弹系统菜单、不选字 */
+.scene, .topbar, #vfx { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body.gatepage { background: #120d09; }
 /* 入口吧台上的铜币 */
 .g-coin { left: 37.6%; top: 62.4%; width: 3.1em; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; perspective: 300px; transition: filter .2s; }
 .g-coin img { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 .3em .3em rgba(0,0,0,.55); }
 .g-coin::before { content: ""; position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 210, 120, .6), transparent); opacity: 0; transition: opacity .2s; pointer-events: none; }
-.g-coin:hover:not(:disabled) { background: none; }
-.g-coin:hover::before { opacity: 1; }
+@media (hover: hover) { .g-coin:hover::before { opacity: 1; } }
 .g-coin:active:not(:disabled) { transform: none; box-shadow: none; }
 body.gatepage::before { display: none; }
 main { position: relative; z-index: 1; }
@@ -34,7 +42,8 @@ main { position: relative; z-index: 1; }
 }
 .tb-name { display: flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
 .tb-name img { width: 44px; height: 44px; margin: -5px; object-fit: contain; transition: transform .25s cubic-bezier(.2,1.6,.4,1); }
-.tb-name:hover img { transform: rotate(-10deg) scale(1.15); }
+@media (hover: hover) { .tb-name:hover img { transform: rotate(-10deg) scale(1.15); } }
+.tb-name:active img { transform: scale(.9); transition-duration: var(--t-press); }
 .tb-name b { font: 400 22px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); }
 .tb-stat { display: inline-flex; align-items: center; gap: 5px; font: 700 19px/1 var(--num); color: #f0d79a; text-shadow: 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; }
 .tb-stat img { width: 35px; height: 35px; margin: -3px; object-fit: contain; }
@@ -42,9 +51,9 @@ main { position: relative; z-index: 1; }
 .tb-mid b { font: 700 19px var(--num); color: #f6cf5a; margin: 0 2px; }
 .tb-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .tb-room { font: 700 15px/1 var(--num); letter-spacing: .14em; color: rgba(243,230,207,.5); margin-right: 6px; }
-button.ib { width: 38px; height: 38px; padding: 0; border-radius: 8px; background: none; box-shadow: none; display: grid; place-items: center; transition: transform .15s cubic-bezier(.2,1.6,.4,1); }
-button.ib:hover:not(:disabled) { background: none; transform: scale(1.18) rotate(-6deg); }
-button.ib:active:not(:disabled) { transform: scale(.9); box-shadow: none; }
+button.ib { width: 38px; height: 38px; padding: 0; border-radius: 8px; background: none; box-shadow: none; display: grid; place-items: center; transition: transform .2s var(--pop), filter var(--t-fast); }
+@media (hover: hover) { button.ib:hover:not(:disabled) { transform: scale(1.18) rotate(-6deg); filter: brightness(1.12); } }
+button.ib:active:not(:disabled), button.ib.press { transform: scale(.86) rotate(-3deg); filter: brightness(.85); box-shadow: none; transition-duration: var(--t-press); }
 button.ib img { width: 40px; height: 40px; object-fit: contain; }
 /* 木门进场：门关着时先藏起内容，开门那一秒迎上来（main 里有 fixed 元素，只动透明度，位移交给各个物件） */
 html.door-shut main, html.door-shut .topbar { opacity: 0; }
@@ -60,16 +69,19 @@ html.door-opening .seat, html.door-opening .center, html.door-opening .panel { a
   padding: .55em 1.2em; border-radius: 10px; color: #2a1a08;
   background: linear-gradient(#f5e6c4, #d7bb84); border: 2px solid #6e4f26;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 4px 0 #4f3718, 0 9px 14px rgba(0,0,0,.4);
-  transition: transform .07s, box-shadow .07s, filter .15s;
+  /* 松开时带回弹，按下时（:active）几乎瞬间沉下去 */
+  transition: transform .22s var(--spring), box-shadow .22s var(--out), filter var(--t-fast);
 }
-.btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); background: linear-gradient(#f5e6c4, #d7bb84); }
+@media (hover: hover) { .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); } }
 .btn:focus-visible { outline: 2px solid #ffe08a; outline-offset: 3px; }
-.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #4f3718, 0 2px 4px rgba(0,0,0,.4); }
-button.btn.primary, button.btn.primary:hover:not(:disabled) { background: linear-gradient(#f9dc84, #dfa437); border-color: #875713; }
+/* 按下：整块铸件沉到底座上，底边和投影收掉，颜色压暗一点 */
+.btn:active:not(:disabled), .btn.press:not(:disabled), :is(.acts, .gunacts) .btn.sent { transform: translateY(4px); filter: brightness(.9); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 2px 6px rgba(0,0,0,.25), 0 0 0 rgba(0,0,0,0), 0 2px 4px rgba(0,0,0,.4); transition-duration: var(--t-press); }
+:is(.acts, .gunacts) .btn.sent { pointer-events: none; }
+button.btn.primary { background: linear-gradient(#f9dc84, #dfa437); border-color: #875713; }
 button.btn:disabled, button.btn.primary:disabled { opacity: 1; filter: none; cursor: var(--cur); color: rgba(243, 230, 207, .42); text-shadow: 0 -1px 0 rgba(0,0,0,.5);
   background: linear-gradient(#5e4628, #3e2c16); border-color: #24170a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .12), 0 4px 0 #1e1308, 0 9px 14px rgba(0,0,0,.35); }
 /* 次要的离场按钮：深色旧木 */
-.btn.leave, .btn.leave:hover:not(:disabled) { color: #f3e6cf; background: linear-gradient(#6a4526, #3e2714); border-color: #24140a; text-shadow: 0 1px 0 #000; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .25), 0 4px 0 #1e1006, 0 9px 14px rgba(0,0,0,.4); }
+.btn.leave { color: #f3e6cf; background: linear-gradient(#6a4526, #3e2714); border-color: #24140a; text-shadow: 0 1px 0 #000; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .25), 0 4px 0 #1e1006, 0 9px 14px rgba(0,0,0,.4); }
 
 /* ---------- 进门 / 大厅：羊皮纸钉在木框里 ---------- */
 .panel {
@@ -93,10 +105,16 @@ button.btn:disabled, button.btn.primary:disabled { opacity: 1; filter: none; cur
 .aved { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .aved-pre img { width: 120px; height: 120px; display: block; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 3px #3a2616, 0 0 0 5px #b8893a, 0 0 0 7px #3a2616, 0 8px 16px rgba(0,0,0,.4); }
 .aved-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-self: stretch; }
-.aved-grid button { padding: 0; border: 0; border-radius: 4px; background: #2a1a0c; box-shadow: 0 0 0 2px #3a2616; overflow: hidden; aspect-ratio: 1; transition: transform .12s cubic-bezier(.2, 1.6, .4, 1), box-shadow .12s; }
+.aved-grid button { padding: 0; border: 0; border-radius: 4px; background: #2a1a0c; box-shadow: 0 0 0 2px #3a2616; overflow: hidden; aspect-ratio: 1; transition: transform .18s var(--pop), box-shadow var(--t-fast); }
 .aved-grid img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.75) brightness(.8); transition: filter .15s; }
-.aved-grid button:hover:not(:disabled) { background: #2a1a0c; transform: scale(1.1) rotate(-2deg); z-index: 1; }
-.aved-grid button:hover img, .aved-grid button.on img { filter: none; }
+@media (hover: hover) {
+  .aved-grid button:hover:not(:disabled) { transform: scale(1.1) rotate(-2deg); z-index: 1; }
+  .aved-grid button:hover img { filter: none; }
+}
+.aved-grid button:active:not(:disabled), .aved-grid button.press { transform: scale(.92); transition-duration: var(--t-press); }
+.aved-grid button.on img { filter: none; }
+.aved-grid button.on { animation: avpick .3s var(--pop); }
+@keyframes avpick { from { scale: .82; } }
 .aved-grid button.on { box-shadow: 0 0 0 2px #1a0f06, 0 0 0 4px #f0c96a, 0 0 12px rgba(240, 201, 106, .7); }
 
 /* ---------- 牌 ---------- */
@@ -119,9 +137,10 @@ button.btn:disabled, button.btn.primary:disabled { opacity: 1; filter: none; cur
 .pos-l { left: 3%; top: 30%; }
 .pos-r { right: 3%; top: 30%; }
 .por { position: relative; width: 72px; height: 72px; padding: 4px; border-radius: 10px; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 60%, #f3e6cf), color-mix(in srgb, var(--c) 65%, #120a05));
-  box-shadow: 0 0 0 3px #2a1608, 0 0 0 5px #b8893a, 0 0 0 7px #2a1608, 0 10px 18px rgba(0,0,0,.6); transition: box-shadow .25s, transform .3s; }
+  box-shadow: 0 0 0 3px #2a1608, 0 0 0 5px #b8893a, 0 0 0 7px #2a1608, 0 10px 18px rgba(0,0,0,.6); transition: box-shadow .25s, transform .25s var(--spring), filter var(--t-fast); }
 .por > img:first-child { width: 100%; height: 100%; display: block; object-fit: cover; }
-.por.clickable:hover { transform: translateY(-2px) scale(1.04); }
+@media (hover: hover) { .por.clickable:hover { transform: translateY(-2px) scale(1.04); } }
+.por.clickable { touch-action: manipulation; -webkit-touch-callout: none; }
 .por .coin { position: absolute; right: -14px; bottom: -10px; width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 3px 4px rgba(0,0,0,.65); animation: coinwob 3s ease-in-out infinite; }
 @keyframes coinwob { 50% { transform: rotate(14deg) translateY(-2px); } }
 .plate { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 12px 5px; min-width: 96px; border-radius: 6px;
@@ -187,21 +206,35 @@ button.btn:disabled, button.btn.primary:disabled { opacity: 1; filter: none; cur
 .deck .dk { width: 60px; transform: rotate(8deg); box-shadow: 0 0 0 1px rgba(30, 18, 8, .7), 2px 2px 0 #2a1a0c, 4px 4px 0 #1a0f06, 0 8px 14px rgba(0,0,0,.5); opacity: .9; }
 .deck em { position: absolute; right: 4px; bottom: -8px; font: 700 15px/1 var(--num); font-style: normal; color: var(--cream); text-shadow: 0 0 3px #000, 0 2px 0 #000; }
 
-/* 手牌：底部扇形 */
-.hand { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; z-index: 5; --cw: 118px; --step: 74px; }
-.slot { position: absolute; left: 0; bottom: -34px; width: var(--cw); transform: translateX(calc(-50% + var(--k) * var(--step))) translateY(calc(var(--k) * var(--k) * 4px)) rotate(calc(var(--k) * 5deg)); transform-origin: 50% 130%; transition: transform .25s cubic-bezier(.2,1.2,.4,1); }
-.slot .pc { position: relative; transition: transform .18s cubic-bezier(.2,1.4,.4,1); cursor: var(--cur-hot); box-shadow: 0 0 0 1px rgba(30, 18, 8, .8), 0 10px 22px rgba(0,0,0,.6); }
-.slot .pc::before, .slot .pc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .18s; }
+/* 手牌：底部扇形。--push 是邻牌给悬停那张让出的位置；--ly/--ls 是牌自己的抬起和放大 */
+.hand { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; z-index: 5; --cw: 118px; --step: 74px; --lift-h: -46px; --scale-h: 1.32; --lift-s: -34px; --lift-p: -22px; touch-action: none; -webkit-touch-callout: none; }
+.slot { --push: 0px; position: absolute; left: 0; bottom: -34px; width: var(--cw); transform: translateX(calc(-50% + var(--k) * var(--step) + var(--push))) translateY(calc(var(--k) * var(--k) * 4px)) rotate(calc(var(--k) * 5deg)); transform-origin: 50% 130%; transition: transform .22s var(--spring); }
+.slot .pc { --ly: 0px; --ls: 1; position: relative; transform: translateY(var(--ly)) scale(var(--ls)); transition: transform .2s cubic-bezier(.2,1.4,.4,1), box-shadow .2s var(--out); cursor: var(--cur-hot); box-shadow: 0 0 0 1px rgba(30, 18, 8, .8), 0 10px 22px rgba(0,0,0,.6); }
+.slot .pc::before, .slot .pc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--t-fast); }
 .slot .pc::before { background: rgba(12, 6, 2, .28); }
 .slot .pc::after { box-shadow: 0 0 0 4px #ffe08a, 0 0 26px 6px rgba(255, 200, 90, .6); }
-.slot:hover { z-index: 10; }
-.slot:hover .pc { transform: translateY(-46px) scale(1.32); }
-.slot.sel .pc { transform: translateY(-34px); }
+/* 选中：抬起一截、金边常亮；取消时带一点回弹落回去 */
+.slot.sel .pc { --ly: var(--lift-s); box-shadow: 0 0 0 1px rgba(30, 18, 8, .8), 0 18px 26px rgba(0,0,0,.55); }
 .slot.sel .pc::after, .slot.armed .pc::after { opacity: 1; }
-.slot.sel:hover .pc { transform: translateY(-56px) scale(1.32); }
-.slot:active .pc { transform: translateY(-30px) scale(1.24); transition-duration: .06s; }
+/* 按住：手指一碰就先抬一点（触屏没有悬停，这是唯一的即时反馈）；已选中的牌按住往下压 */
+.slot.press { z-index: 10; }
+.slot.press .pc { --ly: var(--lift-p); --ls: 1.08; transition-duration: .07s; }
+.slot.sel.press .pc { --ly: calc(var(--lift-s) + 8px); --ls: .97; }
+/* 拒绝：已经选满还要再点，牌左右一抖、边框闪红 */
+.slot.deny .pc::after { opacity: 1; box-shadow: 0 0 0 4px #e0503a, 0 0 22px 6px rgba(230, 70, 40, .55); transition: none; }
+@media (hover: hover) {
+  .slot:hover { z-index: 10; }
+  .slot:hover .pc { --ly: var(--lift-h); --ls: var(--scale-h); box-shadow: 0 0 0 1px rgba(30, 18, 8, .8), 0 24px 34px rgba(0,0,0,.55); }
+  .slot.sel:hover .pc { --ly: calc(var(--lift-h) - 10px); }
+  .slot.press:hover .pc { --ly: calc(var(--lift-h) + 14px); --ls: calc(var(--scale-h) - .08); }
+  .slot:hover + .slot { --push: 30px; }
+  .slot:hover + .slot + .slot { --push: 12px; }
+  .slot:has(+ .slot:hover) { --push: -30px; }
+  .slot:has(+ .slot + .slot:hover) { --push: -12px; }
+  .hand.dragging .slot { --push: 0px; }
+}
 .slot.drag { z-index: 20; }
-.slot.drag .pc { transition: none; }
+.slot.drag .pc { transition: none; box-shadow: 0 0 0 1px rgba(30, 18, 8, .8), 0 30px 40px rgba(0,0,0,.6); }
 .hand:not(.live) .slot .pc::before { opacity: 1; }
 .slot.hidden-in { visibility: hidden; }
 
@@ -209,7 +242,7 @@ button.btn:disabled, button.btn.primary:disabled { opacity: 1; filter: none; cur
 .acts { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; }
 .acts .btn { font-size: 20px; padding: .55em 1.3em; letter-spacing: .2em; }
 button.btn.call { color: #fff2e0; background: linear-gradient(#c8503a, #8a2418); border-color: #4a0e08; text-shadow: 0 2px 0 rgba(0,0,0,.4); box-shadow: inset 0 1px 0 rgba(255,200,180,.5), 0 4px 0 #3a0a05, 0 9px 14px rgba(0,0,0,.45); }
-button.btn.call:hover:not(:disabled) { background: linear-gradient(#d65a42, #9a2a1c); }
+@media (hover: hover) { button.btn.call:hover:not(:disabled) { background: linear-gradient(#d65a42, #9a2a1c); } }
 button.btn.call.must, button.btn.trigger { position: relative; }
 button.btn.call.must::after, button.btn.trigger::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 230, 200, .2); pointer-events: none; animation: must 1.2s ease-in-out infinite; }
 @keyframes must { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
@@ -218,6 +251,7 @@ button.btn.call.must::after, button.btn.trigger::after { content: ""; position: 
 .stage { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   background: radial-gradient(ellipse at 50% 45%, rgba(10, 5, 2, .5), rgba(5, 2, 0, .86) 75%); animation: fadein .3s ease-out; }
 @keyframes fadein { from { opacity: 0; } }
+.stage.cont { animation: none; }
 .rv { position: relative; display: flex; gap: 16px; perspective: 900px; transition: transform .5s cubic-bezier(.3,.7,.3,1); }
 /* 翻开的是谁的牌：牌左边挂一枚出牌人的小肖像 */
 .rvby { position: absolute; right: 100%; top: 50%; margin-right: 22px; width: 66px; height: 66px; padding: 3px; border-radius: 10px; transform: translateY(-50%) rotate(-4deg);
@@ -286,15 +320,17 @@ button.btn.call.must::after, button.btn.trigger::after { content: ""; position: 
 .gunacts { grid-area: acts; display: flex; gap: 14px; margin-top: 8px; }
 .gunacts .btn { font-size: 22px; padding: .55em 1.5em; letter-spacing: .25em; }
 button.btn.trigger { color: #fff2e0; background: linear-gradient(#c8503a, #8a2418); border-color: #4a0e08; text-shadow: 0 2px 0 rgba(0,0,0,.4); box-shadow: inset 0 1px 0 rgba(255,200,180,.5), 0 4px 0 #3a0a05, 0 9px 14px rgba(0,0,0,.45); }
-button.btn.trigger:hover:not(:disabled) { background: linear-gradient(#d65a42, #9a2a1c); }
+@media (hover: hover) { button.btn.trigger:hover:not(:disabled) { background: linear-gradient(#d65a42, #9a2a1c); } }
+/* 扳机：按住时手指压下去，枪先扳起击锤；松手才击发 */
+.gunacts .btn.trigger:active:not(:disabled), .gunacts .btn.trigger.press, .gunacts .btn.trigger.sent, .stage.aim .gunacts .btn.trigger { box-shadow: inset 0 1px 0 rgba(255,200,180,.3), inset 0 2px 6px rgba(0,0,0,.3), 0 0 0 rgba(0,0,0,0), 0 2px 4px rgba(0,0,0,.45); transition-duration: var(--t-press); transform: translateY(5px) scale(.97); filter: brightness(.82) saturate(1.2); }
+.stage.aim .gun { transform: rotate(-11deg) translateY(-5px); transition-duration: .12s; }
+.stage.aim .cyl { scale: 1.06; transition: scale .12s var(--out); }
 button.btn.spin { display: inline-flex; align-items: center; gap: 8px; padding-left: .7em; }
 button.btn.spin img { width: 30px; height: 30px; margin: -6px 0; }
 
 /* ---------- 结算 ---------- */
 .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(8, 4, 2, .62); animation: fadein .5s ease-out; overflow-y: auto; }
 .overlay.later { visibility: hidden; }
-  background: #e8d7b0 url(../../assets/tavern/parch.webp) center / cover; border: 10px solid #3b2413; border-image: url(../../assets/tavern/wood.webp) 30 / 10px round;
-  box-shadow: 0 0 0 2px #b48a3c, 0 0 0 4px #24140a, 0 30px 70px rgba(0,0,0,.75); animation: scrollin .5s cubic-bezier(.2,1.3,.4,1); }
 @keyframes scrollin { from { opacity: 0; transform: scale(.85) translateY(20px); } }
 .rankline { font: 700 15px var(--hand); color: #5a4326; }
 .rankline .tier { margin: 0 4px; font-size: 15px; color: #2a1a08; }
@@ -312,10 +348,16 @@ dialog#setd { max-width: 340px; }
 .setrow input[type=range]:disabled { opacity: .35; cursor: var(--cur); }
 .setrow input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #2a1608, 0 0 0 5px #ffe08a; }
 .setrow input[type=range]::-webkit-slider-thumb { transition: transform .15s var(--pop); }
-.setrow input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.setrow input[type=range]:active::-webkit-slider-thumb { transform: scale(1.25); transition-duration: .08s; }
 .setrow:has(input[type=checkbox]:focus-visible) .bell { outline: 2px solid #8a6426; outline-offset: 3px; border-radius: 50%; }
-.setrow:hover .bell { transform: rotate(-8deg); }
-.setrow:hover input:checked + .bell { transform: rotate(-20deg); }
+@media (hover: hover) {
+  .setrow:hover .bell { transform: rotate(-8deg); }
+  .setrow:hover input:checked + .bell { transform: rotate(-20deg); }
+  .setrow input[type=range]:not(:disabled):hover::-webkit-slider-thumb { transform: scale(1.1); }
+}
+.setrow:active .bell { scale: .88; transition: scale var(--t-press); }
+.setrow .bell { transition: filter .2s, transform .25s var(--pop), scale .2s var(--pop); }
+.setrow input[type=range] { touch-action: pan-y; }
 .setrow span small { display: block; margin-top: 2px; font: 700 12.5px var(--num); letter-spacing: .02em; color: #7a5f3a; }
 .setcredit { margin: 12px 0 0; text-align: center; font: 700 12.5px var(--hand); color: #7a6648; }
 dialog form.duo { gap: 14px; margin-top: 16px; }
@@ -323,6 +365,25 @@ dialog form.duo { gap: 14px; margin-top: 16px; }
 /* ---------- 弹窗：羊皮纸 ---------- */
 dialog#rules, dialog#logd, dialog#setd, dialog#avd { border: 10px solid #3b2413; border-image: url(../../assets/tavern/wood.webp) 30 / 10px round; border-radius: 0; color: #2a1a08; max-width: 560px;
   background: #e8d7b0 url(../../assets/tavern/parch.webp) center / cover; box-shadow: 0 0 0 2px #b48a3c, 0 0 0 4px #24140a, 0 24px 60px rgba(0,0,0,.7); }
+/* 开：从上方落下来、带一点回弹；合：往下一收、淡掉，比开快 */
+dialog#rules, dialog#logd, dialog#setd, dialog#avd { transform: translateY(10px) scale(.95);
+  transition: opacity .15s var(--in), transform .17s var(--in), overlay .17s allow-discrete, display .17s allow-discrete; }
+dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#avd[open] { transform: none;
+  transition: opacity .16s ease-out, transform .3s var(--spring), overlay .3s allow-discrete, display .3s allow-discrete; }
+@starting-style { dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#avd[open] { opacity: 0; transform: translateY(-34px) rotate(-1deg) scale(1.02); } }
+dialog#rules::backdrop, dialog#logd::backdrop, dialog#setd::backdrop, dialog#avd::backdrop { background: radial-gradient(ellipse at 50% 45%, rgba(20, 10, 4, .45), rgba(6, 3, 1, .75)); }
+/* 规则里的四张牌在弹窗落定时依次发出来；记录里最近几条依次滑进来 */
+dialog#rules[open] .faces .pc { animation: facein .3s var(--pop) both; }
+dialog#rules[open] .faces .pc:nth-child(2) { animation-delay: .04s; }
+dialog#rules[open] .faces .pc:nth-child(3) { animation-delay: .08s; }
+dialog#rules[open] .faces .pc:nth-child(4) { animation-delay: .12s; }
+@keyframes facein { from { opacity: 0; translate: 0 -14px; rotate: -8deg; } }
+#logd[open] li:nth-child(-n+5) { animation: login .22s var(--out) both; }
+#logd[open] li:nth-child(2) { animation-delay: .03s; }
+#logd[open] li:nth-child(3) { animation-delay: .06s; }
+#logd[open] li:nth-child(4) { animation-delay: .09s; }
+#logd[open] li:nth-child(5) { animation-delay: .12s; }
+@keyframes login { from { opacity: 0; translate: -10px 0; } }
 dialog h2 { margin: 0 0 12px; text-align: center; font: 900 24px var(--title); letter-spacing: .3em; color: #2a1a08; }
 .rulebook { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; margin: 0; font: 700 15px/1.7 var(--hand); }
 .rulebook dt { padding: 7px 0; font: 900 15px/1.7 var(--title); letter-spacing: .12em; color: #6e2416; white-space: nowrap; border-bottom: 1.5px dashed rgba(90, 63, 30, .28); }
@@ -416,11 +477,8 @@ body.ingame .toast { bottom: 240px; }
   .seat.pos-me .por { width: 48px; height: 48px; }
   .acts { margin-bottom: 0; gap: 8px; }
   .acts .btn { font-size: 17px; padding: .5em 1em; letter-spacing: .12em; }
-  .hand { --cw: 84px; --step: 50px; }
+  .hand { --cw: 84px; --step: 50px; --lift-h: -30px; --scale-h: 1.18; --lift-s: -26px; --lift-p: -14px; }
   .slot { bottom: 18px; }
-  .slot:hover .pc { transform: translateY(-30px) scale(1.18); }
-  .slot.sel .pc { transform: translateY(-26px); }
-  .slot.sel:hover .pc { transform: translateY(-40px) scale(1.18); }
 
   .stage { gap: 6px; justify-content: center; padding-bottom: 40px; }
   .rv { gap: 10px; }
@@ -454,8 +512,13 @@ body.ingame .toast { bottom: 240px; }
 .deckbtn:disabled::before, .deckbtn.idle::before { opacity: .4; animation: none; }
 .dpile { position: relative; display: block; width: 104px; aspect-ratio: 2 / 3; }
 .dpile .pc { position: absolute; inset: 0; transform: translate(calc(var(--k) * -3px), calc(var(--k) * -3px)) rotate(calc(var(--k) * 4deg - 4deg)); transition: transform .25s cubic-bezier(.2,1.5,.4,1); box-shadow: 0 0 0 1px rgba(30, 18, 8, .7), 0 10px 18px rgba(0,0,0,.55); }
-.deckbtn:not(:disabled):not(.idle):hover .dpile .pc:last-child { transform: translate(-6px, -22px) rotate(6deg); }
-.deckbtn:not(:disabled):not(.idle):active .dpile .pc:last-child { transform: translate(-6px, -8px) rotate(2deg); }
+@media (hover: hover) {
+  .deckbtn:not(:disabled):not(.idle):hover .dpile .pc:last-child { transform: translate(-6px, -22px) rotate(6deg); }
+  .deckbtn:not(:disabled):not(.idle):hover .dpile .pc:nth-child(2) { transform: translate(-5px, -9px) rotate(1deg); }
+}
+.deckbtn:not(:disabled):not(.idle):is(:active, .press) .dpile .pc:last-child { transform: translate(-6px, -8px) rotate(2deg); transition-duration: var(--t-press); }
+.deckbtn b { transition: transform .22s var(--spring), filter var(--t-fast); }
+.deckbtn:not(:disabled):not(.idle):is(:active, .press) b { transform: translateY(3px); filter: brightness(.9); transition-duration: var(--t-press); }
 .deckbtn b { position: relative; padding: 6px 22px 7px; font: 900 19px var(--title); letter-spacing: .16em; text-indent: .16em; color: #2a1a08; white-space: nowrap;
   background: linear-gradient(#f9dc84, #dfa437); border-top: 3px solid #875713; border-bottom: 3px solid #875713; box-shadow: 0 8px 16px rgba(0,0,0,.5); }
 .deckbtn:disabled b, .deckbtn.idle b { background: linear-gradient(#d9c9a4, #a89268); border-color: #5a4326; color: #3a2a18; }
@@ -463,8 +526,8 @@ body.ingame .toast { bottom: 240px; }
 .letter img { width: 150px; margin: -12px 0 -22px; }
 .letter b { font: 700 15px var(--hand); color: var(--cream); text-shadow: 0 2px 0 #000, 0 0 8px #000; }
 .letter small { font: 700 17px var(--num); letter-spacing: .2em; color: #f6cf5a; text-shadow: 0 2px 0 #000; }
-.letter:hover { transform: rotate(-3deg) translateY(-4px) scale(1.05); }
-.letter:active { transform: rotate(-5deg) scale(.96); transition-duration: .06s; }
+@media (hover: hover) { .letter:hover { transform: rotate(-3deg) translateY(-4px) scale(1.05); } }
+.letter:active, .letter.press { transform: rotate(-5deg) scale(.94); transition-duration: var(--t-press); }
 .letter:focus-visible img, .deckbtn:focus-visible b, .stool:focus-visible { outline: 2px solid #ffe08a; outline-offset: 3px; }
 @keyframes stampin { 0% { transform: scale(1.15) rotate(-3deg); } }
 .letter.done img { animation: stampin .3s cubic-bezier(.2,1.6,.4,1); }
@@ -475,23 +538,29 @@ body.ingame .toast { bottom: 240px; }
 .plate button.act { all: unset; margin-top: 2px; padding: 1px 9px 2px; border-radius: 3px; cursor: var(--cur-hot); white-space: nowrap;
   font: 700 12px var(--hand); letter-spacing: .06em; color: #f6cf5a; background: rgba(246, 207, 90, .1); box-shadow: inset 0 0 0 1px rgba(246, 207, 90, .45);
   transition: background .15s, color .15s, transform .15s var(--pop); }
-.plate button.act:hover { background: rgba(246, 207, 90, .24); color: #ffe7a0; transform: translateY(-1px); }
-.plate button.act:active { transform: scale(.94); }
+@media (hover: hover) { .plate button.act:hover { background: rgba(246, 207, 90, .24); color: #ffe7a0; transform: translateY(-1px); } }
+.plate button.act:active, .plate button.act.press { transform: scale(.9); background: rgba(246, 207, 90, .3); transition-duration: var(--t-press); }
 .plate button.act:focus-visible { box-shadow: inset 0 0 0 1px #ffe08a, 0 0 0 2px #ffe08a; }
 .plate button.act.kick { color: #ffab94; background: rgba(255, 120, 90, .08); box-shadow: inset 0 0 0 1px rgba(255, 140, 110, .45); }
-.plate button.act.kick:hover { background: rgba(255, 120, 90, .22); color: #ffd0c2; }
+@media (hover: hover) { .plate button.act.kick:hover { background: rgba(255, 120, 90, .22); color: #ffd0c2; } }
 .seat.lob .meta { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .seat.lob .plate .tier { margin: 0; color: rgba(243, 230, 207, .72); font-size: 12px; }
 .por.mine { cursor: var(--cur-hot); }
-.por.mine:hover { transform: translateY(-3px) scale(1.05); }
-.por.mine:active, .por.clickable:active { transform: scale(.96); transition-duration: .06s; }
+@media (hover: hover) { .por.mine:hover { transform: translateY(-3px) scale(1.05); } }
+.por.mine:active, .por.clickable:active, .por.press { transform: scale(.93); filter: brightness(.9); transition: transform var(--t-press), filter var(--t-press); }
+/* 新坐下的人：肖像和名牌弹上来 */
+.seat.lob.arrive .por, .seat.lob.arrive .plate { animation: arrive .34s var(--pop) both; }
+.seat.lob.arrive .plate { animation-delay: .05s; }
+@keyframes arrive { from { opacity: 0; scale: .6; } }
 .seat.lob.empty .plate b { color: rgba(243, 230, 207, .45); }
 .stool { all: unset; position: relative; width: 92px; height: 92px; border-radius: 10px; background: radial-gradient(circle at 50% 60%, rgba(255, 190, 110, .16), rgba(10, 6, 3, .55) 70%); box-shadow: 0 0 0 3px rgba(42, 22, 8, .7), 0 0 0 5px rgba(184, 137, 58, .35), 0 0 0 7px rgba(42, 22, 8, .7); }
 .stool.addbot { cursor: var(--cur-hot); transition: transform .2s cubic-bezier(.2,1.5,.4,1), background .2s; }
-.stool.addbot:active { transform: scale(.95); transition-duration: .06s; }
+.stool.addbot:active, .stool.addbot.press { transform: scale(.9); transition-duration: var(--t-press); }
 .stool.addbot::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font: 400 44px/1 var(--num); color: rgba(246, 207, 90, .55); text-shadow: 0 2px 0 #000; transition: color .2s, transform .2s var(--pop); }
-.stool.addbot:hover::after { color: #f6cf5a; transform: scale(1.12); }
-.stool.addbot:hover { transform: scale(1.06); background: radial-gradient(circle at 50% 60%, rgba(255, 200, 120, .35), rgba(10, 6, 3, .4) 70%); }
+@media (hover: hover) {
+  .stool.addbot:hover::after { color: #f6cf5a; transform: scale(1.12); }
+  .stool.addbot:hover { transform: scale(1.06); background: radial-gradient(circle at 50% 60%, rgba(255, 200, 120, .35), rgba(10, 6, 3, .4) 70%); }
+}
 .mebar.lobby-me { justify-content: center; bottom: 26px; }
 .lobby-me .seat.pos-me { flex-direction: column; gap: 6px; }
 .lobby-me .seat.pos-me .plate { align-items: center; }
@@ -553,3 +622,10 @@ dialog#avd .aved { flex-direction: column; }
 /* 连接状态：浮在顶栏下面的一条小签，不再被上方座位压住 */
 .status { position: fixed; top: calc(var(--top) + 8px); left: 50%; transform: translateX(-50%); z-index: 45; max-width: calc(100vw - 24px); padding: 6px 16px 7px; border-radius: 4px; background: linear-gradient(rgba(90, 30, 18, .95), rgba(52, 16, 8, .95)); color: #ffe6d6; font: 700 14px var(--hand); letter-spacing: .04em; box-shadow: 0 0 0 1.5px var(--rim), 0 0 0 3px #1a0d04, 0 6px 14px rgba(0,0,0,.5); animation: toastin .28s var(--pop); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status.hidden { display: none; }
+
+/* ---------- 减少动态：位移、缩放全部去掉，只留淡入 ---------- */
+/* shared/base.css 在这个模式下把所有 animation / transition 关掉（!important），这里只给几处要紧的开合补一个淡入 */
+@media (prefers-reduced-motion: reduce) {
+  dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#avd[open], .stage:not(.cont), .overlay:not(.later), .claim, .seat.lob.arrive .por, .seat.lob.arrive .plate { animation: fadein .18s ease-out both !important; }
+  .slot.sel .pc::after, .slot.deny .pc::after { transition: opacity .12s !important; }
+}

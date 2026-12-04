@@ -51,6 +51,11 @@ export function bindGate(root, { onAction, onJoin, normalize = (s) => s.trim().t
     return null;
   };
   go.onclick = () => { const n = name(); if (n) onAction(n); };
+  // 手指一碰就亮按下态，不等浏览器确认这不是滑动
+  for (const b of gate.querySelectorAll('.g-go, .g-seal')) {
+    b.addEventListener('pointerdown', () => b.classList.add('down'));
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('down'));
+  }
   nm.onkeydown = (e) => { if (e.key === 'Enter') (lock && code.value.trim() ? lock.requestSubmit() : go.click()); };
   if (lock) {
     code.oninput = () => lock.classList.toggle('ready', !!normalize(code.value));

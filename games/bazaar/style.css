@@ -7,6 +7,7 @@ body {
   --top: 44px;
   /* 动效统一用这几种：弹一下（悬停、按下、盖章）、滑出、淡入 */
   --pop: cubic-bezier(.2, 1.6, .4, 1);
+  --soft: cubic-bezier(.2, 1.25, .4, 1);
   --out: cubic-bezier(.2, .7, .2, 1);
   --t1: .15s;
   --t2: .28s;
@@ -41,7 +42,8 @@ main { position: relative; z-index: 1; }
 }
 .tb-name { display: flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
 .tb-name img { width: 40px; height: 40px; margin: -4px; object-fit: contain; transition: transform .25s cubic-bezier(.2,1.6,.4,1); }
-.tb-name:hover img { transform: rotate(-12deg) scale(1.15); }
+@media (hover: hover) { .tb-name:hover img { transform: rotate(-12deg) scale(1.15); } }
+.tb-name:is(:active, .down) img { transform: rotate(-4deg) scale(.92); transition-duration: .06s; }
 .tb-name b { font: 400 22px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; background: linear-gradient(#fff0b8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); }
 .tb-mid { position: absolute; left: 50%; transform: translateX(-50%); font: 700 16px/1 var(--hand); color: #ecd39c; text-shadow: 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; pointer-events: none; }
 .tb-mid.left { font: 700 16px/1 var(--hand); color: #f3dca0; }
@@ -50,8 +52,8 @@ main { position: relative; z-index: 1; }
 .tb-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .tb-room { font: 700 15px/1 var(--num); letter-spacing: .14em; color: rgba(246, 234, 210, .5); margin-right: 6px; }
 button.ib { width: 38px; height: 38px; padding: 0; border-radius: 50%; background: none; box-shadow: none; display: grid; place-items: center; transition: transform var(--t1) var(--pop), filter var(--t1); }
-button.ib:hover:not(:disabled) { background: none; transform: scale(1.18) rotate(-6deg); filter: drop-shadow(0 0 6px rgba(255, 214, 120, .6)); }
-button.ib:active:not(:disabled) { transform: scale(.9); box-shadow: none; transition-duration: .05s; }
+@media (hover: hover) { button.ib:hover:not(:disabled) { background: none; transform: scale(1.18) rotate(-6deg); filter: drop-shadow(0 0 6px rgba(255, 214, 120, .6)); } }
+button.ib:is(:active, .down):not(:disabled) { transform: scale(.86) rotate(4deg); box-shadow: none; filter: brightness(.88); transition-duration: .05s; }
 button.ib:focus-visible { outline: 0; filter: drop-shadow(0 0 0 #fff1b8) drop-shadow(0 0 6px rgba(255, 214, 120, .9)); }
 button.ib img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
 html.door-shut main, html.door-shut .topbar { opacity: 0; }
@@ -66,10 +68,10 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
   font: 900 16px/1 var(--title); letter-spacing: .2em; text-indent: .2em; color: #2a1a08; white-space: nowrap; cursor: var(--cur-hot); -webkit-tap-highlight-color: transparent;
   background: linear-gradient(#fbe39a, #e2a83c 70%, #cf9128); border-block: 3px solid #875713; box-shadow: inset 0 1px 0 rgba(255, 250, 220, .7), 0 6px 14px rgba(0,0,0,.35);
   transition: transform var(--t1) var(--pop), filter var(--t1); }
-/* 写成 :is(button, a).btn…:not(:disabled)，压过 shared/base.css 里 button:hover 的浅色底 */
-:is(button, a).btn:hover:not(:disabled) { background: linear-gradient(#fbe39a, #e2a83c 70%, #cf9128); filter: brightness(1.08); transform: translateY(-2px); }
-:is(button, a).btn:active:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 250, 220, .5), 0 2px 4px rgba(0,0,0,.35); transform: translateY(2px) scale(.97); filter: brightness(.94); transition-duration: .05s; }
-:is(button, a).btn.plank:hover:not(:disabled) { background: var(--wood); }
+/* 悬停只给有鼠标的设备（触屏上会粘住）；按下：下沉、影子收短、暗一点，松手按 --pop 弹回 */
+@media (hover: hover) { :is(button, a).btn:hover:not(:disabled) { background: linear-gradient(#fbe39a, #e2a83c 70%, #cf9128); filter: brightness(1.08); transform: translateY(-2px); } }
+:is(button, a).btn:is(:active, .down):not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 250, 220, .5), 0 2px 4px rgba(0,0,0,.35); transform: translateY(2px) scale(.97); filter: brightness(.94); transition-duration: .05s; }
+@media (hover: hover) { :is(button, a).btn.plank:hover:not(:disabled) { background: var(--wood); } }
 .btn:focus-visible { outline: 2px solid #fff1b8; outline-offset: 3px; }
 .btn.plank { color: var(--cream); background: var(--wood); border-color: #c7973f; text-shadow: 0 2px 0 rgba(0,0,0,.6); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4), 0 6px 14px rgba(0,0,0,.35); }
 .btn.sm { min-width: 0; padding: 5px 12px 6px; font-size: 13px; letter-spacing: .1em; text-indent: .1em; border-width: 2px; }
@@ -88,11 +90,14 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 .card.empty::after { display: none; }
 .face { position: absolute; inset: 9% 10%; }
 .face img { position: absolute; translate: -50% -50%; rotate: var(--r, 0deg); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 .06em .05em rgba(40, 20, 4, .45)); }
-.card.flipin { animation: flipin .3s cubic-bezier(.25, .7, .3, 1) both; }
+/* 翻牌：从牌叠上掀起来（带透视），走一道弧，正好在一半（150ms）立成侧面、牌面露出来——反应时间从这一刻算；
+   落下时压扁一点再弹平。时长跟 app.js 的 FLIP_MS 对齐 */
+.card.flipin { z-index: 5; animation: flipin .3s both; }
 @keyframes flipin {
-  from { transform: translate(var(--fx, 0), var(--fy, 0)) rotateY(180deg) scale(.86); }
-  55% { transform: translate(calc(var(--fx, 0) * .2), calc(var(--fy, 0) * .2 - 14px)) rotateY(80deg) scale(1.08); }
-  to { transform: none; }
+  0% { transform: translate(var(--fx, 0px), var(--fy, 0px)) perspective(700px) rotateY(180deg) scale(var(--fs, .9)); animation-timing-function: cubic-bezier(.3, .5, .6, 1); }
+  50% { transform: translate(calc(var(--fx, 0px) * .4), calc(var(--fy, 0px) * .4 - 26px)) perspective(700px) rotateY(90deg) scale(1.14); animation-timing-function: cubic-bezier(.4, 0, .7, .6); }
+  80% { transform: translate(0px, 3px) perspective(700px) rotateY(0deg) scale(1.03, .95); animation-timing-function: var(--out); }
+  100% { transform: none; }
 }
 .card.mini { --cw: 58px; }
 
@@ -111,8 +116,10 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 .bell .bwrap { position: relative; display: block; width: var(--bell); aspect-ratio: 1; transform-origin: 50% 85%; }
 .bell .bwrap::before { content: ""; position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 130, .42), rgba(255, 214, 130, 0) 72%); opacity: .55; pointer-events: none; transition: opacity .2s; }
 .bell .bimg { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; transition: transform .08s; }
-.bell:hover .bwrap::before { opacity: .9; }
-.bell:active .bimg { transform: translateY(4%) scale(.95); }
+@media (hover: hover) { .bell:hover:not(:disabled):not(.idle) .bwrap::before { opacity: .9; } .bell:hover:not(:disabled):not(.idle) .bimg { transform: translateY(-1.5%) scale(1.02); } }
+.bell:is(:active, .down):not(:disabled):not(.idle) .bimg { transform: translateY(4%) scale(.95); transition-duration: .05s; }
+.bell .cap { transition: transform var(--t1) var(--pop), filter var(--t1); }
+.bell:is(:active, .down):not(:disabled):not(.idle) .cap { transform: translateY(3px) scale(.97); filter: brightness(.92); transition-duration: .05s; }
 .hub.mine .bwrap::before { opacity: 1; background: radial-gradient(closest-side, rgba(255, 238, 170, .7), rgba(255, 214, 130, 0) 72%); }
 /* 自己敲了、还在等判：钟座下压一圈深色描金的光环（黄布上光晕看不出来） */
 .hub.mine .bwrap::after { content: ""; position: absolute; left: 50%; bottom: 2%; width: 92%; height: 30%; translate: -50% 0; border-radius: 50%; pointer-events: none; z-index: -1;
@@ -122,6 +129,9 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 .bell .cap { margin-top: -6px; padding: 5px 20px 6px; font: 900 18px var(--title); letter-spacing: .14em; text-indent: .14em; color: #2a1a08; white-space: nowrap;
   background: linear-gradient(#f9dc84, #dfa437); border-top: 3px solid #875713; border-bottom: 3px solid #875713; box-shadow: 0 8px 18px rgba(0,0,0,.45); }
 .bell:disabled .cap, .bell.idle .cap { background: linear-gradient(#e6d6ae, #b5a074); border-color: #5a4326; color: #3a2a18; }
+/* 牌局里的钟：能拍到的范围比钟身大一圈（四周摊位叠在上面，不抢它们的点击）；连拍不缩放、不滚动 */
+.scene.game .bell { touch-action: none; }
+.scene.game .bell::after { content: ""; position: absolute; inset: -22px -18px -8px; border-radius: 45%; }
 .lobby-scene .bell:not(:disabled):not(.idle) .bwrap { animation: bellidle 3.6s ease-in-out infinite; }
 @keyframes bellidle { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-5deg); } 89% { transform: rotate(4deg); } 94% { transform: rotate(-2deg); } }
 
@@ -143,7 +153,7 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 /* 扣着的牌叠：在明牌外侧 */
 .stack { all: unset; position: absolute; left: calc(var(--cw) * .5 + 6px); top: 0; translate: 0 -50%; width: calc(var(--cw) * .56); aspect-ratio: 2 / 3; }
 .side-l .stack { left: auto; right: calc(var(--cw) * .5 + 6px); }
-.stack i { position: absolute; inset: 0; border-radius: 8% / 5.4%; background: url(../../assets/bazaar/back.webp) center / cover; box-shadow: 0 0 0 1px rgba(10, 30, 26, .8), 0 2px 4px rgba(0,0,0,.4); transform: translate(calc(var(--j) * -1.5px), calc(var(--j) * -2px)); }
+.stack i { position: absolute; inset: 0; border-radius: 8% / 5.4%; background: url(../../assets/bazaar/back.webp) center / cover; box-shadow: 0 0 0 1px rgba(10, 30, 26, .8), 0 2px 4px rgba(0,0,0,.4); transform: translate(calc(var(--j) * -1.5px), calc(var(--j) * -2px)); transition: transform var(--t1) var(--out); }
 .stack em { position: absolute; right: -8px; bottom: -8px; min-width: 24px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 12px; font: 700 15px/1 var(--num); font-style: normal; color: #2a1a08; background: linear-gradient(#fbe7b0, #d9ad55); box-shadow: 0 0 0 2px #3a2410, 0 2px 4px rgba(0,0,0,.5); z-index: 6; }
 .stack.hidden-in { visibility: hidden; }
 /* 名牌：在明牌上方 */
@@ -170,8 +180,8 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
   box-shadow: inset 0 0 0 1px rgba(255, 180, 150, .35), 0 2px 4px rgba(0,0,0,.5); animation: breathe 1.6s ease-in-out infinite; }
 .stall.off .who .por img { filter: grayscale(.85) brightness(.7); }
 .por.clickable { cursor: var(--cur-hot); transition: transform var(--t1) var(--pop), box-shadow var(--t1); }
-.por.clickable:hover { transform: scale(1.1); box-shadow: 0 0 0 2px #2a1608, 0 0 0 4px #f6cf5a, 0 0 14px 2px rgba(255, 214, 120, .7); }
-.por.clickable:active { transform: scale(.94); transition-duration: .05s; }
+@media (hover: hover) { .por.clickable:hover { transform: scale(1.1); box-shadow: 0 0 0 2px #2a1608, 0 0 0 4px #f6cf5a, 0 0 14px 2px rgba(255, 214, 120, .7); } }
+.por.clickable:is(:active, .down) { transform: scale(.94); transition-duration: .05s; }
 
 /* 引信：真人轮到翻牌时点着，一截麻绳从右往左烧，烧到头房主替他翻 */
 .fuse { position: absolute; left: 0; top: calc(var(--ch) * .5 + 12px); translate: -50% 0; width: calc(var(--cw) * 1.05); height: 9px; pointer-events: none; z-index: 4; }
@@ -202,9 +212,12 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 @keyframes callglow { 50% { opacity: .6; } }
 .stall.me .stack.live i:last-of-type { transform: translate(-6px, -10px) rotate(-3deg); animation: lift 1.1s ease-in-out infinite; }
 @keyframes lift { 50% { transform: translate(-6px, -17px) rotate(-4deg); } }
-.stall.me .stack.live:hover i:last-of-type { animation: none; transform: translate(-6px, -18px) rotate(-5deg); }
-.stall.me .stack.live:active i:last-of-type { transform: translate(-4px, -4px) rotate(-1deg); transition: transform .05s; }
+@media (hover: hover) { .stall.me .stack.live:hover i:last-of-type { animation: none; transform: translate(-6px, -18px) rotate(-5deg); box-shadow: 0 0 0 1px rgba(10, 30, 26, .8), 0 12px 14px rgba(0,0,0,.35); } }
+.stall.me .stack.live:is(:active, .down) i:last-of-type { animation: none; transform: translate(-4px, -4px) rotate(-1deg); transition-duration: .05s; }
+.stall.me .stack:not(.live):is(:active, .down) i:last-of-type { transform: translate(-1px, 1px); transition-duration: .05s; }
+/* 按下那一刻顶上那张就被拿起来（翻牌动画要等桌面回来才开始，加入方隔着网，这一下先给手感） */
 .stall.me .stack.sent::before { display: none; }
+.stall.me .stack.sent i:last-of-type { animation: none; transform: translate(-8px, -30px) rotate(-8deg) scale(1.05); box-shadow: 0 0 0 1px rgba(10, 30, 26, .8), 0 18px 18px rgba(0,0,0,.35); transition-duration: .1s; }
 @keyframes breathe { 50% { opacity: .35; } }
 
 /* ---------- 大厅 ---------- */
@@ -215,7 +228,9 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 .stall.lob .por.big { left: 0; top: 0; translate: -50% -50%; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px #2a1608, 0 0 0 6px #c7973f, 0 0 0 8px #2a1608, 0 10px 18px rgba(0,0,0,.5); }
 .stall.lob .por.big img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stall.lob .por.mine { cursor: var(--cur-hot); transition: transform var(--t1) var(--pop), box-shadow var(--t1); }
-.stall.lob .por.mine:hover, .stall.lob .por.mine:focus-visible { outline: 0; transform: scale(1.06); box-shadow: 0 0 0 3px #2a1608, 0 0 0 6px #f6cf5a, 0 0 0 8px #2a1608, 0 0 22px 4px rgba(255, 214, 120, .6); }
+.stall.lob .por.mine:focus-visible { outline: 0; transform: scale(1.06); box-shadow: 0 0 0 3px #2a1608, 0 0 0 6px #f6cf5a, 0 0 0 8px #2a1608, 0 0 22px 4px rgba(255, 214, 120, .6); }
+@media (hover: hover) { .stall.lob .por.mine:hover { outline: 0; transform: scale(1.06); box-shadow: 0 0 0 3px #2a1608, 0 0 0 6px #f6cf5a, 0 0 0 8px #2a1608, 0 0 22px 4px rgba(255, 214, 120, .6); } }
+.stall.lob .por.mine:is(:active, .down) { transform: scale(.94); transition-duration: .05s; }
 .stall.lob .who { bottom: auto; top: 52px; left: 0; translate: -50% 0; flex-direction: column; gap: 2px; padding: 5px 12px 6px; border-radius: 2px; background: var(--wood); background-size: 260px; box-shadow: inset 0 0 0 1px rgba(199, 151, 63, .6), 0 4px 10px rgba(0,0,0,.45); }
 .stall.lob .who b { padding: 0; background: none; box-shadow: none; font-size: 15px; overflow: visible; }
 .stall.lob .meta { display: flex; align-items: center; gap: 6px; }
@@ -228,30 +243,38 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 /* 名牌下的小操作：刻在木牌上的小签，不是下划线链接 */
 .stall.lob .act { display: inline-block; margin-top: 3px; padding: 2px 9px 3px; font: 700 12px/1.2 var(--hand); color: #f6cf5a; background: rgba(246, 207, 90, .1); box-shadow: inset 0 0 0 1px rgba(246, 207, 90, .45);
   cursor: var(--cur-hot); transition: background var(--t1), color var(--t1), transform var(--t1) var(--pop); }
-.stall.lob .act:hover { color: #fff1b8; background: rgba(246, 207, 90, .26); transform: translateY(-1px); }
-.stall.lob .act:active { transform: scale(.94); }
+@media (hover: hover) { .stall.lob .act:hover { color: #fff1b8; background: rgba(246, 207, 90, .26); transform: translateY(-1px); } }
+.stall.lob .act:is(:active, .down) { transform: translateY(1px) scale(.94); background: rgba(246, 207, 90, .3); transition-duration: .05s; }
 .stall.lob .act.kick { color: #ffb19c; background: rgba(255, 120, 90, .1); box-shadow: inset 0 0 0 1px rgba(255, 140, 110, .45); }
-.stall.lob .act.kick:hover { color: #ffe0d6; background: rgba(255, 120, 90, .28); }
+@media (hover: hover) { .stall.lob .act.kick:hover { color: #ffe0d6; background: rgba(255, 120, 90, .28); } }
+.stall.lob .act.kick:is(:active, .down) { background: rgba(255, 120, 90, .34); }
 .stall.lob.off .por { filter: grayscale(.8); }
+/* 有人坐下：头像落座弹一下；请走：先缩没了再换桌面 */
+.stall.lob.new > * { animation: seatin var(--t2) var(--pop) both; }
+.stall.lob.new > .who { animation-delay: .05s; }
+@keyframes seatin { from { opacity: 0; transform: scale(.6); } }
+.stall.lob.bye > * { transition: transform var(--t1) ease-in, opacity var(--t1) ease-in; transform: scale(.7); opacity: 0; }
 .crate { all: unset; position: absolute; left: 0; top: 0; translate: -50% -50%; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle at 50% 55%, rgba(255, 220, 150, .16), rgba(20, 10, 2, .45) 70%); box-shadow: inset 0 0 0 2px rgba(255, 230, 180, .25); }
 .crate.addbot { cursor: var(--cur-hot); background: radial-gradient(circle at 50% 55%, rgba(255, 220, 150, .3), rgba(20, 10, 2, .4) 70%); transition: transform .2s cubic-bezier(.2,1.5,.4,1); }
 .crate.addbot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; translate: -50% -50%; background: linear-gradient(#f6cf5a, #f6cf5a) center / 100% 4px no-repeat, linear-gradient(#f6cf5a, #f6cf5a) center / 4px 100% no-repeat; opacity: .8; border-radius: 2px; }
-.crate.addbot:hover { transform: scale(1.08); background: radial-gradient(circle at 50% 55%, rgba(255, 220, 150, .45), rgba(20, 10, 2, .35) 70%); }
-.crate.addbot:active { transform: scale(.94); transition-duration: .05s; }
+@media (hover: hover) { .crate.addbot:hover { transform: scale(1.08); background: radial-gradient(circle at 50% 55%, rgba(255, 220, 150, .45), rgba(20, 10, 2, .35) 70%); } }
+.crate.addbot:is(:active, .down) { transform: scale(.9); background: radial-gradient(circle at 50% 55%, rgba(255, 220, 150, .5), rgba(20, 10, 2, .35) 70%); transition-duration: .05s; }
 .crate:disabled { opacity: 1; }
 .stall.lob.empty .who b { color: rgba(246, 234, 210, .5); }
 .letter { all: unset; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: var(--cur-hot); transform: rotate(-6deg); transition: transform .2s cubic-bezier(.2,1.5,.4,1); }
 .letter img { width: 112px; margin: -10px 0 -16px; }
 .letter b { font: 900 15px var(--title); letter-spacing: .2em; text-indent: .2em; color: var(--cream); text-shadow: 0 2px 0 #000, 0 0 8px #000; }
 .letter small { font: 700 16px var(--num); letter-spacing: .2em; color: #f6cf5a; text-shadow: 0 2px 0 #000; }
-.letter:hover { transform: rotate(-2deg) translateY(-3px) scale(1.05); }
+@media (hover: hover) { .letter:hover { transform: rotate(-2deg) translateY(-3px) scale(1.05); } }
+.letter:is(:active, .down) { transform: rotate(-4deg) translateY(2px) scale(.95); transition-duration: .05s; }
 .letter.done img { animation: stampin .3s cubic-bezier(.2,1.6,.4,1); }
 @keyframes stampin { 0% { transform: scale(1.15) rotate(-3deg); } }
 
 /* ---------- 结算 ---------- */
 .overlay { position: fixed; inset: var(--top) 0 0 0; z-index: 50; display: flex; padding: 16px; overflow-y: auto; scrollbar-width: none; background: radial-gradient(ellipse at 50% 40%, rgba(32, 20, 6, .84), rgba(8, 4, 1, .95) 75%);
   -webkit-backdrop-filter: blur(6px) saturate(.7); backdrop-filter: blur(6px) saturate(.7); animation: fadein .5s ease-out; }
-.overlay.later { visibility: hidden; }
+/* 先藏着等演出播完：藏着的时候不播入场，露出来那一刻再播 */
+.overlay.later, .overlay.later .finale { visibility: hidden; animation: none; }
 .finale { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0 6px; animation: scrollin .6s cubic-bezier(.2,1.3,.4,1); }
 @keyframes scrollin { from { opacity: 0; transform: scale(.85) translateY(20px); } }
 .finale .champ { position: relative; }
@@ -288,6 +311,12 @@ html.door-opening .stall, html.door-opening .hub { animation: stepin .95s cubic-
 dialog#rules, dialog#logd, dialog#setd, dialog#avd { isolation: isolate; border: 10px solid #3b2413; border-image: url(../../assets/tavern/wood.webp) 30 / 10px round; border-radius: 0; color: #2a1a08; max-width: 560px; padding: 20px 26px 22px;
   background: #e8d7b0 url(../../assets/tavern/parch.webp) center / cover; box-shadow: 0 0 0 2px #b48a3c, 0 0 0 4px #24140a, 0 24px 60px rgba(0,0,0,.7); }
 dialog::backdrop { background: radial-gradient(ellipse at 50% 45%, rgba(20, 10, 2, .45), rgba(8, 4, 1, .8)); }
+/* 开：告示从上面落下来，带一点歪，弹一下摆正；收：往上一提就没了（比开快） */
+dialog#rules, dialog#logd, dialog#setd, dialog#avd { transform-origin: 50% 0; opacity: 0; transform: translateY(-12px) scale(.97);
+  transition: opacity .14s ease-in, transform .16s ease-in, overlay .16s allow-discrete, display .16s allow-discrete; }
+dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#avd[open] { opacity: 1; transform: none;
+  transition: opacity .16s ease-out, transform var(--t2) var(--soft), overlay var(--t2) allow-discrete, display var(--t2) allow-discrete; }
+@starting-style { dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#avd[open] { opacity: 0; transform: translateY(-40px) rotate(-1.5deg) scale(.97); } }
 dialog#setd { max-width: 430px; }
 dialog#rules { max-width: 700px; }
 dialog#avd { max-width: 430px; }
@@ -321,7 +350,8 @@ kbd { display: inline-block; padding: 2px 8px 3px; margin-right: 4px; border-rad
 .tog input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
 .tog img { width: 40px; height: 40px; object-fit: contain; pointer-events: none; filter: grayscale(1) brightness(.55); opacity: .7; transition: filter var(--t2), opacity var(--t2), transform var(--t2) var(--pop); }
 .tog input:checked + img { filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); opacity: 1; transform: rotate(-14deg); }
-.tog:hover img { transform: scale(1.1); } .tog:hover input:checked + img { transform: rotate(-14deg) scale(1.1); }
+@media (hover: hover) { .tog:hover img { transform: scale(1.1); } .tog:hover input:checked + img { transform: rotate(-14deg) scale(1.1); } }
+.tog:is(:active, .down) img { transform: scale(.88); transition-duration: .05s; } .tog:is(:active, .down) input:checked + img { transform: rotate(-14deg) scale(.88); }
 .tog:has(input:focus-visible) { outline: 2px solid #8a5f08; outline-offset: 1px; }
 .lbl { font: 700 17px var(--hand); }
 .lbl { min-width: 0; }
@@ -330,8 +360,8 @@ kbd { display: inline-block; padding: 2px 8px 3px; margin-right: 4px; border-rad
   background: linear-gradient(90deg, #f4cf6c, #c98a26) 0 / var(--v, 50%) 100% no-repeat, linear-gradient(#2a1608, #4a2e14); box-shadow: 0 0 0 2px #2a1608, inset 0 2px 3px rgba(0,0,0,.6); }
 .setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; border: 0; background: url(../../assets/tavern/coin.webp) center / cover; box-shadow: 0 2px 4px rgba(0,0,0,.6); transition: transform var(--t1) var(--pop); }
 .setrow input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 0; background: url(../../assets/tavern/coin.webp) center / cover; box-shadow: 0 2px 4px rgba(0,0,0,.6); }
-.setrow input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
-.setrow input[type=range]:active::-webkit-slider-thumb { transform: scale(1.05) rotate(20deg); }
+@media (hover: hover) { .setrow input[type=range]:hover:not(:disabled)::-webkit-slider-thumb { transform: scale(1.15); } }
+.setrow input[type=range]:is(:active, .down):not(:disabled)::-webkit-slider-thumb { transform: scale(1.2) rotate(20deg); transition-duration: .06s; }
 .setrow input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #fff1b8, 0 0 0 4px #8a5f08, 0 2px 4px rgba(0,0,0,.6); }
 .setrow input[type=range]:disabled { opacity: .35; cursor: var(--cur); }
 .setcredit { margin: 14px 0 0; text-align: center; font: 700 12px/1.5 var(--hand); color: #8a7656; }
@@ -350,8 +380,9 @@ kbd { display: inline-block; padding: 2px 8px 3px; margin-right: 4px; border-rad
 .aved-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-self: stretch; }
 .aved-grid button { padding: 0; border: 0; border-radius: 4px; background: #2a1a0c; box-shadow: 0 0 0 2px #3a2616; overflow: hidden; aspect-ratio: 1; transition: transform .12s cubic-bezier(.2, 1.6, .4, 1), box-shadow .12s; }
 .aved-grid img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.75) brightness(.8); transition: filter .15s; }
-.aved-grid button:hover:not(:disabled) { background: #2a1a0c; transform: scale(1.1) rotate(-2deg); z-index: 1; }
-.aved-grid button:hover img, .aved-grid button.on img { filter: none; }
+@media (hover: hover) { .aved-grid button:hover:not(:disabled) { background: #2a1a0c; transform: scale(1.1) rotate(-2deg); z-index: 1; } .aved-grid button:hover img { filter: none; } }
+.aved-grid button.on img { filter: none; }
+.aved-grid button:is(:active, .down):not(:disabled) { transform: scale(.92); box-shadow: 0 0 0 2px #1a0f06, 0 0 0 4px #f0c96a; transition-duration: .05s; }
 .aved-grid button.on { box-shadow: 0 0 0 2px #1a0f06, 0 0 0 4px #f0c96a, 0 0 12px rgba(240, 201, 106, .7); }
 /* 连线状态：顶栏下用两根麻绳吊着的一块小木牌，铃铛在晃 */
 .status { position: fixed; top: calc(var(--top) + 12px); left: 50%; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 9px; padding: 7px 16px 8px 12px; border-radius: 2px;
@@ -475,4 +506,26 @@ body .pm button { font: 700 13px var(--hand); color: var(--cream); }
   .finale .bell.again { --bell: 92px; margin-top: 4px; }
   .finale .bell .cap { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .card.flipin, .bell .bwrap, .stall.me .stack.live::before, .stall.me .stack.live i, .stall.turn .pile::after { animation: none !important; } }
+/* ---------- 触屏 ----------
+   按下态都写成 :is(:active, .down)：.down 是 app.js 在手指按下那一刻挂上的，不等浏览器判断是不是在滑动
+   这些按钮用了 all: unset，共用层给 button 的 touch-action / 长按菜单 / 选字设置也被清掉了，这里补回来 */
+.btn, .bell, .stack, .crate, .letter, .stall.lob .act, .por.clickable, .tog, .aved-grid button { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* 牌桌上：长按不弹菜单、不选中名字、图不被拖走 */
+.scene { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.scene img, #vfx img { -webkit-user-drag: none; }
+
+/* ---------- 减弱动效：位移、缩放、晃动都去掉，只留淡入淡出 ---------- */
+@keyframes rm-fade { from { opacity: 0; } }
+@keyframes rm-reveal { 0%, 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .bell .bwrap, .stall.me .stack.live::before, .stall.me .stack.live i, .stall.turn .pile::after, .fuse em::before, .fuse em::after { animation: none !important; }
+  .stack i, .stall.me .stack.sent i:last-of-type, .stall.me .stack.live:is(:active, .down) i:last-of-type { transform: translate(calc(var(--j) * -1.5px), calc(var(--j) * -2px)) !important; }
+  /* 翻牌：原地淡出来，过一半才看得见（和反应时间起点对齐） */
+  .card.flipin { animation: rm-reveal .3s linear both !important; }
+  dialog#rules, dialog#logd, dialog#setd, dialog#avd, dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#avd[open] { transform: none !important; transition: opacity .15s ease-out, overlay .15s allow-discrete, display .15s allow-discrete !important; }
+  dialog#rules::backdrop, dialog#logd::backdrop, dialog#setd::backdrop, dialog#avd::backdrop { transition: opacity .15s ease-out, overlay .15s allow-discrete, display .15s allow-discrete !important; }
+  .overlay:not(.later), .overlay:not(.later) .finale, .toast, .status, .notice, .stall.lob.new > *, .stall.dead.falling .who .por::after { animation: rm-fade .2s ease-out both !important; }
+  .stall.lob.bye > * { transform: none; transition: opacity var(--t1) !important; }
+  .btn, .bell .cap, .bell .bimg, button.ib, .letter, .crate, .por.clickable, .stall.lob .por.mine, .stall.lob .act, .tog img, .aved-grid button { transition: filter .1s, opacity .1s !important; }
+  :is(button, a).btn:is(:active, .down):not(:disabled), button.ib:is(:active, .down):not(:disabled), .bell:is(:active, .down) .bimg, .bell:is(:active, .down) .cap { transform: none !important; filter: brightness(.85); }
+}

@@ -1,9 +1,11 @@
 // 进场的门：每个游戏页在 <head> 里放一行
-//   <script src="../../shared/door.js?v=20261204161550" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
+//   <script src="../../shared/door.js?v=20261204170214" data-door="tower" data-sound="yaoshan-sound" data-wait="门后要用的大图,逗号分隔" data-ready="内容渲染出来后能命中的选择器"></script>
 // 这一行放在自己的样式表之后、外站字体样式表之前（同步脚本会等它前面的样式表下完才执行）。
 // 页面第一帧就是关着的门，字体、图片、脚本都在门后加载；准备好了门向里推开。
 // 只在“走进来”时出现：从别处导航过来才演，刷新、前进后退、同一个游戏里跳转都不演。
 // 开门那一刻 <html> 会带上 door-opening 类，游戏可以用它给自己的内容做进场。
+// iOS Safari 要页面上挂着一个 touchstart 监听，手指按住按钮时 :active 的按下效果才会出现
+addEventListener('touchstart', () => {}, { passive: true });
 // 离线缓存（../sw.js）：本地开发时默认不装，免得改了代码看不到；要试就 localStorage.setItem('sw-dev', 1)
 (() => {
   const s = document.currentScript;

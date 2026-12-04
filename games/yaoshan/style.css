@@ -29,7 +29,7 @@ html.door-opening .topbar { animation: fade .5s ease-out .45s both; }
 .tb-name { display: flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
 /* 图标不加框：圆形裁切，边缘渐隐进石板 */
 .tb-name img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255, 170, 60, .45)); transition: transform .25s cubic-bezier(.2,1.6,.4,1); }
-.tb-name:hover img { transform: rotate(-10deg) scale(1.15); }
+@media (hover: hover) { .tb-name:hover img { transform: rotate(-10deg) scale(1.15); } }
 
 .tb-name b { font: 400 22px/1 "Uncial Antiqua", var(--num); letter-spacing: .02em; background: linear-gradient(#ffe9a8 15%, #f3c64e 50%, #b8791c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #2a1608); }
 .tb-stat { display: inline-flex; align-items: center; gap: 6px; font: 700 20px/1 var(--num); text-shadow: 0 2px 0 rgba(0,0,0,.6); white-space: nowrap; }
@@ -41,7 +41,7 @@ html.door-opening .topbar { animation: fade .5s ease-out .45s both; }
 .tb-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .tb-room { font: 700 15px/1 var(--num); letter-spacing: .14em; color: rgba(243,230,207,.55); margin-right: 6px; }
 button.ib { width: 36px; height: 36px; padding: 0; border-radius: 8px; background: none; box-shadow: none; display: grid; place-items: center; transition: transform .15s cubic-bezier(.2,1.6,.4,1); }
-button.ib:hover:not(:disabled) { background: none; transform: scale(1.2) rotate(-6deg); }
+@media (hover: hover) { button.ib:hover:not(:disabled) { background: none; transform: scale(1.2) rotate(-6deg); } }
 button.ib:active:not(:disabled) { transform: scale(.92); box-shadow: none; }
 .hidden { display: none !important; }
 
@@ -53,10 +53,10 @@ button.btn {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 4px 0 #4f3718, 0 9px 14px rgba(0,0,0,.4);
   transition: transform .07s, box-shadow .07s, filter .15s;
 }
-button.btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); background: linear-gradient(#f5e6c4, #d7bb84); }
+@media (hover: hover) { button.btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); background: linear-gradient(#f5e6c4, #d7bb84); } }
 button.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #4f3718, 0 2px 4px rgba(0,0,0,.4); }
 button.btn.primary { background: linear-gradient(#f9dc84, #dfa437); border-color: #875713; }
-button.btn.primary:hover:not(:disabled) { background: linear-gradient(#f9dc84, #dfa437); }
+@media (hover: hover) { button.btn.primary:hover:not(:disabled) { background: linear-gradient(#f9dc84, #dfa437); } }
 button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.62); }
 button.btn.big { font-size: 19px; padding: .55em 1.4em; }
 
@@ -117,7 +117,7 @@ button.btn.big { font-size: 19px; padding: .55em 1.4em; }
 .av.clickable { transition: transform .12s; overflow: visible; }
 .av.clickable img { overflow: hidden; }
 .av.clickable::after { content: ""; position: absolute; inset: -8px; }
-.av.clickable:hover { transform: scale(1.08) rotate(-2deg); }
+@media (hover: hover) { .av.clickable:hover { transform: scale(1.08) rotate(-2deg); } }
 .pinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .pname { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
 .pname b { font: 900 18px/1.1 var(--title); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
@@ -179,6 +179,8 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
   position: relative; flex: none; width: var(--cw); height: calc(var(--cw) * 1.43); margin-left: calc(var(--step) - var(--cw));
   z-index: calc(var(--i) + 1); touch-action: none;
   --r: calc((var(--i) - 3.5) * 2.2deg); --y: calc((var(--i) - 3.5) * (var(--i) - 3.5) * 1.5px + 14px);
+  /* 牌的姿态全走这几个变量：悬停、按住、选中、给邻牌让位只改变量，变换函数列表不变，过渡才插值得顺 */
+  --tx: 0px; --push: 0px; --ty: var(--y); --rr: var(--r); --sc: var(--s);
 }
 .slot:first-child { margin-left: 0; }
 
@@ -187,7 +189,8 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
   --rim: color-mix(in srgb, var(--c) 58%, #3a3340);
   --rim2: color-mix(in srgb, var(--c) 34%, #17141c);
   position: absolute; left: 50%; bottom: 0; width: 168px; height: 240px; margin-left: -84px;
-  transform-origin: 50% 100%; transform: translateY(var(--y)) rotate(var(--r)) scale(var(--s));
+  transform-origin: 50% 100%; --tlx: 0deg; --tly: 0deg;
+  transform: perspective(700px) translate(calc(var(--tx) + var(--push)), var(--ty)) rotate(var(--rr)) rotateX(var(--tlx)) rotateY(var(--tly)) scale(var(--sc));
   transition: transform .17s cubic-bezier(.2,.9,.3,1.25); will-change: transform;
 }
 /* 牌的阴影和光晕：垫在牌背后的一层，状态变化时只切透明度。
@@ -292,12 +295,14 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 .hand.live .slot.playable .card .halo::before { opacity: .8; }
 @media (hover: hover) {
   .slot:hover { z-index: 30; }
-  .slot:hover .card { transform: perspective(700px) translateY(-16px) rotate(0deg) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(calc(var(--s) * 1.28)); }
+  .slot:hover { --ty: -16px; --rr: 0deg; --sc: calc(var(--s) * 1.28); }
+  .slot:hover .card { --tlx: var(--rx, 0deg); --tly: var(--ry, 0deg); }
   .hand.live .slot.playable:hover .card .halo::before { opacity: 1; }
   .slot:hover .card::after { opacity: 1; }
 }
 .slot.sel { z-index: 40; }
-.slot.sel .card { transform: translate(var(--dx, 0px), -30px) rotate(0deg) scale(1.02) !important; }
+.slot.sel { --tx: var(--dx, 0px); --ty: -30px; --rr: 0deg; --sc: 1.02; }
+.slot.sel .card { --tlx: 0deg; --tly: 0deg; }
 .slot.sel .card .halo::after { opacity: .85; } .slot.sel .card .halo::before { opacity: 0 !important; }
 .slot.drag { z-index: 50; }
 .slot.drag .card { transition: none; }
@@ -417,7 +422,7 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
   .prompt { font-size: 13px; padding: 0 8px; }
   .prompt b { font-size: 19px; }
   button.btn.big { font-size: 17px; padding: .5em 1em; }
-  .slot.sel .card { transform: translate(var(--dx, 0px), -18px) rotate(0deg) scale(1.02) !important; }
+  .slot.sel { --ty: -18px; }
   .fx-card { zoom: .9; }
   .fx-banner span { font-size: 32px; padding: 8px 40px; }
 }
@@ -461,7 +466,7 @@ button.btn.endturn.ready { background: linear-gradient(#f9dc84, #dfa437); border
 .logside h3 { margin: 0 0 8px; padding-bottom: 12px; text-align: center; font: 900 16px var(--title); letter-spacing: .2em; color: #f3c64e; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 12%22%3E%3Cpath d=%22M4 6H70M110 6H176%22 stroke=%22%23c9a55a%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M90 0l9 6-9 6-9-6z%22 fill=%22%23f6cf5a%22/%3E%3Ccircle cx=%2276%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3Ccircle cx=%22104%22 cy=%226%22 r=%222.2%22 fill=%22%23c9a55a%22/%3E%3C/svg%3E") center bottom / 150px 10px no-repeat; }
 .logside ol, #logd ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; font: 700 13.5px/1.5 var(--hand); scrollbar-width: thin; scrollbar-color: #6b4d1c transparent; }
 .logside li, #logd li { padding-bottom: 6px; border-bottom: 1px solid rgba(243, 230, 207, .08); color: #e6dcc6; }
-.logside li:first-child { animation: login .35s ease-out; }
+.logside li.new { animation: login .35s ease-out; }
 @keyframes login { from { opacity: 0; transform: translateX(14px); } }
 .logside li.sys, #logd li.sys { color: #9a9384; font-weight: 400; }
 .logside li.fail, #logd li.fail { color: #ff9a8a; }
@@ -487,7 +492,7 @@ dialog#rules p, dialog#rules li { font: 700 15px/1.75 var(--hand); }
 dialog#rules b { color: #f6cf5a; }
 dialog form { display: flex; justify-content: center; margin-top: 8px; }
 dialog form button { font: 900 16px var(--title); letter-spacing: .1em; padding: .5em 1.6em; border-radius: 10px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 4px 0 #4f3718; }
-dialog form button:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); }
+@media (hover: hover) { dialog form button:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); } }
 dialog form button:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
 .rt td { border-top-color: rgba(243, 230, 207, .12); }
 
@@ -499,7 +504,7 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
 .g-drift .stone { display: block; transition: transform .25s cubic-bezier(.2, 1.6, .4, 1); filter: none; }
 .g-drift .stone b { display: none; }
 .g-drift .stone::after { content: ""; position: absolute; inset: -45%; border-radius: 50%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 75%, transparent), transparent 70%); opacity: .55; transition: opacity .25s; }
-.g-drift:hover .stone { transform: scale(1.15); } .g-drift:hover .stone::after { opacity: 1; }
+@media (hover: hover) { .g-drift:hover .stone { transform: scale(1.15); } .g-drift:hover .stone::after { opacity: 1; } }
 .g-drift.a { left: 35%; top: 24%; scale: .85; } .g-drift.b { left: 65.5%; top: 30%; scale: .62; opacity: .78; }
 .g-drift.c { left: 30%; top: 50%; scale: .55; opacity: .7; } .g-drift.d { left: 70%; top: 52%; scale: .9; }
 .g-drift.e { left: 25%; top: 78%; scale: .7; opacity: .85; }
@@ -513,8 +518,8 @@ html:not(.door-shut):not(.door-opening) .g-drift { animation: g-orbit var(--t, 1
 .aved-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-self: stretch; }
 .aved-grid button { padding: 0; border: 0; border-radius: 4px; background: #12161a; box-shadow: 0 0 0 2px #3a2616; overflow: hidden; aspect-ratio: 1; transition: transform .12s cubic-bezier(.2, 1.6, .4, 1), box-shadow .12s; }
 .aved-grid img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.75) brightness(.8); transition: filter .15s; }
-.aved-grid button:hover:not(:disabled) { background: #12161a; transform: scale(1.1) rotate(-2deg); z-index: 1; }
-.aved-grid button:hover img, .aved-grid button.on img { filter: none; }
+@media (hover: hover) { .aved-grid button:hover:not(:disabled) { background: #12161a; transform: scale(1.1) rotate(-2deg); z-index: 1; } }
+.aved-grid button.on img { filter: none; } @media (hover: hover) { .aved-grid button:hover img { filter: none; } }
 .aved-grid button.on { box-shadow: 0 0 0 2px #1a0f06, 0 0 0 4px #f0c96a, 0 0 12px rgba(240, 201, 106, .7); }
 
 /* 设置 */
@@ -564,19 +569,19 @@ dialog#setd { max-width: 340px; }
 @keyframes h-in { from { opacity: 0; transform: scale(1.18); } }
 .h-seat.off .h-face img { filter: grayscale(.9) brightness(.6); }
 .h-seat.mine .h-face { box-shadow: 0 0 0 .22em #f6cf5a, 0 0 1.6em rgba(246, 207, 90, .65); transition: box-shadow .2s; }
-.h-seat.mine .h-face:hover { box-shadow: 0 0 0 .3em #ffe9a8, 0 0 2.2em rgba(255, 226, 150, .9); }
-.h-seat.mine .h-face:hover img { transform: scale(1.06); transition: transform .25s; }
+@media (hover: hover) { .h-seat.mine .h-face:hover { box-shadow: 0 0 0 .3em #ffe9a8, 0 0 2.2em rgba(255, 226, 150, .9); } }
+@media (hover: hover) { .h-seat.mine .h-face:hover img { transform: scale(1.06); transition: transform .25s; } }
 .h-face .tl { position: absolute; left: 0; top: 0; padding: .1em .5em; font: 700 max(1.15em, 12.5px) var(--hand); font-style: normal; color: #f3e6cf; background: rgba(12, 9, 16, .78); border-bottom-right-radius: .5em; }
 .h-tier { position: absolute; left: 0; right: 0; bottom: 0; padding: .9em .2em .2em; text-align: center; white-space: nowrap; font: 700 max(1.1em, 12.5px) var(--hand); color: #f3e6cf; background: linear-gradient(transparent, rgba(8, 6, 12, .9)); }
 .h-tier i { font-style: normal; color: #f6cf5a; margin-left: .3em; letter-spacing: .05em; }
 .h-name { position: absolute; left: 50%; top: 136%; translate: -50% -50%; width: 86%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 700 1.5em/1.2 var(--hand); letter-spacing: .04em; color: #3a2408; text-shadow: 0 .05em 0 rgba(255, 238, 180, .7), 0 -.04em 0 rgba(90, 50, 10, .35); }
 .h-kick { position: absolute; right: -.9em; top: -.9em; width: 2em; height: 2em; padding: 0; border: 0; border-radius: 50%; background: #5a1a14; box-shadow: 0 0 0 .14em #e3c47c, 0 .2em .4em rgba(0,0,0,.6); opacity: 0; transition: opacity .15s, transform .12s; }
 .h-kick::before, .h-kick::after { content: ""; position: absolute; left: 22%; right: 22%; top: 46%; height: 8%; background: #f3e6cf; transform: rotate(45deg); } .h-kick::after { transform: rotate(-45deg); }
-.h-seat:hover .h-kick, .h-kick:focus-visible { opacity: 1; } .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); }
+.h-kick:focus-visible { opacity: 1; } @media (hover: hover) { .h-seat:hover .h-kick { opacity: 1; } .h-kick:hover:not(:disabled) { background: #8a2a1e; transform: scale(1.12); } } @media (hover: none) { .h-kick { opacity: 1; } }
 .h-face.addbot { display: grid; place-items: center; }
 .h-face.addbot span { font: 700 1.3em var(--hand); letter-spacing: .1em; color: rgba(90, 58, 20, .55); transition: color .15s, transform .15s; }
 .h-face.addbot::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 140, .55), transparent 70%); opacity: .5; animation: g-pulse 2.4s ease-in-out infinite; }
-.h-face.addbot:hover span { color: #7a3a10; transform: scale(1.1); }
+@media (hover: hover) { .h-face.addbot:hover span { color: #7a3a10; transform: scale(1.1); } }
 .h-raven, .h-crystal { display: grid; align-items: end; justify-items: center; padding: 0; border: 0; background: none; box-shadow: none; }
 .h-raven:hover:not(:disabled) { background: none; } .h-raven:active:not(:disabled) { transform: none; box-shadow: none; }
 .h-raven { left: 30.5%; top: 58%; width: 11%; height: 17%; }
@@ -584,10 +589,10 @@ dialog#setd { max-width: 340px; }
 .h-crystal.ro { cursor: var(--cur); }
 .h-crystal input { position: absolute; opacity: 0; width: 0; height: 0; }
 .h-raven span, .h-crystal span { position: relative; font: 700 1.3em var(--hand); letter-spacing: .12em; color: #e6d5b4; text-shadow: 0 1px 2px #000, 0 0 .6em rgba(0,0,0,.9); translate: 0 1.5em; transition: color .15s; }
-.h-raven:hover span, .h-crystal:not(.ro):hover span { color: #ffe9a8; }
+@media (hover: hover) { .h-raven:hover span, .h-crystal:not(.ro):hover span { color: #ffe9a8; } }
 .h-raven::before, .h-crystal::before { content: ""; position: absolute; left: 50%; top: 42%; width: 120%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .h-raven::before { background: radial-gradient(closest-side, rgba(255, 226, 150, .4), transparent 70%); }
-.h-raven:hover::before { opacity: 1; }
+@media (hover: hover) { .h-raven:hover::before { opacity: 1; } }
 .h-crystal::before { width: 190%; background: radial-gradient(closest-side, rgba(190, 120, 255, .75), rgba(150, 90, 255, 0) 70%); }
 .h-crystal.on::before { opacity: 1; animation: g-pulse 2.2s ease-in-out infinite; }
 .h-crystal:not(.on) span { color: #9a8f86; }
@@ -613,7 +618,7 @@ dialog#rules td:nth-child(3) { font: 700 15px var(--num); color: #d9c7a6; white-
   transition: transform .22s cubic-bezier(.2, 1.4, .4, 1), box-shadow .2s, filter .2s; animation: t-deal .55s cubic-bezier(.2, .9, .3, 1) both; }
 .t-card:nth-child(2) { animation-delay: .1s; }
 @keyframes t-deal { from { opacity: 0; transform: translateY(40px) rotateX(18deg) scale(.9); } }
-.t-card:hover:not(:disabled) { background-color: #1c1826; transform: translateY(-12px) scale(1.04); box-shadow: 0 0 0 2px #0b0e10, 0 0 0 5px rgba(246, 207, 90, .55), 0 0 30px rgba(246, 207, 90, .45), 0 26px 36px rgba(0,0,0,.6); }
+@media (hover: hover) { .t-card:hover:not(:disabled) { background-color: #1c1826; transform: translateY(-12px) scale(1.04); box-shadow: 0 0 0 2px #0b0e10, 0 0 0 5px rgba(246, 207, 90, .55), 0 0 30px rgba(246, 207, 90, .45), 0 26px 36px rgba(0,0,0,.6); } }
 .t-card:active:not(:disabled) { transform: translateY(-4px) scale(.98); }
 .t-card.picked { cursor: var(--cur); box-shadow: 0 0 0 2px #0b0e10, 0 0 0 5px rgba(246, 207, 90, .7), 0 0 34px rgba(246, 207, 90, .5); opacity: 1; }
 .t-rune { width: 76px; height: 76px; display: grid; place-items: center; background: url(../../assets/magic/stone-f.webp) center / contain no-repeat; font: 900 30px var(--title); color: #ffe7a6; text-shadow: 0 2px 0 #1a1c24, 0 0 12px rgba(255, 190, 80, .7); filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
@@ -741,15 +746,15 @@ dialog#rules, dialog#logd, dialog#setd, dialog#facesd { border: 0; border-style:
 .topbar { background: none; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 0 0 12px 0 / 0 stretch; border-style: solid; border-width: 0; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
 /* 按钮：同一块描金橡木板；能按的（施放、可以结束回合）带金光 */
 button.btn { color: #f6e3b4; border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 13px / 1px stretch; background: none; box-shadow: 0 6px 12px rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
-button.btn:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+@media (hover: hover) { button.btn:hover:not(:disabled) { background: none; filter: brightness(1.12); } }
 button.btn:active:not(:disabled) { box-shadow: 0 2px 4px rgba(0,0,0,.4); }
 button.btn.primary, button.btn.endturn.ready { background: none; color: #ffe9a8; box-shadow: 0 0 0 0 transparent, 0 0 22px 4px rgba(255, 210, 110, .55), 0 6px 12px rgba(0,0,0,.4); }
-button.btn.primary:hover:not(:disabled) { background: none; }
+@media (hover: hover) { button.btn.primary:hover:not(:disabled) { background: none; } }
 button.btn:disabled { filter: brightness(.72) saturate(.8); color: #cbb994; }
 button.btn.endturn.ready { animation: ready2 1.6s ease-in-out infinite; }
 @keyframes ready2 { 50% { box-shadow: 0 0 30px 8px rgba(255, 210, 110, .75), 0 6px 12px rgba(0,0,0,.4); } }
 dialog form button { color: #f6e3b4; background: none; border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plaque.webp) 34 fill / 12px / 1px stretch; box-shadow: 0 0 16px 2px rgba(255, 210, 110, .4); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
-dialog form button:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+@media (hover: hover) { dialog form button:hover:not(:disabled) { background: none; filter: brightness(1.12); } }
 
 /* ---------- 古朴一点：缺口旧木板、歪木框、撕边羊皮纸、粗木槽（替换上面那套描金的） ---------- */
 .plate { border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 14px 24px 16px 24px / 4px 8px 5px 8px stretch; padding: 9px 20px 10px 14px; }
@@ -827,8 +832,8 @@ button.btn.endturn { border-radius: 6px; }
 .dbtn { display: inline-block; font: 900 16px var(--title); letter-spacing: .1em; padding: .5em 1.6em; color: #f6e3b4; text-decoration: none; text-shadow: 0 2px 0 rgba(0,0,0,.6);
   border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 12px 20px 14px 20px / 2px 4px stretch; box-shadow: 0 0 16px 2px rgba(255, 210, 110, .4); }
 .dbtn.alt { color: #d9c7a6; box-shadow: none; filter: brightness(.86); }
-button.btn:hover:not(:disabled), dialog form button:hover:not(:disabled), .dbtn:hover { filter: brightness(1.14); transform: translateY(-1px); }
-.dbtn.alt:hover { filter: brightness(1); }
+@media (hover: hover) { button.btn:hover:not(:disabled), dialog form button:hover:not(:disabled), .dbtn:hover { filter: brightness(1.14); transform: translateY(-1px); } }
+@media (hover: hover) { .dbtn.alt:hover { filter: brightness(1); } }
 button.btn:active:not(:disabled), dialog form button:active:not(:disabled), .dbtn:active { transform: translateY(2px) scale(.98); filter: brightness(.95); transition-duration: .04s; }
 button.btn:disabled { cursor: var(--cur); }
 button:focus-visible, .dbtn:focus-visible, a:focus-visible { outline: 2px solid #f6cf5a; outline-offset: 3px; }
@@ -850,11 +855,11 @@ dialog#rules li::marker { color: #c9a55a; }
 dialog#rules .rt { margin-top: 10px; }
 
 /* 设置：开关悬停发亮；滑条走过的那段是金色 */
-.setrow:hover .rune { box-shadow: 0 0 0 2px #c9a55a, inset 0 2px 4px rgba(0,0,0,.6); }
+@media (hover: hover) { .setrow:hover .rune { box-shadow: 0 0 0 2px #c9a55a, inset 0 2px 4px rgba(0,0,0,.6); } }
 .setrow input[type=range] { background: linear-gradient(90deg, #b8862c, #e8c165 var(--v, 50%), #15181b var(--v, 50%), #2a3034); cursor: var(--cur-hot); }
 .setrow input[type=range]:disabled { cursor: var(--cur); }
 .setrow input[type=range]::-webkit-slider-thumb { transition: transform .1s, filter .15s; }
-.setrow input[type=range]:hover:not(:disabled)::-webkit-slider-thumb { filter: brightness(1.15); }
+@media (hover: hover) { .setrow input[type=range]:hover:not(:disabled)::-webkit-slider-thumb { filter: brightness(1.15); } }
 .setrow input[type=range]:active:not(:disabled)::-webkit-slider-thumb { transform: rotate(45deg) scale(1.15); }
 .setcredit { margin: 14px 0 0; }
 
@@ -918,3 +923,138 @@ dialog#rules .rt { margin-top: 10px; }
 .h-kick:active { transform: scale(.92); }
 /* 两行的说明别把一个「+1」孤零零甩到第二行 */
 .t-desc, .card .cd span, .why li, dialog#rules td:last-child { text-wrap: balance; }
+
+/* ================= 手感 2026-12-04：悬停、按下、选中、拖拽、弹窗开合的动效 =================
+   时长以 90–250ms 为主；缓动统一用下面几条。只动 transform / opacity（按钮按下时的阴影收缩除外，只有几十毫秒） */
+body {
+  --e-out: cubic-bezier(.2, .8, .2, 1);       /* 落定 */
+  --e-in: cubic-bezier(.4, 0, 1, 1);          /* 收走 */
+  --e-spring: cubic-bezier(.2, 1.35, .4, 1);  /* 回弹 */
+  --t-tap: 60ms; --t-fast: 120ms; --t-mid: 180ms; --t-slow: 240ms;
+}
+/* 触屏：长按不弹系统菜单、不选字，图片拖不动；点按不出灰块 */
+html { -webkit-tap-highlight-color: transparent; }
+.scene, .gate, .t-stage, .topbar, .overlay, dialog img, .pm { -webkit-touch-callout: none; }
+.av.clickable, .slot, .h-crystal, .setrow { touch-action: manipulation; }
+.slot { touch-action: none; }
+img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+
+/* ---------- 手牌 ---------- */
+.slot .card { transition: transform var(--t-mid) cubic-bezier(.2, .9, .3, 1.18), opacity .35s ease-out, scale var(--t-fast) var(--e-out); }
+/* 悬停 / 按住 / 选中的牌，左右两张让开一点 */
+@media (hover: hover) {
+  .slot:hover + .slot { --push: calc(var(--cw) * .2); }
+  .slot:hover + .slot + .slot { --push: calc(var(--cw) * .08); }
+  .slot:has(+ .slot:hover) { --push: calc(var(--cw) * -.2); }
+  .slot:has(+ .slot + .slot:hover) { --push: calc(var(--cw) * -.08); }
+}
+.slot.peek + .slot, .slot.sel + .slot { --push: calc(var(--cw) * .2); }
+.slot.peek + .slot + .slot, .slot.sel + .slot + .slot { --push: calc(var(--cw) * .08); }
+.slot:has(+ .slot.peek), .slot:has(+ .slot.sel) { --push: calc(var(--cw) * -.2); }
+.slot:has(+ .slot + .slot.peek), .slot:has(+ .slot + .slot.sel) { --push: calc(var(--cw) * -.08); }
+/* 鼠标按下：牌往下一压；手指按住：牌抬起放大，代替悬停看清牌面 */
+.slot.press { --ty: -8px; --rr: 0deg; --sc: calc(var(--s) * 1.2); }
+.slot.press .card { transition-duration: var(--t-tap); }
+.slot.peek { z-index: 30; --ty: -20px; --rr: 0deg; --sc: calc(var(--s) * 1.42); }
+.slot.peek .card .halo::before { opacity: 1; }
+.slot.sel.press, .slot.sel.peek { --tx: var(--dx, 0px); --ty: -26px; --sc: .99; }
+@media (max-width: 700px) { .slot.sel.press, .slot.sel.peek { --ty: -15px; } }
+/* 拖着走：位置跟手不加过渡；大小单独用 scale 过渡，拖进施放区时缩一点、亮金边 */
+.slot.drag .card { transition: scale var(--t-fast) var(--e-out); }
+.slot.drag.armed .card { scale: .9; }
+/* 松手没出成：弹回原位慢一点，看得出是“回去了” */
+.slot.back .card { transition: transform var(--t-slow) cubic-bezier(.2, .9, .3, 1.12), opacity .35s ease-out; }
+/* 拖动时桌心亮起一片暖光，拖到能施放的高度更亮 */
+.stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(560px, 90%); aspect-ratio: 2 / 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 214, 120, .32), rgba(255, 214, 120, .1) 55%, transparent 72%); opacity: 0; scale: .9; transition: opacity var(--t-mid) var(--e-out), scale var(--t-slow) var(--e-out); }
+.stage.drop::before { opacity: .55; scale: 1; }
+.stage.armed::before { opacity: 1; scale: 1.06; }
+
+/* 施放按钮：牌升到位再弹出来；点下去就收走，连点不会重发 */
+#castT { animation: castin var(--t-mid) var(--e-spring) 70ms both; }
+#castT.still { animation: none; }
+#castT.gone { opacity: 0; scale: .8; transition: opacity var(--t-fast) var(--e-in), scale var(--t-fast) var(--e-in); pointer-events: none; }
+/* 只有刚出现的才弹：重画时旧的旗子、连击宝石不再重播 */
+.flag.still, .combo i.on:not(.new) { animation: none; }
+/* 补到手里的新符石一块块落下来 */
+.rack .stone.drawn { animation: dealin .4s cubic-bezier(.2, .9, .3, 1.25) backwards; animation-delay: calc(var(--dd, 0ms) + var(--k, 0) * 70ms); }
+
+/* ---------- 按钮：按下去下沉、阴影收、暗一点；松开回弹。禁用的不响应 ---------- */
+button.btn, dialog form button, .dbtn { transition: transform var(--t-mid) var(--e-spring), filter var(--t-fast), box-shadow var(--t-mid) var(--e-out); }
+button.btn:is(:active, .down):not(:disabled), dialog form button:is(:active, .down):not(:disabled), .dbtn:is(:active, .down) {
+  transform: translateY(3px) scale(.97); filter: brightness(.88); box-shadow: 0 1px 3px rgba(0,0,0,.45); transition-duration: var(--t-tap); }
+button.btn.primary:is(:active, .down):not(:disabled), button.btn.endturn.ready:is(:active, .down):not(:disabled) { box-shadow: 0 0 12px 2px rgba(255, 210, 110, .4), 0 1px 3px rgba(0,0,0,.45); animation-play-state: paused; }
+dialog form button:is(:active, .down):not(:disabled), .dbtn:is(:active, .down) { box-shadow: 0 0 8px 1px rgba(255, 210, 110, .25); }
+button.btn:disabled { transition: none; }
+button.ib { transition: transform var(--t-mid) var(--e-spring); }
+button.ib:is(:active, .down):not(:disabled) { transform: scale(.86); transition-duration: var(--t-tap); }
+.av.clickable { transition: transform var(--t-mid) var(--e-spring); }
+.av.clickable:is(:active, .down) { transform: scale(.92); transition-duration: var(--t-tap); }
+.t-card:is(:active, .down):not(:disabled) { transform: translateY(-4px) scale(.97); transition-duration: var(--t-tap); }
+.aved-grid button:is(:active, .down):not(:disabled) { transform: scale(.92); transition-duration: var(--t-tap); }
+.h-face.addbot:is(:active, .down) span, .h-raven:is(:active, .down) span { transform: scale(.9); transition-duration: var(--t-tap); }
+.h-seat.mine .h-face:is(:active, .down) img { transform: scale(.95); transition-duration: var(--t-tap); }
+.h-kick { transition: opacity var(--t-fast), transform var(--t-mid) var(--e-spring); }
+.h-kick:is(:active, .down) { transform: scale(.86); transition-duration: var(--t-tap); }
+.g-drift .stone { transition: transform var(--t-mid) var(--e-spring); }
+.g-drift:is(:active, .down) .stone { transform: scale(.9); transition-duration: var(--t-tap); }
+.h-crystal span { transition: color .15s, scale var(--t-mid) var(--e-spring); }
+.h-crystal:not(.ro):is(:active, .down) span { scale: .92; transition-duration: var(--t-tap); }
+/* 设置：开关按下去一缩，勾上时宝石弹出来 */
+.setrow .rune { transition: box-shadow .2s, transform var(--t-mid) var(--e-spring); }
+.setrow:is(:active, .down) .rune { transform: scale(.88); transition-duration: var(--t-tap); }
+.setrow input[type=range] { touch-action: pan-y; }
+
+/* ---------- 大厅：画框里的人只在刚坐下时浮现；被移出时先缩走 ---------- */
+.h-face img { animation: none; }
+.h-face img.fresh { animation: h-in .42s var(--e-out) both; }
+.h-seat.leaving .h-face, .h-seat.leaving .h-name { animation: h-out var(--t-mid) var(--e-in) forwards; pointer-events: none; }
+@keyframes h-out { to { opacity: 0; transform: scale(.82); } }
+
+/* ---------- 选天赋：只在第一次进来时发牌；点中的那张抬起，另一张沉下去 ---------- */
+.t-stage.still .t-title, .t-stage.still .t-card { animation: none; }
+.t-card.chosen { transform: translateY(-16px) scale(1.06); box-shadow: 0 0 0 2px #0b0e10, 0 0 0 5px rgba(246, 207, 90, .8), 0 0 40px rgba(246, 207, 90, .6), 0 26px 36px rgba(0,0,0,.6); transition: transform var(--t-slow) var(--e-spring), box-shadow var(--t-mid); }
+.t-card.dropped { opacity: .3; transform: translateY(12px) scale(.94); transition: transform var(--t-mid) var(--e-in), opacity var(--t-mid) var(--e-in); }
+.t-card.chosen:disabled, .t-card.dropped:disabled { cursor: var(--cur); }
+.t-card.settle { animation: t-settle .3s var(--e-out) both; }
+@keyframes t-settle { from { transform: translateY(-16px) scale(1.06); } }
+
+/* ---------- 弹窗：木板从上面落下来、带一点回弹；关上时往下收、淡出 ---------- */
+dialog#rules, dialog#logd, dialog#setd, dialog#facesd { transform: translateY(10px) scale(.97);
+  transition: opacity var(--t-fast) var(--e-in), transform .16s var(--e-in), overlay .18s allow-discrete, display .18s allow-discrete; }
+dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { transform: none;
+  transition: opacity .16s var(--e-out), transform .26s var(--e-spring), overlay .26s allow-discrete, display .26s allow-discrete; }
+@starting-style { dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { opacity: 0; transform: translateY(-26px) scale(.95); } }
+
+/* ---------- 结算：羊皮纸落下后，一行行写上去，得分跳一下；下一轮开始时卷走 ---------- */
+.overlay:not(.still) .scroll tr:not(.th) { animation: row-in .26s var(--e-out) both; animation-delay: calc(var(--w, 0ms) + 260ms + var(--k, 0) * 80ms); }
+.overlay:not(.still) .scroll .g:not(.zero) { animation: gain-pop .34s var(--e-spring) both; animation-delay: calc(var(--w, 0ms) + 380ms + var(--k, 0) * 80ms); }
+.overlay:not(.still) .rankline, .overlay:not(.still) .scroll > .btn, .overlay:not(.still) .scroll > .sub { animation: row-in .26s var(--e-out) both; animation-delay: calc(var(--w, 0ms) + 360ms + var(--n, 4) * 80ms); }
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes gain-pop { from { opacity: 0; transform: scale(1.8); } }
+.overlay.out { animation: fade-out .2s var(--e-in) forwards; pointer-events: none; }
+.overlay.out .scroll { animation: scroll-out .2s var(--e-in) forwards; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes scroll-out { to { opacity: 0; transform: translateY(-18px) scale(.95); } }
+
+/* ---------- 减弱动态效果：位移和缩放都去掉，只留淡入淡出（盖过 shared/base.css 里一刀切的 none） ---------- */
+@media (prefers-reduced-motion: reduce) {
+  dialog#rules, dialog#logd, dialog#setd, dialog#facesd, dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] {
+    transform: none !important; transition: opacity .15s ease-out, overlay .15s allow-discrete, display .15s allow-discrete !important; }
+  dialog#rules::backdrop, dialog#logd::backdrop, dialog#setd::backdrop, dialog#facesd::backdrop { transition: opacity .15s ease-out, overlay .15s allow-discrete, display .15s allow-discrete !important; }
+  @starting-style { dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { opacity: 0; transform: none; } }
+  .slot .card { transition: opacity .2s ease-out !important; }
+  .stage::before { transition: opacity .15s !important; scale: 1 !important; }
+  #castT:not(.still) { animation: rm-fade .15s ease-out both !important; }
+  #castT.gone { transition: opacity .1s !important; scale: 1; }
+  .overlay:not(.still), .overlay:not(.still) .scroll { animation: rm-fade .2s ease-out both !important; animation-delay: var(--w, 0ms) !important; }
+  .overlay.out, .overlay.out .scroll { animation: rm-fade-out .15s ease-in forwards !important; }
+  .toast { animation: rm-fade .15s ease-out !important; }
+  .toast.out { transition: opacity .2s !important; transform: translate(-50%, 0) !important; }
+  .h-face img.fresh { animation: rm-fade .2s ease-out both !important; }
+  .h-seat.leaving .h-face, .h-seat.leaving .h-name { animation: rm-fade-out .15s forwards !important; }
+  .t-card.dropped { transform: none; transition: opacity .15s !important; }
+  .t-card.chosen { transform: none; }
+}
+@keyframes rm-fade { from { opacity: 0; } }
+@keyframes rm-fade-out { to { opacity: 0; } }
