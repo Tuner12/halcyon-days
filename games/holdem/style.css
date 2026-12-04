@@ -60,7 +60,6 @@ button.btn.primary { color: #2a1a08; text-shadow: 0 1px 0 rgba(255,240,200,.5); 
 button.btn.primary:hover:not(:disabled) { background: linear-gradient(#fde9ad, #e7b24a 55%, #c0832a); }
 button.btn.primary:active:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 #5a3a0c, 0 2px 4px rgba(0,0,0,.4); }
 button.btn:disabled { opacity: 1; filter: grayscale(.85) brightness(.6); }
-button.btn.big { font-size: 19px; padding: .55em 1.4em; }
 
 /* ---------- 进门、大厅：深色石板 + 黄铜框 + 蓝釉铭牌标题 ---------- */
 .panel {
@@ -78,40 +77,10 @@ button.btn.big { font-size: 19px; padding: .55em 1.4em; }
   filter: drop-shadow(0 6px 8px rgba(0,0,0,.55));
 }
 .panel .sub { margin: 0; color: var(--dim); font: 700 14px/1.7 var(--hand); }
-.hero { width: 92px; height: 92px; margin: 0 auto -6px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); animation: bob 3s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
-.field { display: flex; flex-direction: column; gap: 6px; text-align: left; font: 700 13px var(--hand); color: var(--dim); }
-.panel input { background: rgba(5, 7, 12, .6); border: 2px solid #8a6628; color: var(--cream); font: 700 18px var(--hand); box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
-.panel input:focus { outline: 2px solid #f0c96a; outline-offset: 0; }
-.row { display: flex; gap: 8px; }
-.row input { flex: 1; min-width: 0; letter-spacing: .3em; text-align: center; font-family: var(--num); text-transform: uppercase; }
-.or { display: flex; align-items: center; gap: 10px; color: rgba(243,230,207,.45); font: 700 13px var(--hand); }
-.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid rgba(233, 196, 110, .3); }
 
-.panel.lobby { max-width: 820px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0 28px; text-align: left; padding: 24px 30px 26px; margin-top: 4vh; }
-.lobby-l { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-button.btn.invite { align-self: center; display: inline-flex; align-items: center; gap: 8px; }
-.invite svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
-button.btn.invite.done { border-color: #7fbf5a; animation: stamp .3s cubic-bezier(.2,1.6,.4,1); }
-@keyframes stamp { 0% { transform: scale(1.12) rotate(-3deg); } }
-.roomno { align-self: center; margin-top: -4px; font: 700 13px var(--hand); color: var(--dim); }
-.roomno b { font: 700 17px var(--num); letter-spacing: .18em; color: #f0c96a; margin-left: 4px; }
-.crew { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #6b4d1c transparent; }
-.crew li { display: flex; align-items: center; gap: 12px; padding: 6px 2px; border-bottom: 1px solid rgba(233, 196, 110, .14); }
-.crew li.off { opacity: .5; }
 .av { position: relative; width: 40px; height: 40px; flex: none; display: block; border: 2px solid; border-image: var(--brass) 1; background: radial-gradient(circle at 50% 35%, #3b4f96, #111833); box-shadow: 0 0 0 1px #07080c, 0 3px 5px rgba(0,0,0,.5); }
 .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.cnm { font: 900 17px var(--title); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cnm small { margin-left: 8px; font: 700 12px var(--hand); color: var(--dim); }
-.cnm.wait { font: 700 15px var(--hand); color: rgba(243,230,207,.45); }
-.wait em { font-style: normal; animation: dot 1.5s infinite; }
-.wait em:nth-child(2) { animation-delay: .25s; } .wait em:nth-child(3) { animation-delay: .5s; }
-@keyframes dot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
-.crew .candle { position: relative; width: 40px; height: 40px; flex: none; }
-.crew .candle::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 13px; height: 34px; margin-left: -6.5px; background: url(../../assets/council/candle-body.webp) bottom / 100% auto no-repeat; }
-.crew .candle i { position: absolute; left: 50%; bottom: 26px; width: 14px; height: 18px; margin-left: -7px; background: url(../../assets/council/candle-flame.jpg) center / cover; mix-blend-mode: screen; border-radius: 50%; transform-origin: 50% 90%; animation: flame 1.3s ease-in-out infinite; }
-.crew .addbot, .crew .kick, .score .kick { margin-left: auto; background: none; box-shadow: none; color: #f0c96a; font: 700 13px var(--hand); padding: 2px 4px; text-decoration: underline; text-underline-offset: 3px; }
-.crew .addbot:hover:not(:disabled), .crew .kick:hover:not(:disabled), .score .kick:hover:not(:disabled) { background: none; color: #ffe39a; }
 .cfg { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 4px; border-top: 1px solid rgba(233, 196, 110, .22); }
 .cfgrow { display: flex; align-items: center; gap: 10px; }
 .cfgrow > span { width: 4.6em; flex: none; font: 700 14px var(--hand); color: var(--dim); }
@@ -122,34 +91,16 @@ button.btn.invite.done { border-color: #7fbf5a; animation: stamp .3s cubic-bezie
 .seg button.on { background: var(--enamel); border-color: #f0c96a; color: #f6d77a; box-shadow: 0 0 0 1px #07080c, 0 0 10px rgba(240, 201, 106, .35), 0 2px 0 #07080c; }
 .seg button:disabled { opacity: 1; }
 .seg button:disabled:not(.on) { opacity: .45; }
-.lobby-l > .btn.big { align-self: stretch; margin-top: 4px; }
-.lobby-r { border-left: 1px solid rgba(233, 196, 110, .22); padding-left: 26px; display: flex; flex-direction: column; gap: 10px; }
-.lobby-r h3 { margin: 6px 0 0; text-align: center; font: 900 16px var(--title); letter-spacing: .14em; color: #f0c96a; }
+.aved-pre img { width: 116px; height: 116px; display: block; object-fit: cover; border: 3px solid; border-image: var(--brass) 1; box-shadow: 0 0 0 2px #07080c, 0 8px 14px rgba(0,0,0,.5); background: #111833; }
 .aved { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .aved-pre { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-button.aved-rand { background: none; box-shadow: none; padding: 0; border: 0; animation: bob 2.6s ease-in-out infinite; position: relative; z-index: 1; }
-button.aved-rand:hover:not(:disabled) { background: none; }
-button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
-.aved-pre img { width: 116px; height: 116px; display: block; object-fit: cover; border: 3px solid; border-image: var(--brass) 1; box-shadow: 0 0 0 2px #07080c, 0 8px 14px rgba(0,0,0,.5); background: #111833; }
+@keyframes sealIn { from { transform: scale(1.8) rotate(-40deg); opacity: 0; } }
 /* 肖像网格 */
 .aved-grid { align-self: stretch; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .aved-grid button { padding: 0; aspect-ratio: 1; border-radius: 0; background: #111833; border: 2px solid rgba(201, 154, 69, .35); box-shadow: 0 2px 0 #07080c; overflow: hidden; transition: transform .12s cubic-bezier(.2,1.6,.4,1), border-color .15s; }
 .aved-grid button img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .aved-grid button:hover:not(:disabled) { transform: translateY(-2px) scale(1.06); border-color: #f0c96a; background: #111833; }
 .aved-grid button.on { border-color: #f6d77a; box-shadow: 0 0 0 2px #07080c, 0 0 12px rgba(246, 215, 122, .7); }
-.aved-base { width: 112px; height: 26px; margin-top: -14px; background: url(../../assets/council/blind-b.webp) center / 100% 100%; border-radius: 50%; filter: brightness(.8) drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
-.aved-pre small { margin-top: 8px; font: 700 12px var(--hand); color: var(--dim); }
-.aved-rows { align-self: stretch; display: flex; flex-direction: column; gap: 9px; }
-.aved-row { display: flex; align-items: center; gap: 8px; font: 700 13px var(--hand); color: var(--dim); }
-.aved-row > span { width: 2.4em; flex: none; }
-.sw { display: flex; gap: 4px; flex-wrap: wrap; }
-.sw button { width: 22px; height: 22px; padding: 0; border-radius: 50% 50% 46% 54%; border: 2px solid rgba(0,0,0,.6); box-shadow: none; transition: transform .1s; }
-.sw button:hover:not(:disabled) { transform: scale(1.15); }
-.sw button.on { border-color: #07080c; box-shadow: 0 0 0 2px #f3c64e; transform: scale(1.1); }
-.pk { display: flex; align-items: center; gap: 6px; }
-.pk b { min-width: 4em; text-align: center; font: 900 14px var(--title); color: var(--cream); }
-.pk button { width: 26px; height: 26px; padding: 0; border-radius: 6px; background: rgba(5, 7, 12, .55); border: 1.5px solid #8a6628; box-shadow: 0 2px 0 #07080c; color: var(--cream); font: 700 16px/1 var(--num); }
-.pk button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 
 /* ---------- 牌桌场景 ---------- */
 .scene { position: relative; height: calc(100dvh - var(--top)); overflow: hidden; user-select: none; -webkit-user-select: none; --cw: 64px; --ava: 58px; --pw: 160px; --coin: 26px; }
@@ -187,9 +138,6 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .bet b { font: 700 15px/1 var(--num); color: #fbe3a0; text-shadow: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.8); padding: 2px 6px; border-radius: 9px; background: rgba(12, 9, 6, .62); }
 .small .bet { flex-direction: column; gap: 1px; }
 .small .bet b { font-size: 11px; padding: 1px 4px; }
-.dealer { position: absolute; width: 36px; height: 36px; transform: translate(-50%, -50%) rotate(-12deg); z-index: 3; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); pointer-events: none; animation: sealIn .45s cubic-bezier(.2,1.5,.4,1); }
-.small .dealer { width: 24px; height: 24px; }
-@keyframes sealIn { from { transform: translate(-50%, -50%) scale(1.8) rotate(-40deg); opacity: 0; } }
 
 /* ---------- 扑克牌：做旧羊皮纸，四色花色 ---------- */
 .board { display: flex; gap: calc(var(--cw) * .12); perspective: 800px; }
@@ -298,10 +246,10 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .seat.up .hole.open { top: calc(100% - 4px); left: 50%; right: auto; transform: translateX(-50%); }
 .seat.up .hname { top: calc(100% + var(--ava) * 1.04); }
 .small .seat.up .hname { top: calc(100% + 44px); }
-.seat .hname { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; z-index: 6; padding: 2px 9px 3px; white-space: nowrap; font: 700 12.5px/1.2 var(--hand); color: #2a1a08; background: #e9d6ad url(../../assets/magic/parch.jpg) center / 200px; border-radius: 3px; box-shadow: 0 0 0 1px #5a3a14, 0 3px 6px rgba(0,0,0,.5); animation: pop .3s var(--d) cubic-bezier(.2,1.6,.4,1) both; }
+.seat .hname { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; z-index: 6; padding: 2px 9px 3px; white-space: nowrap; font: 700 12.5px/1.2 var(--hand); color: #2a1a08; background: #e9d6ad url(../../assets/magic/parch.jpg) center / 200px; border-radius: 3px; box-shadow: 0 0 0 1px #5a3a14, 0 3px 6px rgba(0,0,0,.5); animation: hnPop .3s var(--d) cubic-bezier(.2,1.6,.4,1) both; }
 .seat .hname.w { background: linear-gradient(#fbe29a, #e0a93c); box-shadow: 0 0 0 1px #6b4a10, 0 0 12px rgba(246, 207, 90, .7), 0 3px 6px rgba(0,0,0,.5); }
 .small .seat .hname { font-size: 10.5px; padding: 1px 5px 2px; }
-@keyframes pop { from { opacity: 0; transform: translateX(-50%) scale(.5); } }
+@keyframes hnPop { from { opacity: 0; transform: translateX(-50%) scale(.5); } }
 .seat .blind { position: absolute; z-index: 3; width: calc(var(--ava) * .42); height: calc(var(--ava) * .42); left: calc(50% - var(--ava) * .72); top: calc(var(--ava) * .55); filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); animation: sealIn .4s cubic-bezier(.2,1.5,.4,1); }
 .seat.r .blind { left: auto; right: calc(50% - var(--ava) * .72); }
 
@@ -315,7 +263,6 @@ button.aved-rand:active:not(:disabled) { transform: scale(.92) rotate(-4deg); }
 .candle.hurry .flame { animation-duration: .35s; filter: hue-rotate(-18deg) saturate(1.6); }
 .candle.hurry::after { background: radial-gradient(closest-side, rgba(255, 110, 60, .5), transparent); animation-duration: .35s; }
 @keyframes flame { 0%, 100% { transform: translateX(-50%) scale(1) rotate(-3deg); } 25% { transform: translateX(-50%) scale(1.08, .92) rotate(4deg); } 50% { transform: translateX(-50%) scale(.94, 1.1) rotate(-2deg); } 75% { transform: translateX(-50%) scale(1.04, .97) rotate(3deg); } }
-.crew .candle i { animation-name: flameI; }
 @keyframes flameI { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(.92, 1.1) rotate(3deg); } }
 @keyframes glow { 50% { opacity: .7; } }
 
@@ -482,11 +429,8 @@ dialog form button:active:not(:disabled) { transform: translateY(4px); box-shado
   .tb-right { gap: 0; }
   button.ib { width: 32px; height: 32px; } button.ib svg { width: 24px; height: 24px; }
   .panel { margin: 4vh 12px 20px; padding: 20px 18px; }
-  .panel.lobby { grid-template-columns: 1fr; gap: 16px; margin-top: 2vh; padding: 20px 16px; }
-  .lobby-r { border-left: 0; padding-left: 0; border-top: 1px solid rgba(233, 196, 110, .22); padding-top: 12px; }
   .aved-pre img { width: 80px; height: 80px; }
   .aved-grid { grid-template-columns: repeat(8, 1fr); gap: 4px; }
-  .aved-base { width: 78px; height: 18px; }
   .cfgrow { flex-direction: column; align-items: flex-start; gap: 5px; }
   .seg button { padding: 5px 9px; font-size: 13px; }
   .panel h1 { font-size: 23px; }
@@ -777,3 +721,121 @@ dialog#facesd h2 { margin: 0 0 14px; text-align: center; font: 900 22px var(--ti
 /* 手机上方座位：亮出的牌挂在筹码数下面，不压住筹码 */
 .small .seat.up .hole.open { top: calc(100% + 6px); }
 .small .seat.up .hname { top: calc(100% + 54px); }
+
+/* ---------- 打磨：控件统一成画出来的物件，状态写在铭牌上 ---------- */
+/* 牌桌上的铭牌按钮（发下一手、补码、回到牌桌）：不带共用按钮的内阴影和底边 */
+.dock button.btn, .dock button.btn.primary, .dock button.btn:hover:not(:disabled), .dock button.btn:active:not(:disabled) { box-shadow: none; }
+.dock button.btn:disabled { filter: grayscale(.8) brightness(.6); }
+/* 跟注就是全下：和加注的全下同一块红釉牌 */
+.act.call.shove { --img: url(../../assets/council/btn-shove.webp); color: #fff1e0; text-shadow: 0 2px 0 rgba(60, 0, 0, .7); }
+.act.call.shove small { color: #ffe0c8; }
+
+/* 底池：硬币堆 + “底池 1,900” */
+.pot .pv { display: inline-flex; align-items: baseline; gap: 7px; padding: 3px 12px 4px; background: radial-gradient(ellipse, rgba(10, 8, 6, .6), rgba(10, 8, 6, 0) 72%); }
+.pot .pv i { font: 700 13px/1 var(--hand); font-style: normal; letter-spacing: .12em; color: #d9c49a; text-shadow: 0 1px 0 rgba(0,0,0,.8); }
+.pot .pv b { padding: 0; background: none; }
+.small .pot .pv { padding: 2px 8px 3px; gap: 5px; }
+.small .pot .pv i { font-size: 12px; }
+
+/* 行动计时：头像金框顺时针烧掉，最后 6 秒转红 */
+.seat .ava .ring { position: absolute; inset: -9px; z-index: 3; pointer-events: none; padding: 4px; border-radius: 3px;
+  background: conic-gradient(#ffe28a calc(var(--p, 1) * 360deg), rgba(12, 9, 6, .7) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.seat .ava .ring.hurry { background: conic-gradient(#ff6a3a calc(var(--p, 1) * 360deg), rgba(12, 9, 6, .7) 0); animation: ringHurry .5s ease-in-out infinite; }
+@keyframes ringHurry { 50% { opacity: .55; } }
+.small .seat .ava .ring { inset: -8px; padding: 3px; }
+
+/* 铭牌上的状态字：出局灰金、全下红、掉线 / 暂离冷灰 */
+.chips.gone.shove b { color: #ff9a7a; letter-spacing: .16em; }
+.chips.gone.off b, .chips.gone.away b { color: #a9b0c2; }
+/* 筹码变多：数字滚上去时亮一下 */
+.chips.up b { display: inline-block; animation: chipUp .9s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes chipUp { 0% { transform: scale(1); } 25% { transform: scale(1.22); color: #fff3c4; text-shadow: 0 0 10px rgba(255, 220, 120, .95), 0 1px 0 #0b1230; } }
+
+/* 空座：一块压暗的铭牌，写着“空座”；能点的悬停时亮起来 */
+.seat.empty .chair { opacity: .62; filter: grayscale(.5) brightness(.62); display: grid; place-items: center; }
+.seat.empty .chair::after { content: "空座"; padding-top: 6%; font: 700 13px/1 var(--hand); letter-spacing: .2em; color: #f3e6cf; text-shadow: 0 1px 0 #0b1230; }
+.seat.empty.open .chair:hover:not(:disabled) { opacity: 1; filter: none; }
+.small .seat.empty .chair::after { font-size: 12px; }
+/* 手机上的空牌位叠在一起像一道色带：没翻出来的牌位不画 */
+.small .board .slot { opacity: 0; }
+
+/* 空座菜单：和道具菜单一样的石板，选项是一排铭牌 */
+.smenu { gap: 6px; padding: 10px; }
+.smenu button { padding: 9px 20px 10px; text-align: center; color: #f8ecd2; background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; border-radius: 0; text-shadow: 0 2px 0 rgba(0,0,0,.6); transition: transform .08s, filter .15s; }
+.smenu button:hover:not(:disabled) { background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; color: #f8ecd2; filter: brightness(1.15); }
+.smenu button:active:not(:disabled) { transform: translateY(2px) scale(.97); box-shadow: none; }
+
+/* 大厅画框角上的“房主 / 机器人”：蓝釉小签 */
+.h-face .tl { background: linear-gradient(#26357a, #131c45); color: #f6d77a; box-shadow: inset 0 -1px 0 rgba(240, 201, 106, .7), inset -1px 0 0 rgba(240, 201, 106, .7), 1px 1px 0 #07080c; }
+
+/* 联机状态：顶栏下一条羊皮纸签，左边一朵跳的烛火；连不上时字转红 */
+.status { position: fixed; z-index: 9; left: 50%; top: calc(var(--top) + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 7px 18px 8px 14px; white-space: nowrap; font: 700 14px var(--hand); color: #2a1a08; background: #e9d6ad url(../../assets/magic/parch.jpg) center / 200px; border-radius: 4px; box-shadow: 0 0 0 1.5px #5a3a14, 0 8px 18px rgba(0,0,0,.55); animation: statusIn .3s cubic-bezier(.2, 1.3, .4, 1); }
+.status i { width: 10px; height: 14px; flex: none; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff6c8, #ffb43a 55%, #d0561a); box-shadow: 0 0 8px 2px rgba(255, 170, 60, .7); animation: statusFlame .9s ease-in-out infinite; }
+.status.bad { color: #8a1a10; }
+.status.bad i { animation: none; background: radial-gradient(circle at 50% 70%, #ffd0c0, #d0401a 60%, #6a1008); box-shadow: 0 0 6px 1px rgba(220, 60, 30, .6); }
+@keyframes statusIn { from { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes statusFlame { 50% { transform: scale(.82, 1.12) translateY(-1px); opacity: .8; } }
+
+/* 提示条：长链接能换行 */
+.toast { max-width: calc(100vw - 32px); overflow-wrap: anywhere; text-align: center; }
+
+/* 进不去 / 不在这桌：一块铭牌按钮 */
+.panel a.btn { align-self: center; display: inline-block; font: 900 16px var(--title); letter-spacing: .06em; padding: .75em 2.2em .8em; color: #f8ecd2; text-decoration: none; text-shadow: 0 2px 0 rgba(0,0,0,.6); background: url(../../assets/council/btn-call.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 6px 5px rgba(0,0,0,.55)); transition: transform .08s, filter .15s; }
+.panel a.btn:hover { filter: drop-shadow(0 8px 6px rgba(0,0,0,.55)) brightness(1.12); transform: translateY(-2px); }
+.panel a.btn:active { transform: translateY(3px) scale(.97); }
+
+/* ---------- 弹窗：石板 + 黄铜边 + 内描金线，标题挂在蓝釉铭牌上，按钮是画出来的铭牌 ---------- */
+dialog#rules, dialog#roster, dialog#setd, dialog#facesd { padding: 18px 26px 22px; }
+dialog#rules::before, dialog#roster::before, dialog#setd::before, dialog#facesd::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(233, 196, 110, .26); pointer-events: none; }
+dialog#rules h2, dialog#roster h2, dialog#setd h2, dialog#facesd h2 {
+  width: min(250px, 100%); aspect-ratio: 420 / 131; margin: 0 auto 14px; display: grid; place-items: center; padding: 3.5% 0 0 .3em;
+  background: url(../../assets/council/plate.webp) center / 100% 100% no-repeat; font: 900 21px/1 var(--title); letter-spacing: .3em; color: #f6d77a; text-shadow: 0 2px 0 #0b1230, 0 0 10px rgba(246, 215, 122, .35);
+  filter: drop-shadow(0 5px 6px rgba(0,0,0,.5));
+}
+dialog form { gap: 12px; margin-top: 18px; align-items: center; }
+dialog form button, dialog form .setleave {
+  min-width: 8em; padding: .72em 2em .78em; margin: 0; border: 0; border-radius: 0; box-shadow: none; display: inline-grid; place-items: center;
+  font: 900 16px/1 var(--title); letter-spacing: .12em; text-decoration: none; white-space: nowrap;
+  color: #261203; text-shadow: 0 1px 0 rgba(255, 236, 170, .75); background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 4px rgba(0,0,0,.5)); transition: transform .08s, filter .15s;
+}
+dialog form button:hover:not(:disabled) { background: url(../../assets/council/btn-raise.webp) center / 100% 100% no-repeat; transform: translateY(-2px); filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)) brightness(1.1); }
+dialog form button:active:not(:disabled), dialog form .setleave:active { transform: translateY(3px) scale(.97); box-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+/* 设置里的“回到小镇”：次一级的蓝釉铭牌，和“关闭”并排 */
+dialog form .setleave { color: #f8ecd2; text-shadow: 0 2px 0 rgba(0,0,0,.6); background-image: url(../../assets/council/btn-call.webp); }
+dialog form .setleave:hover { color: #f8ecd2; transform: translateY(-2px); filter: drop-shadow(0 7px 5px rgba(0,0,0,.5)) brightness(1.12); }
+/* 规则：段落 + 一排牌型签 */
+dialog#rules p { margin: 0 0 10px; }
+dialog#rules h3 { margin: 16px 0 10px; text-align: center; font: 900 15px var(--title); letter-spacing: .2em; color: #f0c96a; text-shadow: 0 2px 0 #07080c; }
+.ranks { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 6px; counter-reset: rk; }
+.ranks li { counter-increment: rk; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 6px 2px; white-space: nowrap; font: 700 14px/1 var(--hand); color: #3a2410; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+.ranks li::before { content: counter(rk); font: 700 13px/1 var(--num); color: #8a5a1c; }
+.ranks li:first-child { color: #7a1a10; }
+/* 名册：设置项用和下注档位一样的羊皮纸签，“离席”是一枚小签 */
+.seg { gap: 6px; }
+.seg button, .seg button:hover:not(:disabled), .seg button.on { height: 32px; padding: 0 13px 2px; border: 0; border-radius: 0; color: #3a2410; font: 700 14px var(--num); background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); transition: transform .1s cubic-bezier(.2, 1.6, .4, 1), filter .15s; }
+.seg button:hover:not(:disabled) { transform: translateY(-2px); filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)) brightness(1.08); }
+.seg button.on { color: #7a1a10; transform: translateY(-3px); filter: drop-shadow(0 0 6px rgba(246, 207, 90, .9)) drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
+.seg button:active:not(:disabled) { transform: translateY(2px) scale(.96); box-shadow: none; }
+.score .kick { margin: 0; padding: 5px 11px 6px; border: 0; border-radius: 0; box-shadow: none; font: 700 13px/1 var(--hand); color: #3a2410; text-decoration: none; background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); transition: transform .1s, filter .15s; }
+.score .kick:hover:not(:disabled) { background: url(../../assets/council/tag.webp) center / 100% 100% no-repeat; color: #7a1a10; transform: translateY(-1px); filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)) brightness(1.08); }
+.score .kick:active:not(:disabled) { transform: translateY(2px) scale(.95); box-shadow: none; }
+.score th { letter-spacing: .1em; }
+.toggles { padding: 4px 0 12px; border-bottom: 1px solid rgba(233, 196, 110, .22); margin-bottom: 4px; }
+.cfg { border-top: 0; }
+@media (max-width: 500px) {
+  dialog#rules, dialog#roster, dialog#setd, dialog#facesd { padding: 16px 16px 18px; }
+  dialog#rules h2, dialog#roster h2, dialog#setd h2, dialog#facesd h2 { width: 210px; font-size: 19px; }
+  .ranks { grid-template-columns: repeat(3, 1fr); }
+  .ranks li { font-size: 13px; }
+}
+.score th { white-space: nowrap; }
+.ranks li:first-child { color: #3a2410; }
+/* 弹窗内容超高时自己滚，滚动条是细铜条；手机上牌局记录收短一点，关闭按钮不被挤出屏 */
+dialog#rules, dialog#roster, dialog#setd, dialog#facesd { scrollbar-width: thin; scrollbar-color: #6b4d1c transparent; }
+@media (max-height: 900px) and (max-width: 500px) { .plog { max-height: 20vh; } }
+/* 动作已发出：整排按钮压暗、点不动，等房主回话 */
+.dock.sent .abtns, .dock.sent .sizer { pointer-events: none; }
+.dock.sent .act { filter: brightness(.7) saturate(.7); transform: translateY(3px); transition: filter .12s, transform .08s; }

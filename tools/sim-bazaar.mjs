@@ -1,4 +1,4 @@
-// 集市钟 · 随机对局自测：node tools/sim-bazaar.mjs [局数]
+// 德国心脏病 · 随机对局自测：node tools/sim-bazaar.mjs [局数]
 // 检查：牌数守恒、牌编号不重复、敲对敲错判得对、抢跑和过期的钟声按规则处理、轮到的人一定活着且有牌、
 // 每局恰好一个赢家、不会卡死、非法操作被拒绝、视图不泄露没翻开的牌
 import { newGame, act, viewFor, botReact, fiveOf, BOT_SKILL, MIN_RT, MAX_FLIPS, MAX_HAND } from '../games/bazaar/engine.js';

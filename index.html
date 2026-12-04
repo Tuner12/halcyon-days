@@ -4,12 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Halcyon Days</title>
+<meta name="description" content="盲咒、德州扑克、大话酒馆、德国心脏病。开一桌，把房间号发给朋友。">
+<meta name="theme-color" content="#3a2410">
 <link rel="icon" href="assets/logo-site.png">
+<link rel="apple-touch-icon" href="assets/app/apple-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Halcyon Days">
+<meta property="og:title" content="Halcyon Days">
+<meta property="og:description" content="盲咒、德州扑克、大话酒馆、德国心脏病。开一桌，把房间号发给朋友。">
+<meta property="og:url" content="https://tuner12.github.io/halcyon-days/">
+<meta property="og:image" content="https://tuner12.github.io/halcyon-days/assets/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tuner12.github.io/halcyon-days/assets/og/home.jpg">
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261202160329">
-<link rel="stylesheet" href="shared/base.css?v=20261202160329">
+<link rel="stylesheet" href="shared/fonts.css?v=20261204161550">
+<link rel="stylesheet" href="shared/base.css?v=20261204161550">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -25,11 +39,19 @@
   .hjoin { display: flex; gap: 6px; align-items: center; position: relative; }
   .hjoin input { width: 132px; padding: .42em .6em; text-align: center; text-transform: uppercase; font: 700 16px "Kreon", Georgia, serif; letter-spacing: .14em; background: linear-gradient(#1e1006, #34200e); border: 2px solid #8a6630; border-radius: 8px; color: #ffe3a0; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 1px 0 rgba(255, 220, 160, .25); }
   .hjoin input::placeholder { font: 700 14px var(--hand); letter-spacing: .1em; color: #a8916c; text-transform: none; }
-  .hjoin button, .pick button { white-space: nowrap; flex: none; font: 900 15px var(--title); letter-spacing: .08em; padding: .42em 1em; border-radius: 8px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #4f3718; }
-  .hjoin button:hover:not(:disabled), .pick button:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); }
-  .hjoin button:active:not(:disabled), .pick button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
-  .pick { display: none; position: absolute; right: 0; top: calc(100% + 10px); padding: 12px; gap: 8px; flex-direction: column; white-space: nowrap; background: #e6d8ba url(assets/magic/parch.jpg) center / cover; border: 3px solid #3a2616; border-radius: 10px; box-shadow: 0 14px 30px rgba(0,0,0,.6); color: #2a1a08; font: 700 14px var(--hand); z-index: 12; }
-  .pick.on { display: flex; }
+  .hjoin button { white-space: nowrap; flex: none; font: 900 15px var(--title); letter-spacing: .08em; padding: .42em 1em; border-radius: 8px; color: #2a1a08; background: linear-gradient(#f9dc84, #dfa437); border: 2px solid #875713; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #4f3718; }
+  .hjoin button:hover:not(:disabled) { background: linear-gradient(#fbe59c, #e6ae44); }
+  .hjoin button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+  /* 认不出房间号时：挂下来一块木牌，四个游戏各一枚徽记 */
+  .pick { display: none; position: absolute; right: -6px; top: calc(100% + 12px); width: 214px; padding: 16px 14px 14px; flex-direction: column; gap: 6px; z-index: 12;
+    border-style: solid; border-image: url(assets/hp/ui-plaque.webp) 34 fill / 16px / 0 stretch; filter: drop-shadow(0 14px 22px rgba(0,0,0,.6)); transform-origin: 80% 0; }
+  .pick.on { display: flex; animation: pickin .26s cubic-bezier(.2, 1.3, .4, 1); }
+  @keyframes pickin { from { opacity: 0; transform: translateY(-8px) scaleY(.9); } }
+  .pick b { margin: 0 0 4px; text-align: center; font: 900 15px var(--title); letter-spacing: .2em; color: #f0d58e; text-shadow: 0 2px 0 #1e1004; }
+  .pick button { display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 6px; border: 0; border-radius: 7px; background: rgba(20, 10, 2, .35); box-shadow: inset 0 0 0 1px rgba(233, 189, 90, .28); color: #ffe7b0; font: 900 16px var(--title); letter-spacing: .1em; text-align: left; text-shadow: 0 1px 0 #1e1004; transition: background .15s, transform .15s; }
+  .pick button img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  .pick button:hover:not(:disabled) { background: rgba(255, 214, 120, .16); box-shadow: inset 0 0 0 1px rgba(255, 220, 140, .7); transform: translateX(-2px); }
+  .pick button:active:not(:disabled) { transform: translateX(-2px) scale(.98); }
 
   /* 账号 */
   .hright { display: flex; align-items: center; gap: 10px; }
@@ -154,8 +176,9 @@
   .recent:empty { display: none; }
   .recent h2 { margin: 0 0 6px; font: 900 15px var(--title); letter-spacing: .1em; }
   .recent ul { list-style: none; margin: 0; padding: 0; }
-  .recent a { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1.5px dashed rgba(90, 63, 30, .35); text-decoration: none; font: 700 15px var(--hand); }
+  .recent a { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; border-top: 1.5px dashed rgba(90, 63, 30, .35); text-decoration: none; font: 700 15px var(--hand); }
   .recent a:hover { color: #8a2f1e; }
+  .recent a img { width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
   .recent .when { font-size: 12px; color: #8a744f; }
   .recent .code { font: 700 13px "Kreon", Georgia, serif; letter-spacing: .1em; color: #8a744f; margin-left: 6px; }
 
@@ -193,7 +216,7 @@
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
     <button>加入</button>
-    <div class="pick" id="pick">这是哪个游戏的房间？<button type="button" data-g="yaoshan">盲咒</button><button type="button" data-g="holdem">德州扑克</button><button type="button" data-g="tavern">大话酒馆</button><button type="button" data-g="bazaar">集市钟</button></div>
+    <div class="pick" id="pick"><b>哪一桌？</b><button type="button" data-g="yaoshan"><img src="assets/hp/icon-64.png" alt="">盲咒</button><button type="button" data-g="holdem"><img src="assets/council/icon-64.png" alt="">德州扑克</button><button type="button" data-g="tavern"><img src="assets/tavern/logo-64.webp" alt="">大话酒馆</button><button type="button" data-g="bazaar"><img src="assets/bazaar/logo-64.webp" alt="">德国心脏病</button></div>
   </form>
   <button class="mus" id="mus" type="button" aria-label="背景音乐" title="背景音乐"><svg viewBox="0 0 32 32"><path d="M12 22.5V8.5l12-3v13"/><circle cx="9" cy="22.5" r="3.4"/><circle cx="21" cy="18.5" r="3.4"/><path class="x" d="M6 6l20 20"/></svg></button>
   <button class="acct guest" id="acct" type="button"><span class="face"></span><span class="nm">登录</span></button>
@@ -214,11 +237,11 @@
     { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', door: 'tower', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
     { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', door: 'council', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
     { id: 'tavern', sign: 'barrel', name: '大话酒馆', sub: '酒馆', href: 'games/tavern/', door: 'tavern', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
-    { id: 'bazaar', sign: 'bell', name: '集市钟', sub: '集市', href: 'games/bazaar/', door: 'bazaar', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
+    { id: 'bazaar', sign: 'bell', name: '德国心脏病', sub: '集市', href: 'games/bazaar/', door: 'bazaar', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
   ];
   const SMOKE = [[90, 38.5], [45, 30.5], [69.5, 36], [47.5, 4.5 + 26]];
   const GLINT = [[11.8, 10.5], [85, 61], [93, 52.5]];
-  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/' }, holdem: { name: '德州扑克', path: 'games/holdem/' }, tavern: { name: '大话酒馆', path: 'games/tavern/' }, bazaar: { name: '集市钟', path: 'games/bazaar/' } };
+  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/', icon: 'assets/hp/icon-64.png' }, holdem: { name: '德州扑克', path: 'games/holdem/', icon: 'assets/council/icon-64.png' }, tavern: { name: '大话酒馆', path: 'games/tavern/', icon: 'assets/tavern/logo-64.webp' }, bazaar: { name: '德国心脏病', path: 'games/bazaar/', icon: 'assets/bazaar/logo-64.webp' } };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const map = document.getElementById('map');
@@ -248,7 +271,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261202160329', 'shared/gate.css?v=20261202160329', 'shared/door.js?v=20261202160329', 'games/yaoshan/style.css?v=20261202160329', 'games/yaoshan/app.js?v=20261202160329', 'games/yaoshan/engine.js?v=20261202160329', 'games/yaoshan/vfx.js?v=20261202160329', 'games/yaoshan/props.js?v=20261202160329', 'games/yaoshan/sound.js?v=20261202160329', 'shared/net.js?v=20261202160329', 'shared/gate.js?v=20261202160329', 'shared/avatar.js?v=20261202160329', 'shared/account.js?v=20261202160329',
+  const WARM = ['shared/base.css?v=20261204161550', 'shared/gate.css?v=20261204161550', 'shared/door.js?v=20261204161550', 'games/yaoshan/style.css?v=20261204161550', 'games/yaoshan/app.js?v=20261204161550', 'games/yaoshan/engine.js?v=20261204161550', 'games/yaoshan/vfx.js?v=20261204161550', 'games/yaoshan/props.js?v=20261204161550', 'games/yaoshan/sound.js?v=20261204161550', 'shared/net.js?v=20261204161550', 'shared/gate.js?v=20261204161550', 'shared/avatar.js?v=20261204161550', 'shared/account.js?v=20261204161550',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/hp/entry.webp', 'assets/hp/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -287,7 +310,7 @@
   };
   if (recent.length) {
     document.getElementById('recent').innerHTML = `<h2>回到上次的牌桌</h2><ul>${recent.map((r) =>
-      `<li><a href="${GAMES[r.game].path}?room=${encodeURIComponent(r.room)}"><span>${GAMES[r.game].name}<span class="code">${esc(r.room)}</span></span><span class="when">${ago(r.at)}</span></a></li>`).join('')}</ul>`;
+      `<li><a href="${GAMES[r.game].path}?room=${encodeURIComponent(r.room)}"><img src="${GAMES[r.game].icon}" alt=""><span>${GAMES[r.game].name}<span class="code">${esc(r.room)}</span></span><span class="when">${ago(r.at)}</span></a></li>`).join('')}</ul>`;
   }
 
   // 输入房间号直接进
@@ -307,6 +330,8 @@
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
   };
   input.addEventListener('input', () => pick.classList.remove('on'));
+  addEventListener('pointerdown', (e) => { if (pick.classList.contains('on') && !e.target.closest('.hjoin')) pick.classList.remove('on'); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') pick.classList.remove('on'); });
 </script>
 <script>
   // 离线缓存（sw.js）：本地开发时默认不装；要试就 localStorage.setItem('sw-dev', 1)
@@ -314,9 +339,9 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261202160329';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261202160329';
-  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261202160329';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261204161550';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261204161550';
+  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261204161550';
   // 背景音乐：小镇的两首；顶栏按钮开关，鼠标停上去显示曲名和致谢
   const musBtn = document.getElementById('mus');
   const paintMus = () => { musBtn.classList.toggle('off', !musicOn()); musBtn.classList.toggle('playing', musicOn() && !!nowPlaying()); musBtn.title = (musicOn() && nowPlaying() ? nowPlaying() + ' · ' : '') + MUSIC_CREDIT; };

@@ -1,4 +1,4 @@
-// 集市钟走一整局并截图：入口 → 大厅（加机器人）→ 翻牌 → 拍对 → 拍错 → 出局 → 终局，同时收集页面报错。
+// 德国心脏病走一整局并截图：入口 → 大厅（加机器人）→ 翻牌 → 拍对 → 拍错 → 出局 → 终局，同时收集页面报错。
 // 用法: node tools/shot-bazaar.mjs <输出目录> [首页地址] [宽] [高] [机器人数]
 import { launch, sleep } from './cdp.mjs';
 import { mkdirSync } from 'node:fs';

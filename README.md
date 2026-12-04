@@ -5,8 +5,8 @@
 <h1 align="center">Halcyon Days</h1>
 
 <p align="center">
-  <em>A little medieval town where friends meet for card games.</em><br>
-  Four hand-illustrated multiplayer games that run in the browser. Nothing to install, nothing to sign up for, and no backend.
+  Four multiplayer card and dice games for a small group of friends, played in the browser.<br>
+  It is a static site on GitHub Pages; players connect through public MQTT relays.
 </p>
 
 <p align="center">
@@ -27,50 +27,50 @@
 
 ---
 
-## ✦ The town
+## The town
 
-The front page is a living town map. Each building is a game: hover it and the building lifts and glows, then click it and the camera pushes in and a door swings open onto that game's own room. Birds cross the sky, chimneys smoke, windows flicker. On a phone the map scrolls sideways like a scroll.
+The front page is a painted map of a town, and each building on it opens one game. Clicking a building zooms in on it and plays a door-opening transition into that game's lobby. On a phone the map scrolls sideways.
 
-Open a table, send friends the five-letter room code, and fill empty seats with bots if you are short a player. One box in the top bar takes any room code and works out which game it belongs to from the first letter.
+To play, open a table and send the five-letter room code to your friends. Empty seats can be filled with bots. The room-code box in the top bar works for every game: the first letter of the code says which game the room belongs to.
 
 <p align="center">
   <img src="docs/readme/gates.jpg" alt="The four entrances" width="100%">
 </p>
 
-## ✦ The games
+## The games
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/play-yaoshan.jpg" alt="Blind Spell">
-      <h3>🪄 Blind Spell · 盲咒</h3>
+      <h3>Blind Spell · 盲咒</h3>
       <sup><b>2–4 players</b> · room codes <code>Y····</code> · <code>games/yaoshan/</code></sup>
-      <p>Everyone can see your rune stones except you. On your turn call out a spell from 1 to 8 and hope one of your hidden stones matches it, and work out your own hand from what the others give away. Talents, combo streaks, house-style ranks and full spell-casting cinematics.</p>
+      <p>Everyone can see your rune stones except you. On your turn call out a spell from 1 to 8 and hope one of your hidden stones matches it, and work out your own hand from what the others give away. There are talents to pick at the start, streak bonuses, and a rank for each player.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/play-holdem.jpg" alt="Texas hold'em">
-      <h3>♠️ Texas hold'em · 德州扑克</h3>
+      <h3>Texas hold'em · 德州扑克</h3>
       <sup><b>2–9 players</b> · room codes <code>H····</code> · <code>games/holdem/</code></sup>
-      <p>No-limit hold'em around a council-hall round table. Proper side pots, uncalled bets returned on the spot, turn timers, pre-actions, rebuys and bots. When only two players are left, they sit facing each other across the table.</p>
+      <p>No-limit hold'em at a round table. It handles side pots, returns uncalled bets, and has turn timers, pre-actions, rebuys and bots. When two players are left they are seated opposite each other.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/play-tavern.jpg" alt="Tall Tales">
-      <h3>🍺 Tall Tales · 大话酒馆</h3>
+      <h3>Tall Tales · 大话酒馆</h3>
       <sup><b>2–4 players</b> · room codes <code>T····</code> · <code>games/tavern/</code></sup>
-      <p>A bluffing game over tavern cards: play one to three face down and swear they match the round's card, or flip the last player's cards and call them a liar. Whoever was wrong spins a six-chamber revolver. A copper coin rewards honesty with a fresh spin. Last one standing wins.</p>
+      <p>A bluffing game over tavern cards: play one to three face down and swear they match the round's card, or flip the last player's cards and call them a liar. Whoever was wrong spins a six-chamber revolver. The last player left wins.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/play-bazaar.jpg" alt="Bazaar Bell">
-      <h3>🔔 Bazaar Bell · 集市钟</h3>
+      <h3>Bazaar Bell · 德国心脏病</h3>
       <sup><b>2–6 players</b> · room codes <code>B····</code> · <code>games/bazaar/</code></sup>
-      <p>Players flip market cards in turn: fish, bread, cabbages, yarn. When any good shows exactly five, slam the bell. Right takes the table, wrong pays everyone. Reaction time is measured on each player's own screen, so a slow connection doesn't cost you the bell.</p>
+      <p>Players flip market cards in turn: fish, bread, cabbages, yarn. When any good shows exactly five, slam the bell. A correct ring takes the cards on the table; a wrong one pays a card to every other player. Reaction time is measured on each player's own device, so a slow connection doesn't decide who rang first.</p>
     </td>
   </tr>
 </table>
 
-## ✦ How it works
+## How it works
 
 There is no game server. Each table is refereed by the **host's browser**, and every other player talks to it through public MQTT brokers over WebSocket.
 
@@ -82,17 +82,17 @@ There is no game server. Each table is refereed by the **host's browser**, and e
                                                                                          broadcasts views
 ```
 
-- **Host-authoritative.** The host runs the rules engine, the bots and the turn timers, and sends each seat only what that seat is allowed to see. The table state is saved in the host's browser, so a host who refreshes the page picks up where they left off.
-- **Three relays at once.** Every message goes out through three public brokers and is de-duplicated on arrival. If one relay hiccups, nobody notices.
-- **Fair reflexes.** In Bazaar Bell each client times its own reaction from the moment the card appears on its screen. The host waits for a short window sized to each remote player's recent round-trip time, then awards the bell to the fastest reaction.
-- **Local accounts.** The name, portrait and rank you choose are stored in this browser: the password is a salted SHA-256 hash in `localStorage`. Several people can share one device, and there is nothing to sign up for.
-- **Built for slow networks.** Critical art is preloaded with high priority, fonts are self-hosted subsets cut to the exact characters the site uses, and a service worker caches every file under a content fingerprint, so only changed files are fetched again.
-- **Music that follows the game.** Web Audio crossfades between a calm lobby theme, a battle theme, a tense theme once someone is close to winning, and a victory or defeat sting at the end.
+- **The host referees.** The host runs the rules engine, the bots and the turn timers, and sends each seat only what that seat is allowed to see. The table state is saved in the host's browser, so a host who refreshes the page picks up where they left off.
+- **Three relays.** Every message is sent through three public brokers and de-duplicated on arrival, so the game keeps going if one of them drops messages.
+- **Reaction timing.** In Bazaar Bell each client times its own reaction from the moment the card appears on its screen. The host waits for a short window sized to each remote player's recent round-trip time, then awards the bell to the fastest reaction.
+- **Local accounts.** The name, portrait and rank you choose are stored in this browser: the password is a salted SHA-256 hash in `localStorage`. Several people can keep accounts on one device. Nothing leaves the browser.
+- **Loading.** The first screen's art is preloaded, fonts are self-hosted subsets containing only the characters the site uses, and a service worker caches each file by content hash, so a new release only downloads the files that changed.
+- **Music.** Web Audio crossfades between a lobby track, an in-game track and a tenser track once someone is close to winning, and ends on a short win or loss cue.
 
-## ✦ Project layout
+## Project layout
 
 ```text
-index.html            the town map — game locations live in SPOTS
+index.html            the town map (game locations are in SPOTS)
 games/
   yaoshan/            Blind Spell       engine.js · app.js · vfx.js · sound.js · props.js
   holdem/             Texas hold'em     engine.js · host.js · bots.js · app.js
@@ -105,13 +105,13 @@ shared/
   account.js          local accounts (salted hashes in localStorage)
   avatar.js           the 16 hand-painted portraits
   music.js            phase-aware background music
-  fx.js               table props: pour tea, splash water, send a rose, throw an egg…
+  fx.js               table props players can throw at each other
 assets/               art, fonts, music (served)
 tools/                dev server, simulators, headless-Chrome checks, release scripts
 sw.js                 offline cache keyed by content fingerprints
 ```
 
-## ✦ Running it locally
+## Running it locally
 
 ```bash
 python3 tools/serve.py 8781
@@ -143,11 +143,9 @@ git commit -am "…" && git push
 
 GitHub Pages picks it up in about a minute. If you add new Chinese characters to any page, regenerate the font subsets first with `tools/fonts.py`.
 
-## ✦ Credits
+## Credits
 
 - **Art.** Town, rooms, cards, portraits and props were generated with Codex image generation and then cut, tuned and compressed by hand (sources in the git-ignored `art-src/`).
 - **Music.** RandomMind and Spring Spring via [OpenGameArt](https://opengameart.org), CC0.
 - **Fonts.** Uncial Antiqua, Kreon, Noto Serif SC and LXGW WenKai, all under the SIL Open Font License, self-hosted as subsets.
 - **Blind Spell** is an unofficial, non-commercial fan tribute in the spirit of the Wizarding World. It is not affiliated with or endorsed by Warner Bros. or J.K. Rowling. The portraits are original faces.
-
-<p align="center"><sub>Made for a handful of friends and long evenings. ✦</sub></p>

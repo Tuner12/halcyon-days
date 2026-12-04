@@ -238,7 +238,7 @@ function finish(st) {
   st.phase = 'done';
   st.turn = -1;
   st.actSeq += 1;
-  for (const p of seats(st)) if (p.inHand && p.chips === 0) log(st, `${p.name} 筹码输光了`, 'sys');
+  for (const p of seats(st)) if (p.inHand && p.chips === 0) log(st, `${p.name} 出局`, 'sys');
 }
 
 function dealStreet(st) {

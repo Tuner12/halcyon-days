@@ -1,6 +1,6 @@
 // 德州扑克 · 机器人：只看自己座位的视图（viewFor 给它的那份），按胜率和底池赔率做决定。
 // 浏览器（房主页面）和 tools/sim-holdem.mjs 共用，不碰 DOM。
-import { best, cmp } from './engine.js?v=20261202160329';
+import { best, cmp } from './engine.js?v=20261204161550';
 
 const RANKS = '23456789TJQKA', SUITS = 'shdc';
 const DECK = [...RANKS].flatMap((r) => [...SUITS].map((s) => r + s));
@@ -52,9 +52,12 @@ export function decide(v, rnd = Math.random) {
   const pot = v.pot;
   const r = rnd();
 
-  const size = (frac) => Math.max(minTo, Math.min(cap, Math.round(v.currentBet + (pot + toCall) * frac)));
+  // 下注额按小盲取整，桌上不出现 37、113 这种零碎数
+  const unit = v.sb || 1;
+  const round = (x) => Math.round(x / unit) * unit;
+  const size = (frac) => Math.max(minTo, Math.min(cap, round(v.currentBet + (pot + toCall) * frac)));
   const raiseTo = (to) => {
-    to = Math.max(minTo, Math.min(cap, Math.round(to)));
+    to = Math.max(minTo, Math.min(cap, round(to)));
     if (to >= cap * 0.85) {
       // 下注会占掉大半筹码：只有牌够硬才推，否则退回跟注 / 过牌
       if (eq > 0.62 || (rel > 2.6 && r < 0.6)) return { type: 'allin' };

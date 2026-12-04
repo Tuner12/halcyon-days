@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261202160329';
-import { GOODS, GOOD_NAME, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261202160329';
-import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261202160329';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261202160329';
-import { scoped } from '../../shared/account.js?v=20261202160329';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202160329';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202160329';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261202160329';
-import { mid, flyCard, burst, flash, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261202160329';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204161550';
+import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261204161550';
+import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261204161550';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204161550';
+import { scoped } from '../../shared/account.js?v=20261204161550';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204161550';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204161550';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204161550';
+import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261204161550';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -16,12 +16,14 @@ const ME = AS ? 'dbg_' + AS : myId();
 let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const HOST_KEY = (c) => `bazaar-host-${c}`;
 const STATE_KEY = (c) => `bazaar-state-${c}`;
-const GAME = '集市钟';
+const GAME = '德国心脏病';
 const A = (f) => `../../assets/bazaar/${f}`;
 const GOOD_IMG = Object.fromEntries(GOODS.map((g) => [g, A(`g-${g}.webp`)]));
 const FLIP_MS = 300;        // 翻牌动画；翻到一半牌面露出来，从那一刻开始算反应时间
 const FLIP_GAP = 650;       // 两次翻牌之间至少隔这么久（房主计时）
 const AFTER_RING = 1300;    // 钟声判完以后，等收牌/罚牌的演出
+const IDLE_MS = 9000;       // 真人轮到翻牌，这么久不翻房主就替他翻（从轮到他、或者钟声判完算起）
+const FUSE_MS = 6000;       // 最后这几秒桌上点起一截引信
 
 let view = null;
 let net = null;
@@ -36,12 +38,36 @@ function toast(t) {
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 2200);
 }
-function setStatus(t) {
+// 连线状态：挂在顶栏下的一块小木牌，不出报错条。shared/net.js 给的是长句，这里换成短词
+const STATUS_WORD = [[/重连/, '断线 · 重连中'], [/连接/, '连线中'], [/房主掉线/, '房主掉线'], [/连不上/, '连不上集市']];
+// 三个来源各管各的：联机库的连线消息、加入方自己发现的“房主掉线”、彻底连不上；按轻重只挂一块
+const stat = { net: '', hostOff: false, fail: false };
+const netStatus = (t) => { stat.net = t || ''; paintStatus(); };
+function paintStatus() {
+  if (stat.fail) setStatus('连不上', true);
+  else setStatus(stat.net || (stat.hostOff ? '房主掉线' : ''));
+}
+function setStatus(t, retry = false) {
   const s = $('#status');
-  s.textContent = t || '';
-  s.classList.toggle('hidden', !t);
+  const w = t ? (STATUS_WORD.find(([re]) => re.test(t))?.[1] || t) : '';
+  if (s.dataset.w === w + retry) return; // 同一句不重挂，免得木牌一直重播掉下来的动画
+  s.dataset.w = w + retry;
+  s.innerHTML = w ? `<i class="sb"></i><b>${esc(w)}</b>${retry ? '<button class="btn sm" id="retry">再试</button>' : '<span class="dots"><i></i><i></i><i></i></span>'}` : '';
+  s.classList.toggle('hidden', !w);
+  s.classList.toggle('bad', retry);
+  $('#retry')?.addEventListener('click', () => location.reload());
 }
 const inviteUrl = (code) => `${location.origin}${location.pathname}?room=${code}`;
+// 复制邀请链接：剪贴板不让用时退回老办法，不弹浏览器自带的输入框
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const ta = Object.assign(document.createElement('textarea'), { value: t, readOnly: true });
+  ta.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  return ok;
+}
 function getName() { return AS || localStorage.getItem('sanren-name') || ''; }
 
 // ---------- 牌面：一张空白牌，按点数摆上货 ----------
@@ -55,7 +81,18 @@ const PIPS = {
 const PIP_SIZE = { 1: 66, 2: 50, 3: 44, 4: 42, 5: 39 };
 const faceHtml = (c) => `<span class="face" data-g="${c.g}" data-n="${c.n}">${PIPS[c.n].map(([x, y], k) =>
   `<img src="${GOOD_IMG[c.g]}" alt="" style="left:${x}%;top:${y}%;width:${PIP_SIZE[c.n]}%;--r:${((c.id || 0) * 37 + k * 53) % 30 - 15}deg">`).join('')}</span>`;
-$('#ruleFaces').innerHTML = GOODS.map((g, k) => `<span class="card mini"><span class="cf">${faceHtml({ g, n: k + 2, id: k })}</span></span>`).join('');
+// 规则里的小插图：用牌和钟本身来画，不写长句
+const miniFace = (g, n, id) => `<span class="card mini"><span class="cf">${faceHtml({ g, n, id })}</span></span>`;
+const miniBack = '<span class="card mini bk"></span>';
+const ILL = {
+  flip: `${miniBack}${miniFace('bread', 2, 3)}`,
+  five: `${miniFace('fish', 2, 1)}${miniFace('fish', 3, 4)}${miniFace('cabbage', 1, 2)}`,
+  ring: `<img class="ib-bell" src="${A('bell.webp')}" alt="">`,
+  pay: `${miniBack}${miniBack}${miniBack}`,
+  out: `${miniBack}<img class="ib-x" src="../../assets/tavern/x-mark.webp" alt="">`,
+  win: `${miniBack}${miniBack}${miniBack}${miniBack}${miniBack}`,
+};
+document.querySelectorAll('#ruleSteps .ill').forEach((el) => { el.innerHTML = ILL[el.dataset.ill] || ''; });
 
 // ---------- 段位：记在自己的浏览器里 ----------
 const RANK_KEY = scoped('bazaar-rank') + (AS ? '-' + AS : '');
@@ -70,7 +107,8 @@ function tierOf(stars) {
 }
 const tierHtml = (stars) => {
   const t = tierOf(stars);
-  return `<span class="tier" title="赢一局 +1 星，第一个出局 -1 星，3 星升一级">${t.name}<i>${t.top ? `★${t.sub}` : '★'.repeat(t.sub) + '☆'.repeat(3 - t.sub)}</i></span>`;
+  const pips = t.top ? `<i class="on"></i><em>${t.sub}</em>` : [0, 1, 2].map((k) => `<i class="${k < t.sub ? 'on' : ''}"></i>`).join('');
+  return `<span class="tier">${t.name}<span class="stars">${pips}</span></span>`;
 };
 let rankDelta = null;
 function settleRank(v) {
@@ -94,22 +132,20 @@ function pushIdent() { if (isHost) hostDo(ME, { type: 'join', ...ident() }); els
 
 // ---------- 顶栏按钮 ----------
 $('#btnRules').onclick = () => $('#rules').showModal();
-$('#btnInvite').onclick = async () => {
-  const url = inviteUrl(ROOM);
-  try { await navigator.clipboard.writeText(url); toast('链接已复制'); }
-  catch { prompt('复制这个链接发给朋友：', url); }
-};
+$('#btnInvite').onclick = async () => { if (await copyText(inviteUrl(ROOM))) { sfx.coin(); toast('已复制'); } else toast(ROOM); };
 $('#btnSet').onclick = () => {
   const d = $('#setd'), snd = $('#setSnd'), vol = $('#setVol');
-  snd.checked = soundOn(); vol.value = Math.round(getVolume() * 100); vol.disabled = !soundOn();
+  // 滑条走过的那一段涂成黄铜色
+  const fill = (r) => r.style.setProperty('--v', `${r.value}%`);
+  snd.checked = soundOn(); vol.value = Math.round(getVolume() * 100); vol.disabled = !soundOn(); fill(vol);
   snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.coin(); };
-  vol.oninput = () => setVolume(vol.value / 100);
+  vol.oninput = () => { setVolume(vol.value / 100); fill(vol); };
   vol.onchange = () => sfx.coin();
   const mus = $('#setMus'), mvol = $('#setMusVol'), now = $('#setNow');
   const paintMusic = () => { mus.checked = musicOn(); mvol.disabled = !musicOn(); now.textContent = musicOn() && nowPlaying() ? nowPlaying() : ''; };
-  mvol.value = Math.round(musicVolume() * 100);
+  mvol.value = Math.round(musicVolume() * 100); fill(mvol);
   mus.onchange = () => { setMusicOn(mus.checked); sfx.coin(); paintMusic(); };
-  mvol.oninput = () => setMusicVolume(mvol.value / 100);
+  mvol.oninput = () => { setMusicVolume(mvol.value / 100); fill(mvol); };
   $('#setCredit').textContent = MUSIC_CREDIT;
   const off = onMusicChange(paintMusic);
   d.addEventListener('close', off, { once: true });
@@ -120,6 +156,16 @@ let musicScene = '';
 const music = (s) => { if (s !== musicScene) { musicScene = s; startMusic(s); } };
 music('town');
 $('#btnLog').onclick = () => $('#logd').showModal();
+// 弹窗：点外面的暗处也能收起；开合各有一声
+document.querySelectorAll('dialog').forEach((d) => {
+  d.addEventListener('click', (e) => {
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+  });
+  d.addEventListener('close', () => sfx.page(.6));
+});
+for (const id of ['btnRules', 'btnSet', 'btnLog']) $('#' + id).addEventListener('click', () => sfx.page(1));
 
 // ---------- 进门：共用的场景式入口（集市主题，摊位上挂的小铜钟是开一桌） ----------
 // 招牌字体 Uncial Antiqua 的 P 像 D、小写 t 像 c，按钮上的字挑认得出的
@@ -201,8 +247,9 @@ function hostDo(pid, a) {
     if (a.type === 'join') return;
   }
   if (!err && a.type === 'flip') { lastFlipAt = Date.now(); botsWatch(); }
-  if (!err && a.type === 'resolve') lastRingAt = Date.now();
-  if (!err && a.type === 'start') { lastFlipAt = Date.now() + 1200; botFlipK = -1; }
+  // 钟声判完，轮到的人重新计时（各家桌上的引信也是从这一刻重新点）
+  if (!err && a.type === 'resolve') { lastRingAt = Date.now(); turnWho = st.turn; turnSince = Date.now(); }
+  if (!err && a.type === 'start') { lastFlipAt = Date.now() + 1200; botFlipK = -1; turnWho = -1; }
   if (a.type === 'ring' || a.type === 'resolve') scheduleResolve();
   broadcast();
 }
@@ -244,8 +291,8 @@ function hostTick() {
   clearTimeout(flipTimer); flipTimer = null; flipKey = key;
   const p = st.players[st.turn];
   if (!p) return;
-  const idle = !p.bot && Date.now() - turnSince > 9000;
-  const wait = autoPlays(p) || idle ? 0 : 9000 - (Date.now() - turnSince);
+  const idle = !p.bot && Date.now() - turnSince > IDLE_MS;
+  const wait = autoPlays(p) || idle ? 0 : IDLE_MS - (Date.now() - turnSince);
   // 只剩机器人在桌上时翻快一点
   const fast = !st.players.some((q) => q.alive && !q.bot);
   const gap = Math.max(lastFlipAt + FLIP_GAP + (fast ? 0 : 350 + Math.random() * 650), lastRingAt + AFTER_RING + 300, busyUntil, Date.now() + wait) - Date.now();
@@ -255,7 +302,7 @@ function hostTick() {
     if (st.phase !== 'play') return;
     if (st.ev.k !== k || st.ring) return hostTick();
     const q = st.players[st.turn];
-    if (!autoPlays(q) && Date.now() - turnSince < 9000) return hostTick();
+    if (!autoPlays(q) && Date.now() - turnSince < IDLE_MS) return hostTick();
     hostDo(q.id, { type: 'flip' });
   }, Math.max(60, gap));
 }
@@ -269,7 +316,7 @@ async function startHost() {
   act(st, ME, { type: 'join', ...ident() });
   broadcast();
   net = await hostRoom(ROOM, {
-    onStatus: setStatus,
+    onStatus: netStatus,
     onMessage(from, m) {
       lastSeen.set(from, Date.now());
       const p = st.players.find((x) => x.id === from);
@@ -306,17 +353,17 @@ async function startHost() {
 let lastHostMsg = 0, rtt = 0;
 const rttS = []; // 最近几次往返时间，取中位数：偶尔一次中继卡顿不把估计拉高
 async function startGuest() {
-  app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="hub"><div class="bell idle">${bellImg()}<b class="cap">${esc(ROOM)}</b></div></div></div></div>`;
+  app.innerHTML = `<div class="scene lobby-scene wait"><div class="table"><div class="hub"><div class="bell idle">${bellImg()}<b class="cap">${esc(ROOM)}<span class="dots"><i></i><i></i><i></i></span></b></div></div></div></div>`;
   net = await joinRoom(ROOM, ME, {
-    onStatus: setStatus,
+    onStatus: netStatus,
     onMessage(m) {
       lastHostMsg = Date.now();
       if (m.t === 'view') onView(m.v);
       else if (m.t === 'fx') showFx(m);
       else if (m.t === 'pong') { const r = Date.now() - m.ts; if (r >= 0 && r < 15000) { rttS.push(r); if (rttS.length > 5) rttS.shift(); rtt = [...rttS].sort((a, b) => a - b)[rttS.length >> 1]; } }
       else if (m.t === 'err') {
-        toast(m.text);
-        if (m.fatal) { queue.length = 0; app.innerHTML = `<section class="panel"><h1>进不去</h1><p class="sub">${esc(m.text)}</p><a href="./"><button class="btn">回去</button></a></section>`; }
+        if (!m.fatal) toast(m.text);
+        if (m.fatal) fatal(m.text);
       }
     },
   });
@@ -326,10 +373,17 @@ async function startGuest() {
   hello(); ping();
   setInterval(() => {
     if (!view) hello(); else ping();
-    setStatus(view && Date.now() - lastHostMsg > 13000 ? '房主掉线了' : '');
+    const off = !!view && Date.now() - lastHostMsg > 13000;
+    if (off !== stat.hostOff) { stat.hostOff = off; paintStatus(); }
   }, 3000);
 }
 
+// 进不去这一桌：桌上只剩一块告示牌
+function fatal(text) {
+  queue.length = 0;
+  stat.net = ''; stat.hostOff = false; paintStatus();
+  app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="hub"><div class="notice"><b>${esc(text)}</b><a class="btn" href="./">回到入口</a></div></div></div></div>`;
+}
 function relayFx(from, to, kind) {
   const fi = st.players.findIndex((p) => p.id === from);
   if (fi < 0 || (to !== -1 && !st.players[to])) return;
@@ -357,6 +411,7 @@ function onView(v) {
   const j = JSON.stringify(v);
   if (j === lastJson) return;
   lastJson = j;
+  v.at = performance.now(); // 收到的时刻：引信按这个算，不按演出排队排到的时刻
   queue.push(v);
   pump();
 }
@@ -387,7 +442,7 @@ function press() {
   const rt = Math.round(performance.now() - shownAt);
   pressedVer = shownVer; pressedAt = performance.now();
   sfx.ring(1);
-  swingBell(1);
+  hitBell(1);
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(25);
   app.querySelector('.hub')?.classList.add('mine');
   // 房主没收下这一声（桌面已经换了）就不会有判钟事件：几秒后自己熄掉，不一直亮着
@@ -434,14 +489,18 @@ function stallHtml(v, i) {
   const [x, y] = seatXY(N, rel);
   const mine = i === v.me;
   const turn = v.phase === 'play' && v.turn === i;
+  const hurry = mine && turn && turnClock.at + IDLE_MS - performance.now() < 3000;
   const side = Math.abs(x) < .3 ? (y > 0 ? 'b' : 't') : x < 0 ? 'l' : 'r';
   const under = Math.min(3, Math.max(0, p.up - 1));
+  // 真人轮到翻牌：一截麻绳引信，烧到头房主就替他翻
+  const fuse = turn && !p.bot && p.alive && p.online ? `<i class="fuse" style="--d:${Math.round(turnClock.at + IDLE_MS - FUSE_MS - performance.now())}ms"><b><em></em></b></i>` : '';
   return `
-  <div class="stall ${mine ? 'me' : ''} side-${side} ${turn ? 'turn' : ''} ${p.alive || pendingOut.has(i) ? '' : 'dead'} ${p.online ? '' : 'off'} ${v.ringing.includes(i) ? 'rang' : ''}" data-i="${i}" style="--x:${x.toFixed(3)};--y:${y.toFixed(3)}">
+  <div class="stall ${mine ? 'me' : ''} side-${side} ${turn ? 'turn' : ''} ${hurry ? 'hurry' : ''} ${p.alive || pendingOut.has(i) ? '' : 'dead'} ${p.online ? '' : 'off'} ${v.ringing.includes(i) ? 'rang' : ''}" data-i="${i}" style="--x:${x.toFixed(3)};--y:${y.toFixed(3)}">
     <div class="pile">${Array.from({ length: under }, (_, j) => `<i style="--j:${j}"></i>`).join('')}${card(p.top, p.top ? 'top' : 'empty')}</div>
     <button class="stack ${mine && turn ? 'live' : ''}" ${mine ? '' : 'disabled tabindex="-1"'} aria-label="翻牌">${stackHtml(p.deck, mine)}</button>
     <div class="who"><span class="por">${avImg(p)}</span><b>${esc(p.name)}</b></div>
     ${p.online ? '' : '<span class="flag">掉线</span>'}
+    ${fuse}
   </div>`;
 }
 
@@ -492,7 +551,7 @@ function overHtml(v) {
   return `
   <div class="overlay"><div class="finale">
     <div class="champ">${w ? avImg(w) : ''}</div>
-    <div class="ribbon"><b>${w ? `${esc(w.name)} 赢了` : '收摊'}</b></div>
+    <div class="ribbon"><b>${w ? (v.winner === v.me ? '你赢了' : `${esc(w.name)} 赢了`) : '收摊'}</b></div>
     ${v.closed ? '<p class="closed">收摊</p>' : ''}
     ${w ? stat(w) : ''}
     <div class="ranks">${order.slice(1).map((i, k) => { const p = v.players[i]; return `
@@ -520,7 +579,7 @@ function renderLobby(v) {
       return `
       <div class="stall lob empty side-${side}" ${pos}>
         <button class="crate ${can ? 'addbot' : ''}" ${can ? '' : 'disabled'} aria-label="空位"></button>
-        <div class="who"><b>空位</b>${can ? '<small class="act">加个机器人</small>' : ''}</div>
+        <div class="who"><b>空位</b>${can ? '<small class="act addbot">加机器人</small>' : ''}</div>
       </div>`;
     }
     const tags = [i === 0 ? '房主' : '', p.bot ? '机器人' : '', p.online ? '' : '掉线'].filter(Boolean).join(' · ');
@@ -537,17 +596,16 @@ function renderLobby(v) {
         ${v.isHost
           ? `<button id="go" class="bell" ${n < MIN_P ? 'disabled' : ''}>${bellImg()}<b class="cap">${n < MIN_P ? `至少 ${MIN_P} 人` : `开张 · ${n} 人`}</b></button>`
           : `<div class="bell idle">${bellImg()}<b class="cap">等房主开张</b></div>`}
-        <button id="cp" class="letter"><img src="../../assets/tavern/letter.webp" alt=""><b>复制邀请链接</b><small>${esc(v.room)}</small></button>
+        <button id="cp" class="letter"><img src="../../assets/tavern/letter.webp" alt=""><b>邀请</b><small>${esc(v.room)}</small></button>
       </div>
       ${seats.map(seatL).join('')}
     </div>
   </div>`;
   $('#cp').onclick = async () => {
-    const url = inviteUrl(v.room);
-    try { await navigator.clipboard.writeText(url); } catch { prompt('复制这个链接发给朋友：', url); return; }
+    if (!(await copyText(inviteUrl(v.room)))) { toast(v.room); return; }
     const b = $('#cp'); if (!b) return;
     b.classList.add('done'); b.querySelector('b').textContent = '已复制'; sfx.coin();
-    setTimeout(() => { const x = $('#cp'); if (x) { x.classList.remove('done'); x.querySelector('b').textContent = '复制邀请链接'; } }, 1800);
+    setTimeout(() => { const x = $('#cp'); if (x) { x.classList.remove('done'); x.querySelector('b').textContent = '邀请'; } }, 1800);
   };
   $('#go')?.addEventListener('click', () => { warm(); sfx.ring(.8); send({ type: 'start' }); });
   const openAv = () => openAvatar();
@@ -555,6 +613,7 @@ function renderLobby(v) {
   $('#avBtn')?.addEventListener('click', openAv);
   app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
   app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
+  app.querySelector('.por.mine')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAv(); } });
 }
 function openAvatar() {
   const d = $('#avd'), wrap = d.querySelector('.avwrap');
@@ -573,8 +632,6 @@ function paintTop(v) {
   const p = v.players[v.me];
   const on = !!p && v.phase !== 'lobby';
   document.body.classList.toggle('ingame', on);
-  $('#tbCards').classList.toggle('hidden', !on);
-  if (on) $('#tbCards b').textContent = p.deck;
   // 快收摊时顶栏中间倒数还能翻几张：不然局面突然就结束了
   const left = (v.maxFlips || 240) - (v.flips || 0), tm = $('#tbMid');
   const near = v.phase === 'play' && left <= 40;
@@ -591,7 +648,7 @@ function apply(v, quiet) {
   const prev = view;
   view = v;
   paintTop(v);
-  if (v.me < 0) { app.innerHTML = '<section class="panel"><h1>你不在这一局里</h1><a href="./"><button class="btn">回去</button></a></section>'; return; }
+  if (v.me < 0) { fatal('你不在这一局里'); return; }
   if (v.phase === 'lobby') { music('town'); renderLobby(v); return; }
   const ev = v.ev;
   const fresh = !quiet && prev && prev.phase !== 'lobby' && ev && prev.ev && ev.k > prev.ev.k;
@@ -603,7 +660,12 @@ function apply(v, quiet) {
   pendingOut = new Set(fresh && v.phase === 'play' ? ev.out || [] : []);
   if (v.phase === 'over') settleRank(v);
   if (v.phase !== 'over') music('battle');
+  if (v.phase === 'play') {
+    const key = `${v.gameNo}:${v.turn}`;
+    if (key !== turnClock.key || (ev?.type === 'ring' && ev.k !== turnClock.k)) turnClock = { key, k: ev?.type === 'ring' ? ev.k : turnClock.k, at: v.at || performance.now() };
+  }
   renderGame(v);
+  armFuse(v);
   if (!fresh) {
     showTable(v.ver);
     if (!prev || prev.phase === 'lobby' || (ev?.type === 'deal' && prev.gameNo !== v.gameNo)) introDeal(v, !prev);
@@ -618,6 +680,18 @@ function apply(v, quiet) {
   myTurnCue(v, prev);
 }
 
+// 引信：轮到谁、什么时候开始算。最后三秒自己这边每秒咔哒一声
+let turnClock = { key: '', k: 0, at: 0 }, fuseTicks = [];
+function armFuse(v) {
+  fuseTicks.forEach(clearTimeout); fuseTicks = [];
+  const me = v.players[v.me];
+  if (v.phase !== 'play' || v.turn !== v.me || !me?.alive) return;
+  const key = turnClock.key, end = turnClock.at + IDLE_MS;
+  for (const s of [3, 2, 1]) {
+    const t = end - s * 1000 - performance.now();
+    if (t > 0) fuseTicks.push(setTimeout(() => { if (turnClock.key === key && view?.turn === view?.me) { sfx.clock(s === 1); app.querySelector('.stall.me')?.classList.add('hurry'); } }, t));
+  }
+}
 function myTurnCue(v, prev) {
   const mine = v.phase === 'play' && v.turn === v.me && v.players[v.me].alive;
   const was = prev && prev.phase === 'play' && prev.turn === prev.me;
@@ -661,9 +735,24 @@ function animFlip(v, ev) {
 
 // 有人按下去了（判之前）：钟晃一下，那个人的名牌亮一下
 function animPress(v, ev) {
-  if (ev.by !== v.me) { sfx.ringFar(); swingBell(.6); }
+  if (ev.by !== v.me) { sfx.ringFar(); hitBell(.55); }
   const por = app.querySelector(`.stall[data-i="${ev.by}"] .por`);
   if (por) ripple(mid(por), 'rgba(255, 214, 120, .9)', 1);
+}
+// 敲钟的那一下：钟身被砸得一沉再弹起，钟口一团亮光、几点火星，桌子跟着一震
+function hitBell(k) {
+  swingBell(k);
+  const img = app.querySelector('.bimg'), bw = app.querySelector('.bwrap');
+  if (!img || !bw || reduced()) return;
+  img.getAnimations().forEach((a) => a.cancel());
+  img.animate([
+    { transform: 'none' }, { transform: `translateY(${6 * k}%) scale(${1 - .1 * k}, ${1 - .14 * k})`, offset: .16 },
+    { transform: `translateY(${-2 * k}%) scale(${1 + .05 * k})`, offset: .46 }, { transform: 'none' },
+  ], { duration: 280, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+  const at = mid(bw), mouth = { x: at.x, y: at.y + at.h * .16 };
+  flare(mouth, 1.4 * k + .4);
+  burst(mouth, '#ffd36a', Math.round(10 * k), .9 * k);
+  if (k >= 1) shake($('.table'), 4, 180);
 }
 function swingBell(k) {
   const b = app.querySelector('.bwrap');
@@ -676,6 +765,11 @@ function swingBell(k) {
   ripple(mid(b), 'rgba(255, 230, 160, .85)', 2);
 }
 
+// 飘字的起点：头像上方；顶上那一家头像贴着顶栏，飘字改到头像下方，免得飘进顶栏
+function over(el) {
+  const m = mid(el), top = $('.topbar').getBoundingClientRect().bottom;
+  return { ...m, y: m.y - 30 - 40 < top ? m.y + 46 : m.y - 30 };
+}
 // 判钟：敲对的收牌，敲错的往外罚牌
 function animRing(v, ev, from) {
   const stallOf = (i) => app.querySelector(`.stall[data-i="${i}"]`);
@@ -686,8 +780,9 @@ function animRing(v, ev, from) {
     const w = stallOf(ev.win);
     const por = w?.querySelector('.por');
     sfx.good();
-    swingBell(1);
-    if (por) { burst(mid(por), '#ffd36a', 16, 1.1); floatText({ ...mid(por), y: mid(por).y - 30 }, `${(ev.rt / 1000).toFixed(2)}s`, 'good'); }
+    hitBell(ev.win === v.me ? 1.2 : .8);
+    if (ev.win === v.me) flash('rgba(255, 232, 160, .38)', 380);
+    if (por) { burst(mid(por), '#ffd36a', 16, 1.1); floatText(over(por), `${(ev.rt / 1000).toFixed(2)}s`, 'good'); }
     // 横幅上先是敲到钟的人，再是凑满的那种货：别人那一桌也一眼看得出是谁抢到的
     const wp = v.players[ev.win];
     banner(`${wp ? `<span class="bav">${avImg(wp)}</span>` : ''}<img src="${GOOD_IMG[ev.five]}" alt="">×5`, `five${ev.win === v.me ? ' mine' : ''}`);
@@ -716,7 +811,7 @@ function animRing(v, ev, from) {
     setTimeout(() => {
       sfx.bad();
       if (b.i === v.me) { vignette('rgba(170, 30, 10, .55)', 900); shake($('.table'), 8, 360); }
-      if (por) { shake(s, 9, 380); s.classList.add('wrong'); setTimeout(() => s.classList.remove('wrong'), 900); floatText({ ...mid(por), y: mid(por).y - 30 }, b.early ? '抢跑' : '敲错', 'bad'); }
+      if (por) { shake(s, 9, 380); s.classList.add('wrong'); setTimeout(() => s.classList.remove('wrong'), 900); floatText(over(por), b.early ? '抢跑' : '敲错', 'bad'); }
       const src = stackAt(b.i);
       const pays = ev.pay.filter((p) => p.from === b.i);
       pays.forEach((p, j) => {
@@ -779,13 +874,13 @@ async function start() {
   try {
     if (hosting) await startHost();
     else await startGuest();
-  } catch (e) {
-    setStatus('连不上联机中继：' + (e.message || e) + '。检查网络后刷新。');
+  } catch {
+    stat.fail = true; paintStatus();
   }
 }
 
-// 本地调试：网址带 debug 时可以在控制台里读当前视图、替自己敲钟
-if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, shown: () => ({ shownVer, shownAt }), host: (pid, a) => hostDo(pid, a), bcast: () => broadcast(), rings: () => ringLog, rtt: () => (isHost ? Object.fromEntries(rttOf) : rtt), rttS: () => rttS };
+// 自测脚本用（tools/*bazaar*.mjs）：只有网址带 debug 才挂出来
+if (params.has('debug')) window.__bz = { view: () => view, busy: () => busyUntil - Date.now(), press, flip: flipMine, state: () => st, rings: () => ringLog, rtt: () => (isHost ? Object.fromEntries(rttOf) : rtt), fatal, status: setStatus };
 // 第一次来先看规则：等推门动画放完再摊开，别压在门板上
 if (!localStorage.getItem('bazaar-rules-seen')) {
   localStorage.setItem('bazaar-rules-seen', '1');

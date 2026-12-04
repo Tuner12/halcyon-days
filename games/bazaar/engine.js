@@ -1,4 +1,4 @@
-// 集市钟 · 规则引擎（纯逻辑，只在房主浏览器里跑，也能在 node 里跑）
+// 德国心脏病 · 规则引擎（纯逻辑，只在房主浏览器里跑，也能在 node 里跑）
 //
 // 一副 56 张：鱼、面包、卷心菜、线团四种货，每种 14 张，牌面上画 1–5 个（1 个的 5 张、2 个 3 张、3 个 3 张、4 个 2 张、5 个 1 张）。
 // 开局把牌平分给每人扣成一叠。轮到你：翻开自己那叠最上面一张，压在自己面前的明牌上。
@@ -95,7 +95,7 @@ function checkOver(st) {
   st.phase = 'over';
   st.ring = null;
   st.closed = left.length > 1 || st.flips >= MAX_FLIPS;
-  if (st.closed) log(st, '收摊了，按牌数定输赢', 'round');
+  if (st.closed) log(st, '收摊，按牌数排名', 'round');
   log(st, `${st.players[st.winner].name} 赢了`, 'win');
   return true;
 }
@@ -189,7 +189,7 @@ export function act(st, pid, a) {
         w.deck.push(...got);
         w.stat.good += 1; w.stat.taken += got.length;
         if (!w.stat.best || win.rt < w.stat.best) w.stat.best = Math.round(win.rt);
-        log(st, `${w.name} 敲对了：${GOOD_NAME[win.five]}正好 5 个，收走 ${got.length} 张`, 'good');
+        log(st, `${w.name} 敲中${GOOD_NAME[win.five]}，收走 ${got.length} 张`, 'good');
       }
       // 2. 敲错的给每个人罚一张
       for (const c of bad) {

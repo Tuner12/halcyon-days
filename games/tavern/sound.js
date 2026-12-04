@@ -257,6 +257,13 @@ export const sfx = {
     thump(c, t, 400, 300, .03, .12);
   }),
   turn: () => run((c, t) => { pluck(c, t, 523, 1, .22); pluck(c, t + .1, 784, 1.2, .2); }),
+  // 摊开羊皮纸：弹窗打开
+  page: () => run((c, t) => {
+    hiss(c, t, { dur: .16, type: 'bandpass', f: 1500, q: .6, gain: .14, a: .04, sweep: 3200, send: .1 });
+    hiss(c, t + .12, { dur: .05, type: 'highpass', f: 2600, gain: .08, send: .1 });
+  }),
+  // 不行：指节敲一下桌面
+  nope: () => run((c, t) => { thump(c, t, 180, 90, .09, .35, .15); thump(c, t + .1, 160, 80, .08, .25, .15); }),
   win: () => run((c, t) => { [392, 494, 587, 784, 988].forEach((f, i) => pluck(c, t + i * .11, f, 1.6, .26)); }),
   lose: () => run((c, t) => { [330, 294, 262, 196].forEach((f, i) => pluck(c, t + i * .18, f, 1.6, .24)); }),
 };

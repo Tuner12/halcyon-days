@@ -1,4 +1,4 @@
-// 大话酒馆 · 特效层：飞牌、翻牌、印章、闪白、震屏、横幅
+// 大话酒馆 · 特效层：飞牌、铜币、火花、闪白、震屏、烟、横幅
 function layer() {
   let l = document.getElementById('vfx');
   if (!l) { l = document.createElement('div'); l.id = 'vfx'; document.body.appendChild(l); }
@@ -54,18 +54,6 @@ export function burst(at, color, n = 14, power = 1) {
     sp.animate([{ transform: T(0, 0), opacity: 1 }, { transform: T(Math.cos(a) * r, Math.sin(a) * r + 20, 0, .2), opacity: 0 }],
       { duration: rand(380, 640), easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => sp.remove();
   }
-}
-
-// 印章：盖在某处
-export function stamp(at, text, cls = '') {
-  const el = node(`fx-stamp ${cls}`, at, `<b>${text}</b>`);
-  el.animate([
-    { transform: T(0, 0, -18, 2.6), opacity: 0 },
-    { transform: T(0, 0, -8, .92), opacity: 1, offset: .55 },
-    { transform: T(0, 0, -9, 1), opacity: 1 },
-  ], { duration: 360, easing: 'cubic-bezier(.5,0,.6,1.4)', fill: 'both' });
-  setTimeout(() => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'both' }).onfinish = () => el.remove(), 1700);
-  return el;
 }
 
 export function flash(color = '#fff', dur = 420, peak = 1) {

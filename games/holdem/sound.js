@@ -67,6 +67,14 @@ export const sfx = {
   bell: () => run((c, t) => { [[880, 0.16], [880 * 2.4, 0.05], [880 * 3.01, 0.035], [880 * 0.5, 0.06]].forEach(([f, g]) => tone(c, t, f, 1.6, g, 'sine')); }),
   tick: () => run((c, t) => { tone(c, t, 1250, 0.05, 0.05, 'sine', 0, false); noise(c, t, 0.02, 3000, 3, 0.08, 'bandpass', 0, false); }),
   win: () => run((c, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(c, t + i * 0.11, f, 0.7, 0.07, 'triangle')); for (let i = 0; i < 12; i++) clink(c, t + 0.3 + i * 0.05 + Math.random() * 0.03, 0.7); }),
+  // 全下：一整摞拍在桌上，闷响压着一串硬币
+  shove: () => run((c, t) => { tone(c, t, 95, 0.32, 0.5, 'sine', 48); noise(c, t, 0.12, 320, 0.9, 0.6, 'lowpass'); for (let i = 0; i < 8; i++) clink(c, t + 0.04 + i * 0.035 + Math.random() * 0.02, 0.9 - i * 0.06); }),
+  // 终局：铜管似的三和弦往上走，最后落一把金币
+  fanfare: () => run((c, t) => {
+    [[392, 0], [523, 0.16], [659, 0.32], [784, 0.48]].forEach(([f, d]) => { tone(c, t + d, f, 0.9, 0.04, 'sawtooth'); tone(c, t + d, f * 2, 0.7, 0.03, 'triangle'); });
+    [523, 659, 784, 1047].forEach((f) => tone(c, t + 0.7, f, 1.8, 0.05, 'triangle'));
+    for (let i = 0; i < 16; i++) clink(c, t + 0.75 + i * 0.045 + Math.random() * 0.03, 0.7);
+  }),
   seal: () => run((c, t) => { tone(c, t, 140, 0.2, 0.3, 'sine', 70); noise(c, t, 0.08, 600, 1, 0.4, 'lowpass'); }),
   hover: () => run((c, t) => { noise(c, t, 0.025, 2600, 3, 0.12, 'bandpass', 0, false); }),
   fail: () => run((c, t) => { tone(c, t, 120, 0.22, 0.4, 'sine', 70); noise(c, t, 0.1, 400, 1, 0.35, 'lowpass'); }),

@@ -1,4 +1,4 @@
-// 集市钟 · 音效：全部用 WebAudio 现场合成
+// 德国心脏病 · 音效：全部用 WebAudio 现场合成
 // 铜钟按真钟的分音来：低音、基音、小三度、五度、八度上方几条不成谐波的泛音，各自衰减速度不同
 let ctx = null, master = null, room = null, noiseBuf = null;
 let on = localStorage.getItem('bazaar-sound') !== '0';
@@ -107,6 +107,8 @@ function bell(c, t, f = 660, k = 1) {
   // 钟舌撞上去的那一下
   hiss(c, t, { dur: .015, type: 'highpass', f: 3500, gain: .35 * k, send: .2 });
   thump(c, t, 300, 140, .05, .25 * k, .1);
+  // 敲得重：钟架和木座跟着一沉
+  if (k >= .8) thump(c, t, 170, 62, .16, .32 * k, .08);
 }
 
 const run = (fn) => { const c = ac(); if (c) fn(c, c.currentTime + .003); };
@@ -156,5 +158,9 @@ export const sfx = {
     [0, 4, 7, 12, 16].forEach((s, i) => pluck(c, t + .2 + i * .09, 262 * 2 ** (s / 12), 1.6, .2));
   }),
   lose: () => run((c, t) => { [0, -3, -7].forEach((s, i) => pluck(c, t + i * .22, 330 * 2 ** (s / 12), 1.4, .2)); }),
+  // 翻开、合上告示：纸页一抖
+  page: (k = 1) => run((c, t) => { hiss(c, t, { dur: .09, type: 'bandpass', f: 2200, q: .7, gain: .16 * k, a: .015, sweep: 3600, send: .06 }); hiss(c, t + .06, { dur: .05, type: 'bandpass', f: 1400, q: .9, gain: .1 * k, sweep: 900, send: .05 }); }),
+  // 引信最后三秒：木头梆子，最后一下重一点
+  clock: (last = false) => run((c, t) => { thump(c, t, last ? 900 : 1250, last ? 520 : 760, .045, last ? .32 : .22, .12); hiss(c, t, { dur: .018, type: 'bandpass', f: last ? 2400 : 3200, q: 2, gain: .2, send: .08 }); }),
   coin: () => run((c, t) => { tone(c, t, 2093, .25, .07, 'sine', .3, .002); tone(c, t + .05, 2637, .3, .05, 'sine', .3, .002); }),
 };

@@ -1,12 +1,12 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261202160329';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261202160329';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261202160329';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261202160329';
-import { scoped } from '../../shared/account.js?v=20261202160329';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261202160329';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261202160329';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261202160329';
-import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261202160329';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204161550';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261204161550';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204161550';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204161550';
+import { scoped } from '../../shared/account.js?v=20261204161550';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204161550';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204161550';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204161550';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner } from './vfx.js?v=20261204161550';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -29,13 +29,45 @@ let isHost = false;
 // ---------- 小工具 ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-function toast(t) {
+function toast(t, bad) {
   document.querySelectorAll('.toast').forEach((x) => x.remove());
   const d = document.createElement('div');
   d.className = 'toast'; d.textContent = t;
   document.body.appendChild(d);
+  if (bad) sfx.nope();
+  setTimeout(() => d.classList.add('out'), 1900);
   setTimeout(() => d.remove(), 2200);
 }
+// 复制邀请链接：剪贴板不让用（非 https）时退回 execCommand，再不行把链接放在提示里
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const ta = Object.assign(document.createElement('textarea'), { value: t, readOnly: true });
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  if (!ok) toast(t);
+  return ok;
+}
+// 悬停提示：替掉浏览器自带的 title 小黄框，用 data-tip
+let tipEl = null, tipT = 0;
+function hideTip() { clearTimeout(tipT); tipEl?.remove(); tipEl = null; }
+addEventListener('pointerover', (e) => {
+  const el = e.pointerType === 'mouse' && e.target.closest?.('[data-tip]');
+  if (!el || tipEl?.owner === el) return;
+  hideTip();
+  tipT = setTimeout(() => {
+    if (!el.isConnected || !el.matches(':hover')) return;
+    tipEl = Object.assign(document.createElement('div'), { className: 'tip', textContent: el.dataset.tip, owner: el });
+    document.body.appendChild(tipEl);
+    const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    const below = r.bottom + h + 10 < innerHeight;
+    tipEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+    tipEl.style.top = (below ? r.bottom + 8 : r.top - h - 8) + 'px';
+  }, 380);
+});
+addEventListener('pointerout', (e) => { const o = tipEl?.owner; if (o && !o.contains(e.relatedTarget)) hideTip(); });
+addEventListener('pointerdown', hideTip, true);
 function setStatus(t) {
   const s = $('#status');
   s.textContent = t || '';
@@ -57,7 +89,7 @@ function tierOf(stars) {
 }
 const tierHtml = (stars) => {
   const t = tierOf(stars);
-  return `<span class="tier" title="赢一局 +1 星，第一个出局 -1 星，3 星升一级">${t.name}<i>${t.top ? `★${t.sub}` : '★'.repeat(t.sub) + '☆'.repeat(3 - t.sub)}</i></span>`;
+  return `<span class="tier" data-tip="赢一局 +1 星，第一个出局 -1 星，3 星升一级">${t.name}<i>${t.top ? `★${t.sub}` : '★'.repeat(t.sub) + '☆'.repeat(3 - t.sub)}</i></span>`;
 };
 // 段位变化跟段位一起存下来，终局页刷新后还能显示
 let rankDelta = myRank().delta || null;
@@ -79,32 +111,32 @@ const ident = () => ({ name: getName(), stars: myRank().stars, av: myAvatar(getN
 function pushIdent() { if (isHost) hostDo(ME, { type: 'join', ...ident() }); else net?.send({ t: 'hello', ...ident() }); }
 
 // ---------- 顶栏按钮 ----------
-$('#btnRules').onclick = () => $('#rules').showModal();
+const openDlg = (d) => { hideTip(); if (navigator.userActivation?.hasBeenActive) sfx.page(); d.showModal(); };
+$('#btnRules').onclick = () => openDlg($('#rules'));
 $('#btnInvite').onclick = async () => {
-  const url = inviteUrl(ROOM);
-  try { await navigator.clipboard.writeText(url); toast('链接已复制'); }
-  catch { prompt('复制这个链接发给朋友：', url); }
+  if (await copyText(inviteUrl(ROOM))) { sfx.coin(); toast('邀请链接已复制'); }
 };
 // 设置：音效开关、音量、回小镇
 $('#btnSet').onclick = () => {
   const d = $('#setd'), snd = $('#setSnd'), vol = $('#setVol');
-  snd.checked = soundOn(); vol.value = Math.round(getVolume() * 100); vol.disabled = !soundOn();
+  const fill = (r) => r.style.setProperty('--p', r.value + '%');
+  snd.checked = soundOn(); vol.value = Math.round(getVolume() * 100); vol.disabled = !soundOn(); fill(vol);
   snd.onchange = () => { if (snd.checked !== soundOn()) toggleSound(); vol.disabled = !soundOn(); sfx.coin(); };
-  vol.oninput = () => setVolume(vol.value / 100);
+  vol.oninput = () => { setVolume(vol.value / 100); fill(vol); };
   vol.onchange = () => sfx.coin();
   const mus = $('#setMus'), mvol = $('#setMusVol'), now = $('#setNow');
   const paintMusic = () => { mus.checked = musicOn(); mvol.disabled = !musicOn(); now.textContent = musicOn() && nowPlaying() ? nowPlaying() : ''; };
-  mvol.value = Math.round(musicVolume() * 100);
+  mvol.value = Math.round(musicVolume() * 100); fill(mvol);
   mus.onchange = () => { setMusicOn(mus.checked); sfx.coin(); paintMusic(); };
-  mvol.oninput = () => setMusicVolume(mvol.value / 100);
+  mvol.oninput = () => { setMusicVolume(mvol.value / 100); fill(mvol); };
   $('#setCredit').textContent = MUSIC_CREDIT;
   const off = onMusicChange(paintMusic);
   d.addEventListener('close', off, { once: true });
   paintMusic();
-  d.showModal();
+  openDlg(d);
 };
 startMusic('tavern');
-$('#btnLog').onclick = () => $('#logd').showModal();
+$('#btnLog').onclick = () => openDlg($('#logd'));
 
 // ---------- 进门：三个游戏共用的场景式入口（shared/gate，酒馆主题，招牌写英文名） ----------
 // 吧台上放一枚铜币，点一下抛起来转几圈
@@ -170,7 +202,7 @@ function hostDo(pid, a) {
   const err = act(st, pid, a);
   if (!err && a.type === 'kick' && a.id) { kicked.add(a.id); localStorage.setItem(KICK_KEY(), JSON.stringify([...kicked])); net?.sendTo(a.id, { t: 'err', text: '你被房主请出了酒馆', fatal: true }); }
   if (err) {
-    if (pid === ME) toast(err); else if (!pid.startsWith('bot_')) net?.sendTo(pid, { t: 'err', text: err });
+    if (pid === ME) toast(err, true); else if (!pid.startsWith('bot_')) net?.sendTo(pid, { t: 'err', text: err });
     if (a.type === 'join') return;
   }
   broadcast();
@@ -255,7 +287,8 @@ async function startHost() {
 // ---------- 加入者 ----------
 let lastHostMsg = 0;
 async function startGuest() {
-  app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="center lobby-center"><div class="deckbtn idle">${deckPile()}<b>${esc(ROOM)}</b></div></div></div></div>`;
+  app.innerHTML = `<div class="scene lobby-scene"><div class="table"><div class="center lobby-center"><div class="deckbtn idle knock">${deckPile()}<b>${esc(ROOM)}</b><span class="waitline" id="knock">敲门<i></i></span></div></div></div></div>`;
+  const since = Date.now();
   net = await joinRoom(ROOM, ME, {
     onStatus: setStatus,
     onMessage(m) {
@@ -263,8 +296,8 @@ async function startGuest() {
       if (m.t === 'view') onView(m.v);
       else if (m.t === 'fx') showFx(m);
       else if (m.t === 'err') {
-        toast(m.text);
-        if (m.fatal) { queue.length = 0; app.innerHTML = `<section class="panel"><h1>进不去</h1><p class="sub">${esc(m.text)}</p><a href="./"><button class="btn">回去</button></a></section>`; }
+        toast(m.text, true);
+        if (m.fatal) { queue.length = 0; app.innerHTML = `<section class="panel"><h1>进不去</h1><p class="sub">${esc(m.text)}</p><a class="btn" href="./">回去</a></section>`; }
       }
     },
   });
@@ -272,7 +305,9 @@ async function startGuest() {
   hello();
   setInterval(() => {
     if (!view) hello(); else net.send({ t: 'ping' });
-    setStatus(view && Date.now() - lastHostMsg > 13000 ? '房主掉线了' : '');
+    setStatus(view && Date.now() - lastHostMsg > 13000 ? '房主掉线了，等他回来' : '');
+    const k = !view && $('#knock');
+    if (k && Date.now() - since > 15000 && !k.classList.contains('nobody')) { k.classList.add('nobody'); k.innerHTML = '没人应门 · <a href="./">回去</a>'; }
   }, 3000);
 }
 
@@ -290,7 +325,7 @@ function showFx(m) {
 }
 let lastFx = 0;
 function sendFx(i, k) {
-  if (Date.now() - lastFx < 1500) return toast('慢点扔');
+  if (Date.now() - lastFx < 1500) return toast('慢点扔', true);
   lastFx = Date.now();
   if (isHost) relayFx(ME, i, k); else net.send({ t: 'fx', to: i, kind: k });
 }
@@ -325,7 +360,7 @@ const AV_COLORS = ['#b5562f', '#3f7a52', '#4a5fa8', '#a37a22'];
 const avImg = (p) => `<img src="${avatarUrl(p.av || p.name)}" alt="">`;
 const faceCard = (f, cls = '') => `<span class="pc face ${cls}" data-f="${f}" style="background-image:url(${FACE_IMG[f]})"></span>`;
 const backCard = (cls = '', style = '') => `<span class="pc back ${cls}" style="${style}"></span>`;
-const pips = (p) => `<span class="pips" title="扣过 ${p.pulled} 次">${Array.from({ length: CHAMBERS }, (_, k) => `<i class="${k < p.pulled ? 'spent' : ''}"></i>`).join('')}</span>`;
+const pips = (p) => `<span class="pips">${Array.from({ length: CHAMBERS }, (_, k) => `<i class="${k < p.pulled ? 'spent' : ''}"></i>`).join('')}</span>`;
 
 // 座位方位：轮次按顺时针走，下家在左手边
 function seatPos(N, rel) {
@@ -344,7 +379,7 @@ function seatHtml(v, i) {
   const fan = mine ? '' : `<span class="fan">${Array.from({ length: Math.min(p.count, 5) }, (_, k) => backCard('', `--k:${k - (Math.min(p.count, 5) - 1) / 2}`)).join('')}</span>`;
   return `
   <div class="seat pos-${mine ? 'me' : seatPos(N, rel)} ${turn ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${p.online ? '' : 'off'}" data-i="${i}" style="--c:${AV_COLORS[i % 4]}">
-    <div class="por">${avImg(p)}${p.coin ? `<img class="coin" src="${COIN}" alt="" title="铜币">` : ''}</div>
+    <div class="por">${avImg(p)}${p.coin ? `<img class="coin" src="${COIN}" alt="">` : ''}</div>
     <div class="plate"><b>${esc(p.name)}</b>${pips(p)}</div>
     ${mine ? '' : `<div class="hold">${fan}${p.alive && p.count ? `<em>${p.count}</em>` : ''}</div>`}
     ${p.online ? '' : '<span class="flag">掉线</span>'}
@@ -423,17 +458,17 @@ function renderGame(v) {
   const meP = v.players[v.me];
   // 新的一轮：清掉选中的牌
   if (v.round !== lastRound || v.gameNo !== lastGame) sel.clear();
+  hideTip();
   if (meP.hand) for (const id of [...sel]) if (!meP.hand.some((c) => c.id === id)) sel.delete(id);
   app.innerHTML = `
   <div class="scene n${N} ph-${v.phase}">
     <div class="table">
       <div class="opps">${opp.map((i) => seatHtml(v, i)).join('')}</div>
       <div class="center">
-        <div class="target" title="本轮的牌：${FACE_NAME[v.target] || ''}">${v.target ? faceCard(v.target, 'tg') : ''}</div>
+        <div class="target" data-tip="本轮的牌：${FACE_NAME[v.target] || ''}">${v.target ? faceCard(v.target, 'tg') : ''}</div>
         <div class="pile">${pileHtml(v)}${claimHtml(v)}</div>
-        <div class="deck" title="余牌">${v.rest ? backCard('dk') : ''}${v.rest ? `<em>${v.rest}</em>` : ''}</div>
+        <div class="deck" data-tip="没发的牌">${v.rest ? backCard('dk') : ''}${v.rest ? `<em>${v.rest}</em>` : ''}</div>
       </div>
-      <div class="dropzone"></div>
     </div>
     <div class="mebar">${seatHtml(v, v.me)}${actionsHtml(v)}</div>
     ${handHtml(v)}
@@ -463,7 +498,7 @@ function playSel(extra) {
   const ids = [...sel];
   if (extra != null && !ids.includes(extra)) ids.push(extra);
   if (!ids.length) return;
-  if (ids.length > MAX_PLAY) return toast(`一次最多 ${MAX_PLAY} 张`);
+  if (ids.length > MAX_PLAY) return toast(`一次最多 ${MAX_PLAY} 张`, true);
   sel.clear();
   send({ type: 'play', ids });
 }
@@ -511,7 +546,7 @@ function bindHand(v) {
         pump();
       } else if (!cancel && live) {
         if (sel.has(id)) sel.delete(id);
-        else if (sel.size >= MAX_PLAY) { toast(`一次最多 ${MAX_PLAY} 张`); return; }
+        else if (sel.size >= MAX_PLAY) { toast(`一次最多 ${MAX_PLAY} 张`, true); return; }
         else sel.add(id);
         sfx.pick();
         slot.classList.toggle('sel', sel.has(id));
@@ -530,12 +565,13 @@ function bindHand(v) {
 function overHtml(v) {
   const order = [v.winner, ...v.out.slice().reverse()].filter((i) => i >= 0);
   const w = v.players[v.winner];
+  const won = v.winner === v.me;
   const mine = rankDelta && rankDelta.key === `${v.room}-${v.gameNo}`;
   const stat = (p) => { const s = p.stat || {}; return `<span class="st"><i>扣扳机 <em>${s.shots || 0}</em></i><i>拆穿 <em>${s.catches || 0}</em></i><i>骗过 <em>${s.fooled || 0}</em></i></span>`; };
   return `
   <div class="overlay"><div class="finale">
     <div class="champ">${w ? avImg(w) : ''}</div>
-    <div class="ribbon"><b>${w ? `${esc(w.name)} 活到了最后` : '没人活下来'}</b></div>
+    <div class="ribbon ${won ? 'won' : 'lost'}"><b>${won ? '你活到了最后' : w ? `${esc(w.name)} 活到了最后` : '没人活下来'}</b></div>
     ${w ? stat(w) : ''}
     <div class="ranks">${order.slice(1).map((i, k) => { const p = v.players[i]; return `
       <div class="rk"><span class="no">${k + 2}</span><span class="av">${avImg(p)}</span><b>${esc(p.name)}${i === v.me ? '<small>你</small>' : ''}</b>${stat(p)}</div>`; }).join('')}
@@ -560,13 +596,13 @@ function renderLobby(v) {
     if (!p) return `
       <div class="seat lob empty pos-${pos}">
         <button class="stool ${v.isHost && firstEmpty?.rel === rel ? 'addbot' : ''}" ${v.isHost && firstEmpty?.rel === rel ? '' : 'disabled'}><span class="cand"></span></button>
-        <div class="plate"><b>空座</b>${v.isHost && firstEmpty?.rel === rel ? '<small class="act">加个机器人</small>' : ''}</div>
+        <div class="plate"><b>空座</b>${v.isHost && firstEmpty?.rel === rel ? '<button class="act addbot">加个机器人</button>' : ''}</div>
       </div>`;
     const tags = [i === 0 ? '房主' : '', p.bot ? '机器人' : '', p.online ? '' : '掉线'].filter(Boolean).join(' · ');
     return `
       <div class="seat lob pos-${pos} ${p.online ? '' : 'off'}" data-i="${i}" style="--c:${AV_COLORS[i % 4]}">
-        <div class="por ${rel === 0 ? 'mine' : ''}" ${rel === 0 ? 'title="换形象" role="button" tabindex="0"' : ''}>${avImg(p)}</div>
-        <div class="plate"><b>${esc(p.name)}</b><span class="meta">${tierHtml(p.stars)}${tags ? `<small>${tags}</small>` : ''}</span>${rel === 0 ? '<small class="act" id="avBtn">换形象</small>' : ''}${v.isHost && rel > 0 ? `<small class="act kick" data-k="${i}">请走</small>` : ''}</div>
+        <div class="por ${rel === 0 ? 'mine' : ''}" ${rel === 0 ? 'data-tip="换形象" role="button" tabindex="0"' : ''}>${avImg(p)}</div>
+        <div class="plate"><b>${esc(p.name)}</b><span class="meta">${tierHtml(p.stars)}${tags ? `<small>${tags}</small>` : ''}</span>${rel === 0 ? '<button class="act" id="avBtn">换形象</button>' : ''}${v.isHost && rel > 0 ? `<button class="act kick" data-k="${i}">请走</button>` : ''}</div>
       </div>`;
   };
   app.innerHTML = `
@@ -577,23 +613,22 @@ function renderLobby(v) {
         ${v.isHost
           ? `<button id="go" class="deckbtn" ${n < MIN_P ? 'disabled' : ''}>${deckPile()}<b>${n < MIN_P ? `至少 ${MIN_P} 人` : `开局 · ${n} 人`}</b></button>`
           : `<div class="deckbtn idle">${deckPile()}<b>等房主开局</b></div>`}
-        <button id="cp" class="letter"><img src="${A('letter.webp')}" alt=""><b>复制邀请链接</b><small>${esc(v.room)}</small></button>
+        <button id="cp" class="letter"><img src="${A('letter.webp')}" alt=""><b>邀请</b><small>${esc(v.room)}</small></button>
       </div>
     </div>
     <div class="mebar lobby-me">${seatHtmlL(seats[0])}</div>
   </div>`;
   $('#cp').onclick = async () => {
-    const url = inviteUrl(v.room);
-    try { await navigator.clipboard.writeText(url); } catch { prompt('复制这个链接发给朋友：', url); return; }
+    if (!(await copyText(inviteUrl(v.room)))) return;
     const b = $('#cp'); if (!b) return;
     b.classList.add('done'); b.querySelector('b').textContent = '已复制'; sfx.coin();
-    setTimeout(() => { const x = $('#cp'); if (x) { x.classList.remove('done'); x.querySelector('b').textContent = '复制邀请链接'; } }, 1800);
+    setTimeout(() => { const x = $('#cp'); if (x) { x.classList.remove('done'); x.querySelector('b').textContent = '邀请'; } }, 1800);
   };
   $('#go')?.addEventListener('click', () => { sfx.deal(5); send({ type: 'start' }); });
   const openAv = () => openAvatar();
   app.querySelector('.por.mine')?.addEventListener('click', openAv);
   $('#avBtn')?.addEventListener('click', openAv);
-  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => send({ type: 'kick', id: v.ids?.[+b.dataset.k] }));
+  app.querySelectorAll('.kick').forEach((b) => b.onclick = () => { sfx.pick(); send({ type: 'kick', id: v.ids?.[+b.dataset.k] }); });
   app.querySelectorAll('.addbot').forEach((b) => b.onclick = () => { sfx.pick(); addBot(); });
 }
 // 换形象：弹出肖像选择
@@ -605,7 +640,7 @@ function openAvatar() {
     bindEditor(wrap, code, (c) => { saveAvatar(c); sfx.tick(); pushIdent(); paint(); });
   };
   paint();
-  d.showModal();
+  openDlg(d);
 }
 
 // ---------- 顶栏 ----------
@@ -629,8 +664,8 @@ function apply(v, quiet) {
   const prev = view;
   view = v;
   paintTop(v);
-  if (v.me < 0) { app.innerHTML = '<section class="panel"><h1>你不在这一局里</h1><a href="./"><button class="btn">回去</button></a></section>'; return; }
-  if (v.phase === 'lobby') { renderLobby(v); return; }
+  if (v.me < 0) { app.innerHTML = '<section class="panel"><h1>你不在这一局里</h1><a class="btn" href="./">回去</a></section>'; return; }
+  if (v.phase === 'lobby') { hideTip(); renderLobby(v); return; }
   const ev = v.ev;
   const fresh = !quiet && prev && prev.phase !== 'lobby' && ev && prev.ev && ev.k > prev.ev.k;
   // 出牌前记下自己那几张牌的位置，好让它们从手里飞出去
@@ -640,7 +675,7 @@ function apply(v, quiet) {
   if (v.phase === 'over') settleRank(v);
   renderGame(v);
   if (!fresh) { if (!prev || prev.phase === 'lobby') introDeal(v, !prev); return; }
-  if (ev.type === 'deal') introDeal(v);
+  if (ev.type === 'deal') { introDeal(v); banner(`第 ${v.round} 轮 · ${FACE_NAME[v.target]}`, 'round'); }
   else if (ev.type === 'play') animPlay(v, ev, from);
   else if (ev.type === 'call') animCall(v, ev);
   else if (ev.type === 'spin') animSpin(v, ev);
@@ -836,7 +871,7 @@ function animPull(v, ev) {
 // ---------- 启动 ----------
 // 进房间不整页重载：只改地址栏，在页面里换场景（浏览器后退时再整页回去）
 function enterRoom(code) {
-  history.pushState(null, '', `?room=${encodeURIComponent(code)}${AS ? `&as=${encodeURIComponent(AS)}` : ''}${params.has('debug') ? '&debug=1' : ''}`);
+  history.pushState(null, '', `?room=${encodeURIComponent(code)}${AS ? `&as=${encodeURIComponent(AS)}` : ''}`);
   ROOM = code;
   // 视图过渡的回调里不能等联机：start() 在第一次等待之前就把大厅画好了
   sceneSwap(() => { if (getName()) start(); else renderNameGate(); });
@@ -861,13 +896,11 @@ async function start() {
     if (hosting) await startHost();
     else await startGuest();
   } catch (e) {
-    setStatus('连不上联机中继：' + (e.message || e) + '。检查网络后刷新。');
+    setStatus('连不上酒馆，刷新再试');
   }
 }
 
-// 本地调试：网址带 debug 时可以在控制台里读当前视图
-if (params.has('debug')) window.__tv = { view: () => view, busy: () => busyUntil - Date.now() };
-if (!localStorage.getItem('tavern-rules-seen')) { localStorage.setItem('tavern-rules-seen', '1'); setTimeout(() => $('#rules').showModal(), 400); }
+if (!localStorage.getItem('tavern-rules-seen')) { localStorage.setItem('tavern-rules-seen', '1'); setTimeout(() => openDlg($('#rules')), 400); }
 if (!ROOM) renderHome();
 else if (!getName()) renderNameGate();
 else start();

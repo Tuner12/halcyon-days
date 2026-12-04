@@ -4,33 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>德州扑克 · Halcyon Days</title>
+<meta name="description" content="2–9 人无限注德州，可以加机器人。">
+<meta name="theme-color" content="#3a2410">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Halcyon Days">
+<meta property="og:title" content="德州扑克 · Halcyon Days">
+<meta property="og:description" content="2–9 人无限注德州，可以加机器人。">
+<meta property="og:url" content="https://tuner12.github.io/halcyon-days/games/holdem/">
+<meta property="og:image" content="https://tuner12.github.io/halcyon-days/assets/og/holdem.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tuner12.github.io/halcyon-days/assets/og/holdem.jpg">
 <link rel="icon" href="../../assets/council/icon-64.png">
 <link rel="apple-touch-icon" href="../../assets/council/icon-180.png">
 <link rel="preload" as="image" href="../../assets/doors/council-l.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="../../assets/doors/council-r.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="../../assets/gate/council-scene.webp" fetchpriority="high">
-<link rel="stylesheet" href="../../shared/base.css?v=20261202160329">
-<link rel="stylesheet" href="../../shared/gate.css?v=20261202160329">
-<link rel="stylesheet" href="style.css?v=20261202160329">
-<script src="../../shared/door.js?v=20261202160329" data-door="council" data-sound="holdem-sound" data-wait="../../assets/gate/council-scene.webp" data-ready="#app > *"></script>
-<link rel="modulepreload" href="app.js?v=20261202160329">
-<link rel="modulepreload" href="engine.js?v=20261202160329">
-<link rel="modulepreload" href="host.js?v=20261202160329">
-<link rel="modulepreload" href="bots.js?v=20261202160329">
-<link rel="modulepreload" href="sound.js?v=20261202160329">
-<link rel="modulepreload" href="vfx.js?v=20261202160329">
-<link rel="modulepreload" href="../yaoshan/props.js?v=20261202160329">
-<link rel="modulepreload" href="../yaoshan/sound.js?v=20261202160329">
-<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/net.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/gate.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/avatar.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/account.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/music.js?v=20261202160329">
+<link rel="stylesheet" href="../../shared/base.css?v=20261204161550">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261204161550">
+<link rel="stylesheet" href="style.css?v=20261204161550">
+<script src="../../shared/door.js?v=20261204161550" data-door="council" data-sound="holdem-sound" data-wait="../../assets/gate/council-scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261204161550">
+<link rel="modulepreload" href="engine.js?v=20261204161550">
+<link rel="modulepreload" href="host.js?v=20261204161550">
+<link rel="modulepreload" href="bots.js?v=20261204161550">
+<link rel="modulepreload" href="sound.js?v=20261204161550">
+<link rel="modulepreload" href="vfx.js?v=20261204161550">
+<link rel="modulepreload" href="../yaoshan/props.js?v=20261204161550">
+<link rel="modulepreload" href="../yaoshan/sound.js?v=20261204161550">
+<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/net.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/account.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/music.js?v=20261204161550">
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/uncial-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/wenkai-700.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/notoserif-900.woff2" crossorigin>
-<link rel="stylesheet" href="../../shared/fonts.css?v=20261202160329">
+<link rel="stylesheet" href="../../shared/fonts.css?v=20261204161550">
 </head>
 <body>
 <header class="topbar">
@@ -51,11 +63,13 @@
 
 <dialog id="rules">
   <h2>规则</h2>
-  <p>无限注德州扑克，最多 9 人，2 人就能开，中途随时可以入座。每人 2 张底牌只有自己看得见，桌上陆续翻出 5 张公共牌，用其中最好的 5 张比大小。</p>
-  <p>四轮下注：翻牌前、翻牌（3 张）、转牌、河牌。每轮可以弃牌、过牌、跟注或加注，加注至少加到上一次加注的幅度。有人全下时自动分边池。</p>
-  <p>牌型从大到小：同花顺、四条、葫芦、同花、顺子、三条、两对、一对、高牌。A 也能当 1，组成 A-2-3-4-5。</p>
-  <p>行动超时自动过牌或弃牌，连续两次超时算暂离。筹码少于起始数可以补码，输赢按当前筹码减去总买入算。</p>
-  <form method="dialog"><button>知道了</button></form>
+  <p>无限注德州扑克，2–9 人，中途可以入座。每人两张底牌，桌心五张公共牌，七张里取最好的五张比大小。</p>
+  <p>四轮下注：翻牌前、翻牌、转牌、河牌。可以弃牌、过牌、跟注、加注，加注幅度不小于上一次加注。有人全下自动分边池。</p>
+  <h3>牌型 · 从大到小</h3>
+  <ol class="ranks"><li>皇家同花顺</li><li>同花顺</li><li>四条</li><li>葫芦</li><li>同花</li><li>顺子</li><li>三条</li><li>两对</li><li>一对</li><li>高牌</li></ol>
+  <p>A 也可当 1，A-2-3-4-5 是最小的顺子。</p>
+  <p>超时自动过牌或弃牌，连续两次超时转为暂离。筹码低于起始筹码可以补码；输赢按现有筹码减去起始筹码和补码算。</p>
+  <form method="dialog"><button>关闭</button></form>
 </dialog>
 <dialog id="setd">
   <h2>设置</h2>
@@ -64,13 +78,12 @@
   <label class="setrow"><span>音乐<small id="setNow"></small></span><input type="checkbox" id="setMus"><i></i></label>
   <label class="setrow"><span>音乐音量</span><input type="range" id="setMusVol" min="0" max="100" step="5"></label>
   <p class="setcredit" id="setCredit"></p>
-  <a class="setleave" href="../../">回到小镇</a>
-  <form method="dialog"><button>好了</button></form>
+  <form method="dialog"><a class="setleave" href="../../">回到小镇</a><button>关闭</button></form>
 </dialog>
 <dialog id="facesd">
   <h2>肖像</h2>
   <div class="faces"></div>
-  <form method="dialog"><button>好了</button></form>
+  <form method="dialog"><button>关闭</button></form>
 </dialog>
 <dialog id="roster">
   <h2>名册</h2>
@@ -78,6 +91,6 @@
   <form method="dialog"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="app.js?v=20261202160329"></script>
+<script type="module" src="app.js?v=20261204161550"></script>
 </body>
 </html>

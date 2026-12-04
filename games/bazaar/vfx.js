@@ -1,4 +1,4 @@
-// 集市钟 · 特效层：飞牌、粒子、闪光、震屏、横幅
+// 德国心脏病 · 特效层：飞牌、粒子、闪光、震屏、横幅
 function layer() {
   let l = document.getElementById('vfx');
   if (!l) { l = document.createElement('div'); l.id = 'vfx'; document.body.appendChild(l); }
@@ -71,6 +71,16 @@ export function banner(text, cls = '') {
   ], { duration: 1300, easing: 'ease-out', fill: 'both' }).onfinish = () => el.remove();
 }
 
+// 钟口的一团亮光：一瞬间涨开再散掉，外面一圈粗的冲击环
+export function flare(at, k = 1) {
+  if (reduced()) return;
+  const f = node('fx-flash', at, '', '--c:#ffcf6a');
+  f.animate([{ transform: T(0, 0, 0, .3 * k), opacity: 1 }, { transform: T(0, 0, 0, 1.6 * k), opacity: .85, offset: .25 }, { transform: T(0, 0, 0, 2.2 * k), opacity: 0 }],
+    { duration: 320, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => f.remove();
+  const r = node('fx-ring', at, '', '--c:#ffc95a');
+  r.animate([{ transform: T(0, 0, 0, .4), opacity: 1, borderWidth: '9px' }, { transform: T(0, 0, 0, 2.6 * k), opacity: 0, borderWidth: '1px' }],
+    { duration: 420, easing: 'cubic-bezier(.05,.7,.3,1)' }).onfinish = () => r.remove();
+}
 // 一圈声波从某处荡开（钟响时用）
 export function ripple(at, color = 'rgba(255, 220, 140, .8)', n = 2) {
   if (reduced()) return;

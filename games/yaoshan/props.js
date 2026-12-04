@@ -1,6 +1,6 @@
 // 盲咒 · 互动道具：朝别人丢元素、行礼、请全桌喝咖啡。只是好玩，不影响对局。
-import { sfx } from './sound.js?v=20261202160329';
-import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261202160329';
+import { sfx } from './sound.js?v=20261204161550';
+import { mid, T, node, burst, rise, bolt, shake } from './vfx.js?v=20261204161550';
 
 // 图标：单色发光剪影 + 白色内芯
 const core = '<path d="M20 20l3.500 5-3.500 5-3.500-5z" fill="#fff"/>';
@@ -35,18 +35,21 @@ const css = `
 .pi { display: block; border-radius: 50%; box-shadow: 0 4px 8px rgba(0,0,0,.6); transition: box-shadow .15s; }
 .pm button:hover .pi { box-shadow: 0 0 0 2px #f6cf5a, 0 0 18px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); }
 .fx-ico .pi { box-shadow: 0 0 16px 2px var(--pc), 0 4px 8px rgba(0,0,0,.6); }
-.pm { position: fixed; z-index: 80; padding: 14px 12px 10px; display: grid; grid-template-columns: repeat(4, 88px); gap: 10px 4px; color: #f3e6cf;
-  border: 3px solid; border-image: linear-gradient(160deg, #e3c47c, #8a6628 45%, #c9a55a 70%, #6b4d1c) 1;
-  background: linear-gradient(rgba(44, 50, 54, .96), rgba(20, 24, 27, .98)); box-shadow: 0 0 0 2px #0b0e10, 0 14px 30px rgba(0,0,0,.65);
-  animation: pm-in .16s cubic-bezier(.2,1.4,.4,1); }
+.pm { position: fixed; z-index: 80; padding: 18px 20px 14px; display: grid; grid-template-columns: repeat(4, 84px); gap: 8px 4px; color: #f3e6cf;
+  border: 0; border-style: solid; border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 16px 26px 18px 26px / 2px 4px stretch;
+  filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); user-select: none; -webkit-user-select: none;
+  animation: pm-in .16s cubic-bezier(.2,1.4,.4,1); transform-origin: 50% 0; }
 @keyframes pm-in { from { opacity: 0; transform: scale(.8); } }
-.pm button { all: unset; cursor: var(--cur-hot); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 6px; border-radius: 6px;
-  font: 900 12px var(--title, serif); letter-spacing: .04em; transition: transform .12s cubic-bezier(.2,1.6,.4,1), background .12s; }
-.pm button:hover { background: rgba(255,255,255,.08); transform: translateY(-3px) scale(1.06); }
-.pm button:active { transform: scale(.94); }
-.pm button { gap: 8px; }
-.pm.solo { grid-template-columns: 150px; }
-.fx-say { padding: 3px 12px 4px; border-radius: 8px 10px 9px 7px; background: #f3e6cf; color: #2a1a08; font: 900 14px var(--title, serif); white-space: nowrap; box-shadow: 0 0 0 2px #17131a, 0 4px 8px rgba(0,0,0,.5); }
+.pm button { all: unset; cursor: var(--cur-hot); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 4px; border-radius: 6px;
+  font: 900 12px var(--title, serif); letter-spacing: .04em; color: #f6e3b4; text-shadow: 0 2px 0 rgba(0,0,0,.7); white-space: nowrap; transition: transform .12s cubic-bezier(.2,1.6,.4,1); }
+.pm button:hover { transform: translateY(-3px) scale(1.06); color: #ffe9a8; }
+.pm button:active { transform: scale(.94); transition-duration: .05s; }
+.pm button:focus-visible { outline: 2px solid #f6cf5a; outline-offset: 2px; }
+.pm.solo { grid-template-columns: 110px; }
+@media (max-width: 420px) { .pm { grid-template-columns: repeat(4, 74px); padding: 14px 14px 10px; } .pm .pi { width: 50px; height: 50px; } }
+/* 道具的一句话：一小片撕边羊皮纸（类名别和施咒时念出来的 .fx-say 撞上） */
+.fx-quip { padding: 5px 16px 7px; color: #3a2210; font: 700 14px var(--hand, serif); letter-spacing: .03em; white-space: nowrap;
+  background: url(../../assets/hp/ui-scrap.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)); }
 .fx-ico { width: 44px; height: 44px; }
 .fx-zap { left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; }
 .fx-white { left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; background: #fff; }
@@ -80,7 +83,7 @@ export function openPropMenu(anchor, onPick, only) {
   menu = document.createElement('div');
   menu.className = 'pm';
   if (only === 'all') menu.classList.add('solo');
-  menu.innerHTML = list.map((p) => `<button data-k="${p.k}">${svg(p, 58)}<span>${p.all && only !== 'all' ? '请喝咖啡' : p.label}</span></button>`).join('');
+  menu.innerHTML = list.map((p) => `<button data-k="${p.k}">${svg(p, 58)}<span>${p.label}</span></button>`).join('');
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
   const w = menu.offsetWidth, h = menu.offsetHeight;
@@ -102,7 +105,7 @@ const later = (ms, fn) => setTimeout(fn, ms);
 const flag = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); later(ms, () => el.classList.remove(cls)); };
 
 function say(at, text, hold = 1500) {
-  const el = node('fx-say', { x: at.x, y: at.y - 46 }, text);
+  const el = node('fx-quip', { x: at.x, y: at.y - 46 }, text);
   el.animate([
     { transform: T(0, 10, 'scale(.5)'), opacity: 0 },
     { transform: T(0, 0, 'scale(1.08)'), opacity: 1, offset: .12 },

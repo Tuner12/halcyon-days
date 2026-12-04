@@ -4,42 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>盲咒 · Halcyon Days</title>
+<meta name="description" content="2–4 人。别人看得见你的符石，你自己看不见。">
+<meta name="theme-color" content="#3a2410">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Halcyon Days">
+<meta property="og:title" content="盲咒 · Halcyon Days">
+<meta property="og:description" content="2–4 人。别人看得见你的符石，你自己看不见。">
+<meta property="og:url" content="https://tuner12.github.io/halcyon-days/games/yaoshan/">
+<meta property="og:image" content="https://tuner12.github.io/halcyon-days/assets/og/yaoshan.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tuner12.github.io/halcyon-days/assets/og/yaoshan.jpg">
 <link rel="icon" href="../../assets/hp/icon-64.png">
 <link rel="apple-touch-icon" href="../../assets/hp/icon.png">
 <link rel="preload" as="image" href="../../assets/doors/tower-l.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="../../assets/doors/tower-r.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="../../assets/hp/entry.webp" fetchpriority="high">
-<link rel="stylesheet" href="../../shared/base.css?v=20261202160329">
-<link rel="stylesheet" href="../../shared/gate.css?v=20261202160329">
-<link rel="stylesheet" href="style.css?v=20261202160329">
-<script src="../../shared/door.js?v=20261202160329" data-door="tower" data-sound="yaoshan-sound" data-wait="../../assets/hp/entry.webp" data-ready="#app > *"></script>
-<link rel="modulepreload" href="app.js?v=20261202160329">
-<link rel="modulepreload" href="engine.js?v=20261202160329">
-<link rel="modulepreload" href="vfx.js?v=20261202160329">
-<link rel="modulepreload" href="props.js?v=20261202160329">
-<link rel="modulepreload" href="sound.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/net.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/gate.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/avatar.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/music.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/account.js?v=20261202160329">
+<link rel="stylesheet" href="../../shared/base.css?v=20261204161550">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261204161550">
+<link rel="stylesheet" href="style.css?v=20261204161550">
+<script src="../../shared/door.js?v=20261204161550" data-door="tower" data-sound="yaoshan-sound" data-wait="../../assets/hp/entry.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261204161550">
+<link rel="modulepreload" href="engine.js?v=20261204161550">
+<link rel="modulepreload" href="vfx.js?v=20261204161550">
+<link rel="modulepreload" href="props.js?v=20261204161550">
+<link rel="modulepreload" href="sound.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/net.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/music.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/account.js?v=20261204161550">
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/uncial-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/wenkai-700.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/notoserif-900.woff2" crossorigin>
-<link rel="stylesheet" href="../../shared/fonts.css?v=20261202160329">
+<link rel="stylesheet" href="../../shared/fonts.css?v=20261204161550">
 </head>
 <body>
 <header class="topbar">
   <a class="tb-name" href="../../" aria-label="Halcyon Days"><img src="../../assets/hp/logo.webp" alt=""><b>Blind Spell</b></a>
-  <span class="tb-stat hp hidden" id="tbHp" title="你的生命"><img class="pi2" src="../../assets/hp/i-hp.webp" alt=""><b></b></span>
-  <span class="tb-stat pts hidden" id="tbPts" title="你的得分"><img class="pi2" src="../../assets/hp/i-score.webp" alt=""><span class="gems"></span></span>
+  <span class="tb-stat hp hidden" id="tbHp" data-tip="生命"><img class="pi2" src="../../assets/hp/i-hp.webp" alt=""><b></b></span>
+  <span class="tb-stat pts hidden" id="tbPts" data-tip="得分"><img class="pi2" src="../../assets/hp/i-score.webp" alt=""><span class="gems"></span></span>
   <span class="tb-mid" id="tbMid"></span>
   <div class="tb-right">
-    <span id="roomTag" class="tb-room hidden"></span>
-    <button id="btnInvite" class="ib hidden" title="复制邀请链接" aria-label="复制邀请链接"><img class="pi2" src="../../assets/hp/i-letter.webp" alt=""></button>
-    <button id="btnLog" class="ib hidden" title="记录" aria-label="记录"><img class="pi2" src="../../assets/hp/i-scroll.webp" alt=""></button>
-    <button id="btnSet" class="ib" title="设置" aria-label="设置"><img class="pi2" src="../../assets/hp/i-gear.webp" alt=""></button>
-    <button id="btnRules" class="ib" title="规则" aria-label="规则"><img class="pi2" src="../../assets/hp/i-book.webp" alt=""></button>
+    <span id="roomTag" class="tb-room hidden" data-tip="房间号"></span>
+    <button id="btnInvite" class="ib hidden" data-tip="邀请" aria-label="邀请"><img class="pi2" src="../../assets/hp/i-letter.webp" alt=""></button>
+    <button id="btnLog" class="ib hidden" data-tip="咒语记录" aria-label="咒语记录"><img class="pi2" src="../../assets/hp/i-scroll.webp" alt=""></button>
+    <button id="btnSet" class="ib" data-tip="设置" aria-label="设置"><img class="pi2" src="../../assets/hp/i-gear.webp" alt=""></button>
+    <button id="btnRules" class="ib" data-tip="规则" aria-label="规则"><img class="pi2" src="../../assets/hp/i-book.webp" alt=""></button>
   </div>
 </header>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -50,44 +62,53 @@
 <div id="status" class="status hidden"></div>
 <main id="app"></main>
 
-<dialog id="facesd">
+<dialog id="facesd" autofocus>
   <h2>肖像</h2>
   <div class="faces"></div>
   <form method="dialog"><button>好了</button></form>
 </dialog>
 
-<dialog id="setd">
+<dialog id="setd" autofocus>
   <h2>设置</h2>
   <label class="setrow"><span>音效</span><input type="checkbox" id="setSnd"><i class="rune"></i></label>
   <label class="setrow"><span>音效音量</span><input type="range" id="setVol" min="0" max="100" step="5"></label>
   <label class="setrow"><span>音乐<small id="setNow"></small></span><input type="checkbox" id="setMus"><i class="rune"></i></label>
   <label class="setrow"><span>音乐音量</span><input type="range" id="setMusVol" min="0" max="100" step="5"></label>
   <p class="setcredit" id="setCredit"></p>
-  <a class="setleave" href="../../">回到小镇</a>
+  <form method="dialog"><a class="dbtn alt" href="../../">回到小镇</a><button>好了</button></form>
+</dialog>
+
+<dialog id="rules" autofocus>
+  <h2>规则</h2>
+  <h3>配置</h3>
+  <p>符石 36 块：1–8 号，n 号有 n 块。每人 6 点生命，面前立 5 块符石，<b>别人看得到，自己看不到</b>。另取 4 块作密藏符石，谁也不看。其余是符石堆。</p>
+  <p>2 人局再正面移出 12 块，3 人局移出 6 块，放在桌上公开。</p>
+  <h3>回合</h3>
+  <p>念一个编号的咒语：</p>
+  <ul>
+    <li><b>面前有这块</b>：生效，这块用掉。可以接着念，编号不能比上一个小；也可以结束回合。</li>
+    <li><b>没有</b>：反噬，-1 生命，回合结束。1 号反噬掷骰，-1 到 -3。</li>
+    <li>每回合至少念一次。回合结束，从符石堆补到 5 块。</li>
+  </ul>
+  <table class="rt"></table>
+  <h3>轮末</h3>
+  <p>有人生命归零，或有人用完面前的符石，本轮结束。<b>结束本轮的施法者活着，得 3 分</b>；其他活着的人各 1 分。4 号取走的密藏符石，活到轮末每块 +1 分。</p>
+  <h3>胜负</h3>
+  <p>先到 8 分获胜。同分比最后一轮得分，再比剩余生命。</p>
+  <h3>进阶</h3>
+  <p>开局每人二选一，拿一个天赋。一回合成功施放 3 次，+1 分。</p>
+  <h3>段位</h3>
+  <p>赢一局 +1 星；3 人以上垫底 -1 星。3 星升一段。</p>
+  <h3>操作</h3>
+  <p>点牌，再点「施放」；或者把牌往上拖出去。点头像扔道具。</p>
+  <form method="dialog"><button>好了</button></form>
+</dialog>
+<dialog id="logd" autofocus>
+  <h2>咒语记录</h2>
+  <ol></ol>
   <form method="dialog"><button>好了</button></form>
 </dialog>
 
-<dialog id="rules">
-  <h2>规则</h2>
-  <p>每人 6 点生命，面前立着 5 块符石，<b>别人看得到，你自己看不到</b>。符石有 1–8 号，n 号有 n 块，共 36 块。另有 4 块密藏符石谁也看不到，剩下的是符石堆。</p>
-  <p>轮到你时，念一个编号的咒语：</p>
-  <ul>
-    <li>你面前真有这块符石：咒语生效，这块符石用掉。可以接着施法，但编号不能比上一个小；也可以结束回合。</li>
-    <li>没有：咒语反噬，-1 生命，回合结束。1 号反噬要掷骰，-1 到 -3 生命。</li>
-    <li>每回合至少施放一次。回合结束从符石堆补满 5 块。</li>
-  </ul>
-  <table class="rt"></table>
-  <p>有人生命归零，或有人用完了面前的符石，这一轮就结束。<b>结束这一轮的施法者（自己还活着）得 3 分，其他活着的人各 1 分</b>；用 4 号取走的密藏符石，活到轮末每块再 +1。先到 8 分的人获胜；同分先比最后一轮得分，再比剩余生命。</p>
-  <p>2 人局正面移出 12 块、3 人局移出 6 块符石，放在桌上大家都看得到。</p>
-  <p class="muted">操作：点一张咒语牌再点「施放」，或者直接把牌往上拖出去。点别人的头像可以扔道具。</p>
-  <form method="dialog"><button>知道了</button></form>
-</dialog>
-<dialog id="logd">
-  <h2>记录</h2>
-  <ol></ol>
-  <form method="dialog"><button>关闭</button></form>
-</dialog>
-
-<script type="module" src="app.js?v=20261202160329"></script>
+<script type="module" src="app.js?v=20261204161550"></script>
 </body>
 </html>

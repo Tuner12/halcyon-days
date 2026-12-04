@@ -1,8 +1,8 @@
 // 德州扑克 · 房间：房主浏览器做裁判、心跳、掉线检测、道具转发，外加机器人。
 // 和 shared/room.js 同一套协议，多了两件事：机器人不发消息、不算掉线；轮到机器人时由房主页面替它决策。
-import { hostRoom, joinRoom } from '../../shared/net.js?v=20261202160329';
-import * as engine from './engine.js?v=20261202160329';
-import { decide, BOT_NAMES, BOT_FACES } from './bots.js?v=20261202160329';
+import { hostRoom, joinRoom } from '../../shared/net.js?v=20261204161550';
+import * as engine from './engine.js?v=20261204161550';
+import { decide, BOT_NAMES, BOT_FACES } from './bots.js?v=20261204161550';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 
@@ -111,7 +111,7 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
     hello();
     setInterval(() => {
       if (!got) hello(); else net.send({ t: 'ping' });
-      onStatus(got && Date.now() - lastHost > 13000 ? '房主掉线了，等房主回来' : '');
+      onStatus(got && Date.now() - lastHost > 13000 ? '房主掉线，等待重连…' : '');
     }, 3000);
   }
 
@@ -148,6 +148,6 @@ export function runTable({ prefix, room, me, ident, onView, onStatus, onFx, onEr
     get state() { return st; },
   };
   onApi(api);
-  api.ready = (isHost ? startHost() : startGuest()).catch((e) => onStatus('连不上联机服务：' + (e.message || e) + '，检查网络后刷新'));
+  api.ready = (isHost ? startHost() : startGuest()).catch((e) => (console.error(e), onStatus('连不上牌桌，刷新重试')));
   return api;
 }

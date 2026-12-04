@@ -33,7 +33,7 @@ export function myId() {
 let mqttLoading = null;
 const mqttReady = () => (window.mqtt ? Promise.resolve() : (mqttLoading ||= new Promise((resolve, reject) => {
   const s = document.createElement('script');
-  s.src = new URL('./mqtt.min.js?v=20261202160329', import.meta.url).href;
+  s.src = new URL('./mqtt.min.js?v=20261204161550', import.meta.url).href;
   s.onload = () => (window.mqtt ? resolve() : reject(new Error('联机库没有加载成功')));
   s.onerror = () => { mqttLoading = null; reject(new Error('联机库没有加载成功')); };
   document.head.append(s);
@@ -73,7 +73,7 @@ function multiConnect(topics, onMsg, onStatus) {
   function report() {
     const up = clients.filter((c) => c.connected).length;
     if (up) { wasUp = true; onStatus?.(''); }
-    else onStatus?.(wasUp ? '网络断开，正在重连…' : '正在连接联机中继…');
+    else onStatus?.(wasUp ? '断线，重连中…' : '连接中…');
   }
   // 手机切回前台时立刻尝试重连
   const kick = () => clients.forEach((c) => { if (!c.connected && !c.reconnecting) c.reconnect(); });
@@ -98,7 +98,7 @@ function multiConnect(topics, onMsg, onStatus) {
 export async function hostRoom(code, { onMessage, onStatus }) {
   await mqttReady();
   const base = `${NS}/${code}`;
-  onStatus?.('正在连接联机中继…');
+  onStatus?.('连接中…');
   const mc = multiConnect([`${base}/up`], (m) => { if (m.from) onMessage(m.from, m); }, onStatus);
   await mc.ready;
   onStatus?.('');
@@ -112,7 +112,7 @@ export async function hostRoom(code, { onMessage, onStatus }) {
 export async function joinRoom(code, id, { onMessage, onStatus }) {
   await mqttReady();
   const base = `${NS}/${code}`;
-  onStatus?.('正在连接联机中继…');
+  onStatus?.('连接中…');
   const mc = multiConnect([`${base}/p/${id}`], onMessage, onStatus);
   await mc.ready;
   onStatus?.('');

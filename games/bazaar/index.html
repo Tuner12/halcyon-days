@@ -3,37 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>集市钟 · Halcyon Days</title>
+<title>德国心脏病 · Halcyon Days</title>
+<meta name="description" content="2–6 人轮流翻牌，同一种货凑满五个就拍铃。">
+<meta name="theme-color" content="#3a2410">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Halcyon Days">
+<meta property="og:title" content="德国心脏病 · Halcyon Days">
+<meta property="og:description" content="2–6 人轮流翻牌，同一种货凑满五个就拍铃。">
+<meta property="og:url" content="https://tuner12.github.io/halcyon-days/games/bazaar/">
+<meta property="og:image" content="https://tuner12.github.io/halcyon-days/assets/og/bazaar.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tuner12.github.io/halcyon-days/assets/og/bazaar.jpg">
 <link rel="icon" href="../../assets/bazaar/logo-64.png">
 <link rel="apple-touch-icon" href="../../assets/bazaar/logo.png">
 <link rel="preload" as="image" href="../../assets/doors/bazaar-l.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="../../assets/doors/bazaar-r.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="../../assets/gate/bazaar-scene.webp" fetchpriority="high">
-<link rel="stylesheet" href="../../shared/base.css?v=20261202160329">
-<link rel="stylesheet" href="../../shared/gate.css?v=20261202160329">
-<link rel="stylesheet" href="style.css?v=20261202160329">
-<script src="../../shared/door.js?v=20261202160329" data-door="bazaar" data-sound="bazaar-sound" data-wait="../../assets/gate/bazaar-scene.webp" data-ready="#app > *"></script>
-<link rel="modulepreload" href="app.js?v=20261202160329">
-<link rel="modulepreload" href="engine.js?v=20261202160329">
-<link rel="modulepreload" href="sound.js?v=20261202160329">
-<link rel="modulepreload" href="vfx.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/net.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/gate.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/avatar.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/account.js?v=20261202160329">
-<link rel="modulepreload" href="../../shared/music.js?v=20261202160329">
-<link rel="modulepreload" href="../yaoshan/props.js?v=20261202160329">
-<link rel="modulepreload" href="../yaoshan/sound.js?v=20261202160329">
-<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261202160329">
+<link rel="stylesheet" href="../../shared/base.css?v=20261204161550">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261204161550">
+<link rel="stylesheet" href="style.css?v=20261204161550">
+<script src="../../shared/door.js?v=20261204161550" data-door="bazaar" data-sound="bazaar-sound" data-wait="../../assets/gate/bazaar-scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261204161550">
+<link rel="modulepreload" href="engine.js?v=20261204161550">
+<link rel="modulepreload" href="sound.js?v=20261204161550">
+<link rel="modulepreload" href="vfx.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/net.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/account.js?v=20261204161550">
+<link rel="modulepreload" href="../../shared/music.js?v=20261204161550">
+<link rel="modulepreload" href="../yaoshan/props.js?v=20261204161550">
+<link rel="modulepreload" href="../yaoshan/sound.js?v=20261204161550">
+<link rel="modulepreload" href="../yaoshan/vfx.js?v=20261204161550">
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/uncial-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/wenkai-700.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/notoserif-900.woff2" crossorigin>
-<link rel="stylesheet" href="../../shared/fonts.css?v=20261202160329">
+<link rel="stylesheet" href="../../shared/fonts.css?v=20261204161550">
 </head>
 <body>
 <header class="topbar">
   <a class="tb-name" href="../../" title="回到小镇"><img src="../../assets/bazaar/logo-64.webp" alt=""><b>Bazaar Bell</b></a>
-  <span class="tb-stat hidden" id="tbCards" title="你手里的牌"><img src="../../assets/bazaar/back-s.webp" alt=""><b></b></span>
   <span class="tb-mid" id="tbMid"></span>
   <div class="tb-right">
     <span id="roomTag" class="tb-room hidden" title="房间号"></span>
@@ -48,35 +59,35 @@
 
 <dialog id="rules">
   <h2>规则</h2>
-  <div class="faces" id="ruleFaces"></div>
-  <p>鱼、面包、卷心菜、线团四种货，每张牌上画 1 到 5 个。开局每人一叠，扣着放。</p>
-  <p>轮流翻开自己那叠最上面一张，压在自己面前。桌上每人最上面那张里，某一种货加起来<b>正好 5 个</b>，马上敲钟。</p>
-  <p>谁先敲看各人自己的反应快慢，不看网络先到后到。敲对的人收走桌上所有明牌；敲错的人给其他每人一张。牌还没翻开就敲，算抢跑。</p>
-  <p>轮到你翻牌时手里没牌，或者罚牌罚空了，就出局。剩到最后的人赢；翻满 240 张还没分出来就收摊，手里加面前的牌最多的人赢。</p>
-  <p class="keys"><kbd>空格</kbd> 敲钟　<kbd>回车</kbd> 翻牌</p>
-  <form method="dialog"><button class="btn">知道了</button></form>
+  <ol class="steps" id="ruleSteps">
+    <li><span class="ill" data-ill="flip"></span><b>翻</b><p>轮到你，翻开一张压在面前</p></li>
+    <li><span class="ill" data-ill="five"></span><b>凑</b><p>各家最上面那张，同种货正好 5 个</p></li>
+    <li><span class="ill" data-ill="ring"></span><b>敲</b><p>抢先敲钟，桌上明牌全归你</p></li>
+    <li><span class="ill" data-ill="pay"></span><b>罚</b><p>敲错、抢跑，每人赔一张</p></li>
+    <li><span class="ill" data-ill="out"></span><b>出局</b><p>该翻没牌，或者赔光</p></li>
+    <li><span class="ill" data-ill="win"></span><b>赢</b><p>剩到最后；翻满 240 张收摊，牌多的赢</p></li>
+  </ol>
+  <p class="keys"><kbd>空格</kbd> 敲钟<i></i><kbd>回车</kbd> 翻牌</p>
+  <form method="dialog"><button class="btn">收起</button></form>
 </dialog>
 <dialog id="setd">
   <h2>设置</h2>
-  <label class="setrow"><span>音效</span><input type="checkbox" id="setSnd"><img class="bell" src="../../assets/tavern/i-bell.webp" alt=""></label>
-  <label class="setrow"><span>音效音量</span><input type="range" id="setVol" min="0" max="100" step="5"></label>
-  <label class="setrow"><span>音乐<small id="setNow"></small></span><input type="checkbox" id="setMus"><img class="bell" src="../../assets/tavern/i-bell.webp" alt=""></label>
-  <label class="setrow"><span>音乐音量</span><input type="range" id="setMusVol" min="0" max="100" step="5"></label>
+  <div class="setrow"><label class="tog"><input type="checkbox" id="setSnd" aria-label="音效"><img src="../../assets/tavern/i-bell.webp" alt=""></label><span class="lbl">音效</span><input type="range" id="setVol" min="0" max="100" step="5" aria-label="音效音量"></div>
+  <div class="setrow"><label class="tog"><input type="checkbox" id="setMus" aria-label="音乐"><img src="../../assets/tavern/i-bell.webp" alt=""></label><span class="lbl">音乐<small id="setNow"></small></span><input type="range" id="setMusVol" min="0" max="100" step="5" aria-label="音乐音量"></div>
   <p class="setcredit" id="setCredit"></p>
-  <a class="setleave" href="../../">回到小镇</a>
-  <form method="dialog"><button class="btn">好了</button></form>
+  <form method="dialog" class="foot"><a class="btn plank" href="../../">回到小镇</a><button class="btn">收起</button></form>
 </dialog>
 <dialog id="avd">
-  <h2>我的形象</h2>
+  <h2>形象</h2>
   <div class="avwrap"></div>
-  <form method="dialog"><button class="btn">好了</button></form>
+  <form method="dialog"><button class="btn">收起</button></form>
 </dialog>
 <dialog id="logd">
   <h2>记录</h2>
   <ol></ol>
-  <form method="dialog"><button class="btn">关闭</button></form>
+  <form method="dialog"><button class="btn">收起</button></form>
 </dialog>
 
-<script type="module" src="app.js?v=20261202160329"></script>
+<script type="module" src="app.js?v=20261204161550"></script>
 </body>
 </html>

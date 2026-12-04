@@ -2,14 +2,14 @@
 
 export const SPELLS = [
   null,
-  { n: 1, name: '厉火咒', en: 'Fiendfyre', emoji: '🔥', desc: '掷骰 1–3，其他人各失去相应生命。反噬时自己承受', color: '#d9541e', kind: 'all' },
-  { n: 2, name: '神锋无影', en: 'Sectumsempra', emoji: '🗡️', desc: '其他人各 -1 生命，你 +1 生命', color: '#7b3a9e', kind: 'drain' },
-  { n: 3, name: '呼神护卫', en: 'Expecto Patronum', emoji: '🦌', desc: '掷骰 1–3，你回复相应生命', color: '#5f88bf', kind: 'heal' },
-  { n: 4, name: '飞来咒', en: 'Accio', emoji: '🪄', desc: '取走一块密藏符石。轮末你还活着，每块 +1 分', color: '#b8901f', kind: 'steal' },
-  { n: 5, name: '霹雳爆炸', en: 'Bombarda', emoji: '💥', desc: '上家和下家各 -1 生命', color: '#9a5f2e', kind: 'both' },
-  { n: 6, name: '昏昏倒地', en: 'Stupefy', emoji: '⚡', desc: '下家 -1 生命', color: '#c42a2a', kind: 'next' },
-  { n: 7, name: '统统石化', en: 'Petrificus Totalus', emoji: '🗿', desc: '上家 -1 生命', color: '#2a8f7c', kind: 'prev' },
-  { n: 8, name: '愈合如初', en: 'Episkey', emoji: '✨', desc: '你 +1 生命', color: '#c4618a', kind: 'self' },
+  { n: 1, name: '厉火咒', en: 'Fiendfyre', desc: '掷骰 1–3，其他人各失去相应生命。反噬时自己承受', color: '#d9541e', kind: 'all' },
+  { n: 2, name: '神锋无影', en: 'Sectumsempra', desc: '其他人各 -1 生命，你 +1 生命', color: '#7b3a9e', kind: 'drain' },
+  { n: 3, name: '呼神护卫', en: 'Expecto Patronum', desc: '掷骰 1–3，你回复相应生命', color: '#5f88bf', kind: 'heal' },
+  { n: 4, name: '飞来咒', en: 'Accio', desc: '取走一块密藏符石。轮末你还活着，每块 +1 分', color: '#b8901f', kind: 'steal' },
+  { n: 5, name: '霹雳爆炸', en: 'Bombarda', desc: '上家和下家各 -1 生命', color: '#9a5f2e', kind: 'both' },
+  { n: 6, name: '昏昏倒地', en: 'Stupefy', desc: '下家 -1 生命', color: '#c42a2a', kind: 'next' },
+  { n: 7, name: '统统石化', en: 'Petrificus Totalus', desc: '上家 -1 生命', color: '#2a8f7c', kind: 'prev' },
+  { n: 8, name: '愈合如初', en: 'Episkey', desc: '你 +1 生命', color: '#c4618a', kind: 'self' },
 ];
 const die = () => 1 + Math.floor(Math.random() * 3);
 
@@ -149,8 +149,8 @@ export function act(st, pid, a) {
   switch (a.type) {
     case 'join': {
       if (i >= 0) { st.players[i].name = a.name || st.players[i].name; if (a.stars != null) st.players[i].stars = Math.max(0, Math.min(99, a.stars | 0)); if (/^\d{6}$/.test(a.av || '')) st.players[i].av = a.av; return null; }
-      if (st.phase !== 'lobby') return '游戏已开始，无法加入';
-      if (st.players.length >= MAX_P) return '房间已满';
+      if (st.phase !== 'lobby') return '牌局已经开始';
+      if (st.players.length >= MAX_P) return '房间满了';
       st.players.push({ id: pid, name: (a.name || '玩家').slice(0, 10), hp: MAX_HP, score: 0, hand: [], owl: [], stars: Math.max(0, Math.min(99, a.stars | 0)), av: /^\d{6}$/.test(a.av || '') ? a.av : '', bot: String(pid).startsWith('bot_') });
       log(st, `${st.players.at(-1).name} 进来了`, 'sys');
       return null;
