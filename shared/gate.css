@@ -86,3 +86,13 @@ html:not(.door-shut):not(.door-opening) .g-title { animation: g-title .5s ease-o
 /* 门推开时镜头往前走：门后的房间从稍远处迎上来（和门的镜头前推是同一个动作） */
 html.door-opening .g-scene { animation: g-enter 1.25s cubic-bezier(.35, 0, .2, 1) both; will-change: transform; }
 @keyframes g-enter { 0%, 12% { scale: .9; } 100% { scale: 1; } }
+
+/* 谁是卧底：镇公所顶上的阁楼。紫丝绒挂旗上是标题，桌上摊开的书左页名字、右页房间号，桌前挂着的瓷面具是开一桌 */
+.gate.undercover { --g-img: url(../assets/undercover/scene.webp); --g-strip: .42;
+  --g-title-x: 50; --g-title-y: 23.5; --g-title-size: 3.9em; --g-title: #ffd98a; --g-title-edge: #2a0614;
+  --g-name-x: 41.6; --g-name-y: 62; --g-name-w: 13; --g-name-size: 2.5em; --g-ink: #3a1a0c;
+  --g-code-x: 58.6; --g-code-y: 61; --g-code-w: 12; --g-code-size: 2.1em;
+  --g-seal-x: 63.5; --g-seal-y: 70.2; --g-seal-d: 3.4;
+  --g-go-x: 50; --g-go-y: 88.6; --g-go-w: 7; --g-go-h: 8.5; --g-go-size: 1.6em; --g-glow-d: 210%;
+  --g-go-ink: #ffe9b0; --g-go-edge: #2a0816; --g-glow: rgba(255, 206, 120, .8); }
+.gate.undercover .g-go b { translate: 0 -2.3em; filter: drop-shadow(0 .06em 0 rgba(30, 6, 10, .95)) drop-shadow(0 0 .25em rgba(30, 6, 10, .8)); }

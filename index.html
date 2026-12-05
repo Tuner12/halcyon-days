@@ -22,8 +22,8 @@
 <link rel="preload" as="image" href="assets/town.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/notoserif-900.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/uncial-400.woff2" crossorigin>
-<link rel="stylesheet" href="shared/fonts.css?v=20261204170214">
-<link rel="stylesheet" href="shared/base.css?v=20261204170214">
+<link rel="stylesheet" href="shared/fonts.css?v=20261205175353">
+<link rel="stylesheet" href="shared/base.css?v=20261205175353">
 <style>
   :root { --title: "Noto Serif SC", "Songti SC", serif; --bar: 50px; }
   html, body { height: 100%; overflow: hidden; background: #1b1512; }
@@ -53,7 +53,7 @@
   @media (hover: hover) { .pick button:hover:not(:disabled) { background: rgba(255, 214, 120, .16); box-shadow: inset 0 0 0 1px rgba(255, 220, 140, .7); transform: translateX(-2px); } }
   .pick button:active:not(:disabled) { transform: translateX(-2px) scale(.96); background: rgba(255, 214, 120, .24); transition-duration: .06s; }
   .pick.on button { animation: pickrow .32s cubic-bezier(.2, 1.3, .4, 1) both; }
-  .pick.on button:nth-of-type(2) { animation-delay: .04s; } .pick.on button:nth-of-type(3) { animation-delay: .08s; } .pick.on button:nth-of-type(4) { animation-delay: .12s; }
+  .pick.on button:nth-of-type(2) { animation-delay: .04s; } .pick.on button:nth-of-type(3) { animation-delay: .08s; } .pick.on button:nth-of-type(4) { animation-delay: .12s; } .pick.on button:nth-of-type(5) { animation-delay: .16s; }
   @keyframes pickrow { from { opacity: 0; transform: translateX(14px); } }
   .pick.out { display: flex; pointer-events: none; animation: pickout .16s ease-in forwards; }
   @keyframes pickout { to { opacity: 0; transform: translateY(-6px) scaleY(.92); } }
@@ -257,7 +257,7 @@
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
     <button>加入</button>
-    <div class="pick" id="pick"><b>哪一桌？</b><button type="button" data-g="yaoshan"><img src="assets/hp/icon-64.png" alt="">盲咒</button><button type="button" data-g="holdem"><img src="assets/council/icon-64.png" alt="">德州扑克</button><button type="button" data-g="tavern"><img src="assets/tavern/logo-64.webp" alt="">大话酒馆</button><button type="button" data-g="bazaar"><img src="assets/bazaar/logo-64.webp" alt="">德国心脏病</button></div>
+    <div class="pick" id="pick"><b>哪一桌？</b><button type="button" data-g="yaoshan"><img src="assets/hp/icon-64.png" alt="">盲咒</button><button type="button" data-g="holdem"><img src="assets/council/icon-64.png" alt="">德州扑克</button><button type="button" data-g="tavern"><img src="assets/tavern/logo-64.webp" alt="">大话酒馆</button><button type="button" data-g="bazaar"><img src="assets/bazaar/logo-64.webp" alt="">德国心脏病</button><button type="button" data-g="undercover"><img src="assets/undercover/logo-64.webp" alt="">谁是卧底</button></div>
   </form>
   <button class="mus" id="mus" type="button" aria-label="背景音乐" title="背景音乐"><svg viewBox="0 0 32 32"><path d="M12 22.5V8.5l12-3v13"/><circle cx="9" cy="22.5" r="3.4"/><circle cx="21" cy="18.5" r="3.4"/><path class="x" d="M6 6l20 20"/></svg></button>
   <button class="acct guest" id="acct" type="button"><span class="face"></span><span class="nm">登录</span></button>
@@ -279,10 +279,11 @@
     { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', door: 'council', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
     { id: 'tavern', sign: 'barrel', name: '大话酒馆', sub: '酒馆', href: 'games/tavern/', door: 'tavern', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
     { id: 'bazaar', sign: 'bell', name: '德国心脏病', sub: '集市', href: 'games/bazaar/', door: 'bazaar', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
+    { id: 'undercover', sign: 'plank', name: '谁是卧底', sub: '阁楼', href: 'games/undercover/', door: 'attic', x: 29, y: 12, w: 12, h: 18, sx: 46, sy: 104 },
   ];
   const SMOKE = [[90, 38.5], [45, 30.5], [69.5, 36], [47.5, 4.5 + 26]];
   const GLINT = [[11.8, 10.5], [85, 61], [93, 52.5]];
-  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/', icon: 'assets/hp/icon-64.png' }, holdem: { name: '德州扑克', path: 'games/holdem/', icon: 'assets/council/icon-64.png' }, tavern: { name: '大话酒馆', path: 'games/tavern/', icon: 'assets/tavern/logo-64.webp' }, bazaar: { name: '德国心脏病', path: 'games/bazaar/', icon: 'assets/bazaar/logo-64.webp' } };
+  const GAMES = { yaoshan: { name: '盲咒', path: 'games/yaoshan/', icon: 'assets/hp/icon-64.png' }, holdem: { name: '德州扑克', path: 'games/holdem/', icon: 'assets/council/icon-64.png' }, tavern: { name: '大话酒馆', path: 'games/tavern/', icon: 'assets/tavern/logo-64.webp' }, bazaar: { name: '德国心脏病', path: 'games/bazaar/', icon: 'assets/bazaar/logo-64.webp' } , undercover: { name: '谁是卧底', path: 'games/undercover/', icon: 'assets/undercover/logo-64.webp' } };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const map = document.getElementById('map');
@@ -312,7 +313,7 @@
     setTimeout(() => { location.href = a.href; }, 380);
   }));
   // 首页空下来以后，把盲咒第一帧要用的东西先取回来：手机上没有“鼠标靠近”，点下去那一刻才开始取就晚了
-  const WARM = ['shared/base.css?v=20261204170214', 'shared/gate.css?v=20261204170214', 'shared/door.js?v=20261204170214', 'games/yaoshan/style.css?v=20261204170214', 'games/yaoshan/app.js?v=20261204170214', 'games/yaoshan/engine.js?v=20261204170214', 'games/yaoshan/vfx.js?v=20261204170214', 'games/yaoshan/props.js?v=20261204170214', 'games/yaoshan/sound.js?v=20261204170214', 'shared/net.js?v=20261204170214', 'shared/gate.js?v=20261204170214', 'shared/avatar.js?v=20261204170214', 'shared/account.js?v=20261204170214',
+  const WARM = ['shared/base.css?v=20261205175353', 'shared/gate.css?v=20261205175353', 'shared/door.js?v=20261205175353', 'games/yaoshan/style.css?v=20261205175353', 'games/yaoshan/app.js?v=20261205175353', 'games/yaoshan/engine.js?v=20261205175353', 'games/yaoshan/vfx.js?v=20261205175353', 'games/yaoshan/props.js?v=20261205175353', 'games/yaoshan/sound.js?v=20261205175353', 'shared/net.js?v=20261205175353', 'shared/gate.js?v=20261205175353', 'shared/avatar.js?v=20261205175353', 'shared/account.js?v=20261205175353',
     'assets/doors/tower-l.jpg', 'assets/doors/tower-r.jpg', 'assets/hp/entry.webp', 'assets/hp/logo.webp'];
   const warm = () => WARM.forEach((u) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.append(l); });
   addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm, { timeout: 2500 }), { once: true });
@@ -372,6 +373,7 @@
     if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
     if (code.length === 5 && code[0] === 'T') return enter('tavern', code);
     if (code.length === 5 && code[0] === 'B') return enter('bazaar', code);
+    if (code.length === 5 && code[0] === 'U') return enter('undercover', code);
     pick.classList.remove('out'); pick.classList.add('on');
     pick.querySelectorAll('button').forEach((b) => b.onclick = () => enter(b.dataset.g, code));
   };
@@ -390,9 +392,9 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 </script>
 <script type="module">
-  import { currentAccount, register, login, logout } from './shared/account.js?v=20261204170214';
-  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261204170214';
-  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261204170214';
+  import { currentAccount, register, login, logout } from './shared/account.js?v=20261205175353';
+  import { avatarUrl, myAvatar } from './shared/avatar.js?v=20261205175353';
+  import { startMusic, musicOn, setMusicOn, nowPlaying, onMusicChange, MUSIC_CREDIT } from './shared/music.js?v=20261205175353';
   // 背景音乐：小镇的两首；顶栏按钮开关，鼠标停上去显示曲名和致谢
   const musBtn = document.getElementById('mus');
   const paintMus = () => { musBtn.classList.toggle('off', !musicOn()); musBtn.classList.toggle('playing', musicOn() && !!nowPlaying()); musBtn.title = (musicOn() && nowPlaying() ? nowPlaying() + ' · ' : '') + MUSIC_CREDIT; };

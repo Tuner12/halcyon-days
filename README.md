@@ -5,7 +5,7 @@
 <h1 align="center">Halcyon Days</h1>
 
 <p align="center">
-  Four multiplayer card and dice games for a small group of friends, played in the browser.<br>
+  Five multiplayer party games for a small group of friends, played in the browser.<br>
   It is a static site on GitHub Pages; players connect through public MQTT relays.
 </p>
 
@@ -32,6 +32,8 @@
 The front page is a painted map of a town, and each building on it opens one game. Clicking a building zooms in on it and plays a door-opening transition into that game's lobby. On a phone the map scrolls sideways.
 
 To play, open a table and send the five-letter room code to your friends. Empty seats can be filled with bots. The room-code box in the top bar works for every game: the first letter of the code says which game the room belongs to.
+
+A table stays together across games. The host can switch the whole table to another game from the top bar, and everyone at the table follows into the new game with the same four-letter table number. Anyone opening an old link later is sent to whatever game the table is playing now.
 
 <p align="center">
   <img src="docs/readme/gates.jpg" alt="The four entrances" width="100%">
@@ -62,11 +64,20 @@ To play, open a table and send the five-letter room code to your friends. Empty 
       <p>A bluffing game over tavern cards: play one to three face down and swear they match the round's card, or flip the last player's cards and call them a liar. Whoever was wrong spins a six-chamber revolver. The last player left wins.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/play-bazaar.jpg" alt="Bazaar Bell">
-      <h3>Bazaar Bell · 德国心脏病</h3>
+      <img src="docs/readme/play-bazaar.jpg" alt="Heart Attack">
+      <h3>Heart Attack · 德国心脏病</h3>
       <sup><b>2–6 players</b> · room codes <code>B····</code> · <code>games/bazaar/</code></sup>
       <p>Players flip market cards in turn: fish, bread, cabbages, yarn. When any good shows exactly five, slam the bell. A correct ring takes the cards on the table; a wrong one pays a card to every other player. Reaction time is measured on each player's own device, so a slow connection doesn't decide who rang first.</p>
     </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/play-undercover.jpg" alt="Odd One Out">
+      <h3>Odd One Out · 谁是卧底</h3>
+      <sup><b>3–10 players</b> · room codes <code>U····</code> · <code>games/undercover/</code></sup>
+      <p>Everyone gets a word, but one or more players hold a different word that is very close to it: dumplings and wontons, soy milk and milk. Take turns describing your word, then vote someone out. Before each game the host picks a category, from food to campus life to internet slang.</p>
+    </td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -84,7 +95,7 @@ There is no game server. Each table is refereed by the **host's browser**, and e
 
 - **The host referees.** The host runs the rules engine, the bots and the turn timers, and sends each seat only what that seat is allowed to see. The table state is saved in the host's browser, so a host who refreshes the page picks up where they left off.
 - **Three relays.** Every message is sent through three public brokers and de-duplicated on arrival, so the game keeps going if one of them drops messages.
-- **Reaction timing.** In Bazaar Bell each client times its own reaction from the moment the card appears on its screen. The host waits for a short window sized to each remote player's recent round-trip time, then awards the bell to the fastest reaction.
+- **Reaction timing.** In Heart Attack each client times its own reaction from the moment the card appears on its screen. The host waits for a short window sized to each remote player's recent round-trip time, then awards the bell to the fastest reaction.
 - **Local accounts.** The name, portrait and rank you choose are stored in this browser: the password is a salted SHA-256 hash in `localStorage`. Several people can keep accounts on one device. Nothing leaves the browser.
 - **Loading.** The first screen's art is preloaded, fonts are self-hosted subsets containing only the characters the site uses, and a service worker caches each file by content hash, so a new release only downloads the files that changed.
 - **Music.** Web Audio crossfades between a lobby track, an in-game track and a tenser track once someone is close to winning, and ends on a short win or loss cue.
@@ -97,9 +108,11 @@ games/
   yaoshan/            Blind Spell       engine.js · app.js · vfx.js · sound.js · props.js
   holdem/             Texas hold'em     engine.js · host.js · bots.js · app.js
   tavern/             Tall Tales        engine.js · app.js · vfx.js
-  bazaar/             Bazaar Bell       engine.js · app.js · vfx.js · sound.js
+  bazaar/             Heart Attack      engine.js · app.js · vfx.js · sound.js
+  undercover/         Odd One Out       engine.js · app.js · words.js · vfx.js · sound.js
 shared/
   net.js              MQTT transport: three relays, message de-duplication
+  party.js            keeps a table together when the host switches games
   room.js             generic host-referee room: heartbeats, reconnects, saved state
   gate.js · door.js   scene entrances and the door-opening transition
   account.js          local accounts (salted hashes in localStorage)
@@ -128,7 +141,7 @@ http://localhost:8781/games/tavern/?room=T1234&as=Bob
 
 | Command | What it does |
 |---|---|
-| `node tools/sim-yaoshan.mjs` | Thousands of random games against the rules engine (also `sim-holdem`, `sim-tavern`, `sim-bazaar`). Should finish with zero errors. |
+| `node tools/sim-yaoshan.mjs` | Thousands of random games against the rules engine (also `sim-holdem`, `sim-tavern`, `sim-bazaar`, `sim-undercover`). Should finish with zero errors. |
 | `node tools/smoke.mjs <out> [url] [w] [h] [games]` | Headless Chrome walks entrance → lobby → first move for each game and screenshots every step. Try `390 844` for phone size. |
 | `node tools/text-audit.mjs [url] [game\|all] <out>` | Flags any text rendered below 12px or falling back to a system font. |
 | `node tools/music-flow.mjs [url]` | Plays a full Blind Spell game and logs which track was playing at each moment. |

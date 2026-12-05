@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>谁是卧底 · Halcyon Days</title>
+<meta name="description" content="3–10 人，每人一个词，卧底的词和大家的只差一点。">
+<meta name="theme-color" content="#2a0f1c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Halcyon Days">
+<meta property="og:title" content="谁是卧底 · Halcyon Days">
+<meta property="og:description" content="3–10 人，每人一个词，卧底的词和大家的只差一点。">
+<meta property="og:url" content="https://tuner12.github.io/halcyon-days/games/undercover/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/undercover/logo-64.png">
+<link rel="apple-touch-icon" href="../../assets/undercover/logo.png">
+<link rel="preload" as="image" href="../../assets/doors/attic-l.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/doors/attic-r.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../../assets/undercover/scene.webp" fetchpriority="high">
+<link rel="stylesheet" href="../../shared/base.css?v=20261205175353">
+<link rel="stylesheet" href="../../shared/gate.css?v=20261205175353">
+<link rel="stylesheet" href="style.css?v=20261205175353">
+<script src="../../shared/door.js?v=20261205175353" data-door="attic" data-sound="undercover-sound" data-wait="../../assets/undercover/scene.webp" data-ready="#app > *"></script>
+<link rel="modulepreload" href="app.js?v=20261205175353">
+<link rel="modulepreload" href="engine.js?v=20261205175353">
+<link rel="modulepreload" href="words.js?v=20261205175353">
+<link rel="modulepreload" href="sound.js?v=20261205175353">
+<link rel="modulepreload" href="vfx.js?v=20261205175353">
+<link rel="modulepreload" href="../../shared/net.js?v=20261205175353">
+<link rel="modulepreload" href="../../shared/gate.js?v=20261205175353">
+<link rel="modulepreload" href="../../shared/party.js?v=20261205175353">
+<link rel="modulepreload" href="../../shared/avatar.js?v=20261205175353">
+<link rel="modulepreload" href="../../shared/account.js?v=20261205175353">
+<link rel="modulepreload" href="../../shared/music.js?v=20261205175353">
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/uncial-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/wenkai-700.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/notoserif-900.woff2" crossorigin>
+<link rel="stylesheet" href="../../shared/fonts.css?v=20261205175353">
+</head>
+<body>
+<header class="topbar">
+  <a class="tb-name" href="../../" title="回到小镇"><img src="../../assets/undercover/logo-64.webp" alt=""><b aria-label="Odd One Out">ODD ONE OUT</b></a>
+  <span class="tb-mid" id="tbMid"></span>
+  <div class="tb-right">
+    <span id="roomTag" class="tb-room hidden" title="房间号"></span>
+    <button id="btnInvite" class="ib hidden" title="复制邀请链接" aria-label="复制邀请链接"><img src="../../assets/tavern/i-letter.webp" alt=""></button>
+    <button id="btnLog" class="ib hidden" title="记录" aria-label="记录"><img src="../../assets/tavern/i-scroll.webp" alt=""></button>
+    <button id="btnRules" class="ib" title="规则" aria-label="规则"><img src="../../assets/tavern/i-book.webp" alt=""></button>
+    <button id="btnSet" class="ib" title="设置" aria-label="设置"><img src="../../assets/tavern/i-gear.webp" alt=""></button>
+  </div>
+</header>
+<div id="status" class="status hidden"></div>
+<main id="app"></main>
+
+<dialog id="rules">
+  <h2>规则</h2>
+  <ol class="steps" id="ruleSteps">
+    <li><span class="ill" data-ill="deal"></span><b>发词</b><p>平民一个词，卧底一个相近的词，白板没有词</p></li>
+    <li><span class="ill" data-ill="say"></span><b>描述</b><p>轮流说一句，别太直白，也别跑太远</p></li>
+    <li><span class="ill" data-ill="vote"></span><b>投票</b><p>都说完了投一个人，票最多的出局，亮身份</p></li>
+    <li><span class="ill" data-ill="tie"></span><b>平票</b><p>平票的人再说一次，只在他们中间投；还平，这轮没人出局</p></li>
+    <li><span class="ill" data-ill="civ"></span><b>平民赢</b><p>卧底和白板全部出局</p></li>
+    <li><span class="ill" data-ill="spy"></span><b>卧底赢</b><p>卧底加白板的人数追上平民</p></li>
+  </ol>
+  <form method="dialog"><button class="btn">收起</button></form>
+</dialog>
+<dialog id="setd">
+  <h2>设置</h2>
+  <div class="setrow"><label class="tog"><input type="checkbox" id="setSnd" aria-label="音效"><img src="../../assets/tavern/i-bell.webp" alt=""></label><span class="lbl">音效</span><input type="range" id="setVol" min="0" max="100" step="5" aria-label="音效音量"></div>
+  <div class="setrow"><label class="tog"><input type="checkbox" id="setMus" aria-label="音乐"><img src="../../assets/tavern/i-bell.webp" alt=""></label><span class="lbl">音乐<small id="setNow"></small></span><input type="range" id="setMusVol" min="0" max="100" step="5" aria-label="音乐音量"></div>
+  <p class="setcredit" id="setCredit"></p>
+  <form method="dialog" class="foot"><a class="btn plank" href="../../">回到小镇</a><button class="btn">收起</button></form>
+</dialog>
+<dialog id="catd">
+  <h2>这一局的词</h2>
+  <div class="cats" id="catList"></div>
+  <form method="dialog"><button class="btn plank">收起</button></form>
+</dialog>
+<dialog id="avd">
+  <h2>形象</h2>
+  <div class="avwrap"></div>
+  <form method="dialog"><button class="btn">收起</button></form>
+</dialog>
+<dialog id="logd">
+  <h2>记录</h2>
+  <ol></ol>
+  <form method="dialog"><button class="btn">收起</button></form>
+</dialog>
+
+<script type="module" src="app.js?v=20261205175353"></script>
+</body>
+</html>

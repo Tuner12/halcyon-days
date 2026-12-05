@@ -1,12 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261204170214';
-import { openPropMenu, playProp } from './props.js?v=20261204170214';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204170214';
-import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261204170214';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
-import { scoped } from '../../shared/account.js?v=20261204170214';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261204170214';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261205175353';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261205175353';
+import { openPropMenu, playProp } from './props.js?v=20261205175353';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205175353';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261205175353';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205175353';
+import { joinParty } from '../../shared/party.js?v=20261205175353';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205175353';
+import { scoped } from '../../shared/account.js?v=20261205175353';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261205175353';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -493,8 +494,13 @@ function renderLobby(v) {
 }
 
 let flagKey = '', comboShown = 0, logKey = '', castShownFor = 0;
-const owlCount = (p) => (Array.isArray(p.owl) ? p.owl.length : p.owl) || 0;
-const owlHtml = (p) => (owlCount(p) ? `<div class="owl">${Array.isArray(p.owl) ? p.owl.map((n) => stone(n, 'xs')).join('') : stoneBack('xs').repeat(p.owl)}</div>` : '');
+// 密藏：飞来咒取走的符石放在取走的人面前。牌局中只有本人看得见正面（view.peek），别人只看得到背面和块数；轮末全亮出来
+const owlHtml = (v, p, mine) => {
+  const arr = Array.isArray(p.owl) ? p.owl : mine ? v.peek || [] : null;
+  const k = arr ? arr.length : p.owl || 0;
+  if (!k) return '';
+  return `<div class="owl ${arr ? 'face' : ''}"><span class="olab">密藏<b>${k}</b></span><span class="ost">${arr ? arr.map((n) => stone(n, 'sec')).join('') : stoneBack('sec').repeat(k)}</span></div>`;
+};
 
 function relOf(v, i) {
   const N = v.players.length;
@@ -527,23 +533,30 @@ function seatHtml(v, i, hp) {
     return html.includes('style="') ? html.replace('style="', `style="${kk};`) : html.replace('<span ', `<span style="${kk}" `);
   };
   const tiles = p.hand ? p.hand.map((n, k) => mark(stone(n), k)).join('') : [...known.map((n) => stone(n, 'known')), ...Array(Math.max(0, p.count - known.length)).fill(stoneBack())].map(mark).join('');
-  const rel = mine ? '你' : relOf(v, i) + (p.bot ? ' · 机器人' : '');
+  const r0 = mine ? '' : relOf(v, i);
+  const rel = mine ? '你' : r0 + (p.bot ? `<i class="botm">${r0 ? ' · ' : ''}机器人</i>` : '');
   const tal = p.talent ? TALENTS[p.talent] : null;
   return `
   <div class="seat ${mine ? 'mine' : ''} ${turn ? 'turn' : ''} ${p.hp <= 0 ? 'ko' : ''} ${p.online ? '' : 'off'}" data-i="${i}">
     <div class="plate">
       ${avatar(p, i)}
       <div class="pinfo">
-        <div class="pname"><b>${esc(p.name)}</b><small>${rel}${p.online ? '' : ' · 掉线'}</small>${tal ? `<span class="talent" data-tip="${tal.desc}">${tal.name}</span>` : ''}</div>
+        <div class="pname"><b>${esc(p.name)}</b><small>${rel}${p.online ? '' : ' · 掉线'}</small>${tal ? `<span class="talent" data-tip="${tal.desc}" style="--ti:url(${HP}tal-${p.talent}.webp)">${tal.name}</span>` : ''}</div>
         ${hpbar(hp, p.maxHp)}
-        ${gemsHtml(p)}
+        <div class="score">${gemsHtml(p)}<b>${p.score}</b></div>
       </div>
       ${turn && !mine ? `<span class="flag ${flagKey === `${v.round}-${i}` ? 'still' : ''}">念咒中</span>` : ''}
     </div>
-    <div class="rack">${tiles || '<span class="none">符石用完了</span>'}${owlHtml(p)}</div>
+    <div class="rack"><span class="hcnt ${mine ? 'mine' : ''}">${cnt}</span><span class="tiles">${tiles}</span>${owlHtml(v, p, mine)}</div>
   </div>`;
 }
 
+// 明置：按编号分组，每组一块符石 + 块数
+const openGroups = (open) => {
+  const c = Array(9).fill(0);
+  open.forEach((n) => c[n]++);
+  return c.map((k, n) => (k ? `<span class="og1">${stone(n)}<b>${k}</b></span>` : '')).join('');
+};
 const KIND = { all: '黑魔法', drain: '黑魔法', heal: '守护咒', steal: '召唤咒', both: '爆破咒', next: '昏迷咒', prev: '石化咒', self: '治疗咒' };
 const hl = (t) => t.replace(/([+\-−]?\d+(?:–\d+)?)/g, '<em>$1</em>');
 function cardInner(s, info) {
@@ -560,7 +573,7 @@ function cardInner(s, info) {
     <span class="ribbon"><span class="cn">${s.name}</span></span>
     <span class="type">${KIND[s.kind]}</span>
     <span class="no"><span>${s.n}</span></span>
-    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}"><b>${info.used + info.seen}</b>/${s.n}</span>` : ''}
+    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}"><i></i><b>${info.unknown}</b></span>` : ''}
     <span class="cd"><span>${hl(s.desc)}</span></span>
     ${info ? `<span class="pips">${pips}</span>` : ''}`;
 }
@@ -637,9 +650,9 @@ function renderGame(v) {
     <div class="opps" style="--n:${opp.length}">${opp.map((i) => seatHtml(v, i, shown[i])).join('')}</div>
     <div class="stage">
       <div class="piles">
-        <div class="pile"><div class="stk">${stoneBack('sm').repeat(Math.min(3, v.poolCount))}</div><span>符石堆 <b>${v.poolCount}</b></span></div>
-        <div class="pile secret"><div class="row2">${stoneBack('sm').repeat(v.secretCount) || '<i class="nil">空</i>'}</div><span>密藏 <b>${v.secretCount}</b></span></div>
-        ${v.open?.length ? `<div class="pile"><div class="row2">${v.open.map((n) => stone(n, 'sm')).join('')}</div><span>明置</span></div>` : ''}
+        <div class="pile pool"><div class="stk" style="--k:${Math.min(5, Math.ceil(v.poolCount / 4))}">${stoneBack().repeat(Math.min(5, Math.ceil(v.poolCount / 4)))}</div><div class="pn ${v.poolCount ? '' : 'nil'}"><small>牌堆</small><b>${v.poolCount}</b></div></div>
+        <div class="pile secret"><div class="stk" style="--k:${v.secretCount}">${stoneBack().repeat(v.secretCount)}</div><div class="pn ${v.secretCount ? '' : 'nil'}"><small>密藏</small><b>${v.secretCount}</b></div></div>
+        ${v.open?.length ? `<div class="pile open"><small>明置</small><div class="og">${openGroups(v.open)}</div></div>` : ''}
       </div>
       ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}${k < v.combo && k >= comboShown ? ' new' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
       <div class="ctrl">
@@ -798,7 +811,7 @@ function runCast(v, ev) {
     ev, spell: s, N: v.players.length, me: v.me, fromRect: from,
     cardHtml: `<div class="card big" style="--c:${s.color}">${cardInner(s, null)}</div>`,
     seatEl: (i) => app.querySelector(`.seat[data-i="${i}"] .plate`),
-    stageEl: $('.stage'), sceneEl: $('.scene'), secretEl: $('.pile.secret .row2'),
+    stageEl: $('.stage'), sceneEl: $('.scene'), secretEl: $('.pile.secret .stk'),
     onImpact(i, d) {
       const g = app.querySelector(`.seat[data-i="${i}"] .hpbar`);
       if (!g) return;
@@ -975,7 +988,7 @@ function overlay(v) {
   <div class="overlay ${wait ? '' : 'still'}" style="${anim};--w:${wait}ms;--n:${v.players.length + 1}"><div class="scroll" style="${anim}">
     <h2>${over ? `${esc((v.winners || []).join('、'))} 获胜` : `第 ${v.round} 轮结束`}</h2>
     <ul class="why">${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-    <table><tr class="th"><td></td><td>本轮</td><td>总分</td></tr>${v.players.map((p, i) => `<tr style="--k:${i}" class="${(v.winners || []).includes(p.name) && over ? 'champ' : ''} ${i === v.me ? 'me' : ''}"><td class="who2">${avatar(p, i)}<div><b>${esc(p.name)}${i === v.me ? '（你）' : ''}</b><small>${p.hp > 0 ? `剩 ${p.hp} 生命` : '倒下'}</small><div class="hands">${p.hand.map((n) => stone(n, 'xs')).join('') || '—'}</div></div></td><td class="g ${r.gain[i] ? '' : 'zero'}" style="--k:${i}">+${r.gain[i] || 0}</td><td class="tot">${p.score}</td></tr>`).join('')}
+    <table><tr class="th"><td></td><td>本轮</td><td>总分</td></tr>${v.players.map((p, i) => `<tr style="--k:${i}" class="${(v.winners || []).includes(p.name) && over ? 'champ' : ''} ${i === v.me ? 'me' : ''}"><td class="who2">${avatar(p, i)}<div><b>${esc(p.name)}${i === v.me ? '（你）' : ''}</b><small>${p.hp > 0 ? `剩 ${p.hp} 生命` : '倒下'}</small><div class="hands">${p.hand.map((n) => stone(n, 'xs')).join('') || '—'}${Array.isArray(p.owl) && p.owl.length ? `<span class="hsec">${p.owl.map((n) => stone(n, 'xs sec')).join('')}</span>` : ''}</div></div></td><td class="g ${r.gain[i] ? '' : 'zero'}" style="--k:${i}">+${r.gain[i] || 0}</td><td class="tot">${p.score}</td></tr>`).join('')}
     <tr class="sec" style="--k:${v.players.length}"><td class="who2"><div><small>密藏符石</small><div class="hands">${(v.secret || []).map((n) => stone(n, 'xs')).join('') || '—'}</div></div></td><td></td><td></td></tr></table>
     ${over && rankDelta && rankDelta.key === `${v.room}-${v.gameNo}` ? `<div class="rankline">段位 ${tierHtml(rankDelta.before)}${rankDelta.after !== rankDelta.before ? `<i class="arrow"></i>${tierHtml(rankDelta.after)}` : ''}</div>` : ''}
     ${v.isHost ? `<button id="nextR" class="btn primary big">${over ? '再来一局' : '下一轮'}</button>` : `<p class="sub">等房主开始${over ? '新一局' : '下一轮'}</p>`}
@@ -1054,6 +1067,7 @@ function sceneSwap(update) {
 async function start() {
   const hosting = AS ? !!sessionStorage.getItem(HOST_KEY(ROOM)) : !!localStorage.getItem(HOST_KEY(ROOM));
   rememberRoom('yaoshan', ROOM, !AS && hosting);
+  joinParty({ game: 'yaoshan', room: ROOM, isHost: hosting });
   try {
     if (hosting) await startHost();
     else await startGuest();

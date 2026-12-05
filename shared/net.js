@@ -33,7 +33,7 @@ export function myId() {
 let mqttLoading = null;
 const mqttReady = () => (window.mqtt ? Promise.resolve() : (mqttLoading ||= new Promise((resolve, reject) => {
   const s = document.createElement('script');
-  s.src = new URL('./mqtt.min.js?v=20261204170214', import.meta.url).href;
+  s.src = new URL('./mqtt.min.js?v=20261205175353', import.meta.url).href;
   s.onload = () => (window.mqtt ? resolve() : reject(new Error('联机库没有加载成功')));
   s.onerror = () => { mqttLoading = null; reject(new Error('联机库没有加载成功')); };
   document.head.append(s);
@@ -86,11 +86,25 @@ function multiConnect(topics, onMsg, onStatus) {
   });
   return {
     ready,
-    publish(topic, obj) {
+    publish(topic, obj, { retain = false } = {}) {
       const s = JSON.stringify({ ...obj, mid: genCode(10) });
-      clients.forEach((c) => { if (c.connected) c.publish(topic, s, { qos: 1 }); });
+      clients.forEach((c) => { if (c.connected) c.publish(topic, s, { qos: 1, retain }); });
     },
     close() { clients.forEach((c) => c.end(true)); },
+  };
+}
+
+// ---- 同一桌人换游戏（shared/party.js 用）----
+// 一个房间的“桌号”是房间号去掉首字母的那四位；这个频道上保留着“这桌现在在玩哪个游戏、房间号是什么”，
+// 用 MQTT 的保留消息：谁晚到、谁刷新，一订阅就能拿到最新的那条。
+export async function partyLink(base, onMsg) {
+  await mqttReady();
+  const topic = `${NS}/party/${base}`;
+  const mc = multiConnect([topic], onMsg);
+  await mc.ready;
+  return {
+    announce(obj) { mc.publish(topic, obj, { retain: true }); },
+    close() { mc.close(); },
   };
 }
 

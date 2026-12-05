@@ -1058,3 +1058,160 @@ dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { 
 }
 @keyframes rm-fade { from { opacity: 0; } }
 @keyframes rm-fade-out { to { opacity: 0; } }
+
+/* ================= 牌桌信息一眼读出 2026-12-05 =================
+   公共区（牌堆、密藏、明置）是大数字；每个座位：面前符石块数 + 密藏；法术牌角上是这个编号还没露面的块数 */
+/* ---------- 座位：块数牌、符石、密藏 ---------- */
+.rack { align-items: center; gap: 8px; min-height: 0; padding: 4px 4px 8px; }
+.rack .tiles { display: flex; align-items: flex-end; gap: inherit; }
+.rack .tiles:empty { display: none; }
+.hcnt { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 700 21px/1 var(--num); color: #ffe9a8;
+  background: radial-gradient(circle at 50% 30%, #4a3420, #1a0f07 75%); box-shadow: 0 0 0 2px #c9a55a, 0 0 0 4px #1a0f06, 0 4px 6px rgba(0,0,0,.6); text-shadow: 0 2px 0 #000; }
+.hcnt.mine { width: 44px; height: 44px; font-size: 28px; }
+.seat.mine .rack { padding: 0 0 6px; gap: 8px; }
+.seat.mine .rack .tiles .stone { --w: 44px; }
+.score { display: flex; align-items: center; gap: 8px; }
+.score > b { font: 700 20px/1 var(--num); color: #f3cc5e; text-shadow: 0 2px 0 rgba(0,0,0,.7); }
+/* 密藏：紫光框住，块数写在左边；自己的是正面（只有自己看得见），别人的是背面 */
+.owl { display: flex; align-items: center; gap: 6px; margin-left: 4px; padding: 4px 8px 4px 6px; border: 0; border-radius: 10px;
+  background: rgba(46, 18, 66, .55); box-shadow: inset 0 0 0 1.5px rgba(204, 160, 255, .6), 0 0 14px rgba(170, 110, 255, .35); }
+.olab { display: flex; flex-direction: column; align-items: center; gap: 1px; font: 700 12px/1.1 var(--hand); letter-spacing: .08em; color: #e6d2ff; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.olab b { font: 700 21px/1 var(--num); color: #fff; letter-spacing: 0; }
+.ost { display: flex; gap: 4px; align-items: center; }
+.stone.sec { --w: 38px; filter: drop-shadow(0 0 4px rgba(196, 140, 255, .9)) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.seat.mine .stone.sec { --w: 44px; }
+
+/* ---------- 桌心：牌堆、密藏是一摞石头 + 数字木牌；明置按编号分组 ---------- */
+.piles { align-items: center; gap: 26px 34px; padding: 16px 44px 14px; background: radial-gradient(closest-side, rgba(14, 9, 6, .62), rgba(14, 9, 6, .35) 60%, rgba(14, 9, 6, 0)); }
+.pile { flex-direction: row; align-items: center; gap: 12px; }
+.pile .stk { position: relative; width: 58px; height: calc(58px + max(0, var(--k, 1) - 1) * 7px); }
+.pile .stk .stone { --w: 58px; position: absolute; left: 0; bottom: 0; }
+.pile .stk .stone:nth-child(2) { bottom: 7px; left: 1px; } .pile .stk .stone:nth-child(3) { bottom: 14px; left: -1px; }
+.pile .stk .stone:nth-child(4) { bottom: 21px; left: 1px; } .pile .stk .stone:nth-child(5) { bottom: 28px; }
+.pile .stk:empty { height: 58px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(243, 230, 207, .25); }
+.pile.secret .stk .stone { filter: drop-shadow(0 0 5px rgba(196, 140, 255, .85)) drop-shadow(0 4px 3px rgba(0,0,0,.65)); }
+.pn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; padding: 7px 14px 9px; border: 0; border-style: solid;
+  border-image: url(../../assets/hp/ui-plank.webp) 44 74 50 74 fill / 12px 20px 14px 20px / 2px 4px stretch; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
+.pn small, .pile.open > small { font: 700 14px/1 var(--hand); letter-spacing: .24em; text-indent: .24em; color: #ead6a8; text-shadow: 0 1px 2px #000; }
+.pn b { font: 700 44px/1 var(--num); color: #ffe9a8; margin: 0; text-shadow: 0 3px 0 rgba(0,0,0,.65); }
+.pile.secret .pn b { color: #f3e4ff; text-shadow: 0 3px 0 rgba(0,0,0,.65), 0 0 14px rgba(190, 130, 255, .85); }
+.pn.nil b { color: #9a8f7c; text-shadow: 0 3px 0 rgba(0,0,0,.65); }
+.pile.open { flex-direction: column; gap: 8px; }
+.og { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; max-width: 420px; }
+.og1 { position: relative; display: block; }
+.og1 .stone { --w: 48px; display: block; }
+.og1 > b { position: absolute; right: -10px; bottom: -6px; z-index: 2; min-width: 26px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 12px;
+  font: 700 17px/1 var(--num); color: #2a1a08; background: linear-gradient(#f9e6b0, #d9b46a); box-shadow: 0 0 0 1.5px #3a2410, 0 2px 3px rgba(0,0,0,.6); }
+.og1 > b::before { content: "×"; font-size: .8em; margin-right: 1px; }
+.ctrl:not(:has(*)) { display: none; }
+
+/* ---------- 法术牌：角上是「还没露面」的块数（背面符石 × 数字）。可施放的亮、不能施放的压暗 ---------- */
+.card .may { left: 6px; right: auto; top: 44px; display: flex; align-items: center; gap: 2px; padding: 2px 9px 2px 3px; border-radius: 99px; transform: none;
+  background: rgba(14, 12, 16, .9); border: 2px solid rgba(246, 207, 90, .75); box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.card .may i { width: 24px; height: 24px; background: url(../../assets/magic/stone-b.webp) center / contain no-repeat; }
+.card .may b { font: 700 24px/1 var(--num); color: #ffe9a8; }
+.card .may.zero { border-color: #5c5f66; } .card .may.zero b { color: #8d9096; } .card .may.zero i { opacity: .45; }
+.card .may.sure { background: linear-gradient(#2c4a18, #18300c); border-color: #9be36a; } .card .may.sure b { color: #d8ffb8; }
+.slot:not(.playable) .card { filter: none; }
+.hand:not(.live) .slot .card { filter: saturate(.8) brightness(.8); }
+.hand.live .slot:not(.playable) .card { filter: saturate(.3) brightness(.42); }
+.hand.live .slot.playable .card .halo::before { opacity: 1; }
+
+/* ---------- 咒语记录收窄 ---------- */
+@media (min-width: 1000px) { .scene { grid-template-columns: minmax(0, 1fr) 216px; } .logside { padding: 22px 16px 18px; } .logside ol { font-size: 13px; } }
+
+/* ---------- 手机竖屏 ---------- */
+@media (max-width: 700px) {
+  /* 对手一人一行：左边铭牌，右边块数 + 符石 + 密藏 */
+  .opps { flex-direction: column; align-items: stretch; gap: 6px; }
+  .opps .seat { flex: none; flex-direction: row; align-items: center; gap: 6px; width: 100%; }
+  .opps .plate { flex: 0 0 152px; width: 152px; }
+  .opps .rack { flex: 1; min-width: 0; padding: 0; gap: 3px; }
+  .opps .rack .stone { --w: 28px; }
+  .opps .hcnt { width: 24px; height: 24px; font-size: 15px; box-shadow: 0 0 0 1.5px #c9a55a, 0 0 0 3px #1a0f06; margin-right: 1px; }
+  .opps .owl { margin-left: 2px; padding: 2px 4px 2px 3px; gap: 3px; border-radius: 8px; }
+  .opps .olab { font-size: 9px; } .opps .olab b { font-size: 15px; }
+  .opps .stone.sec { --w: 24px; }
+  .opps .ost .stone + .stone { margin-left: -12px; }
+  .score { gap: 4px; } .score > b { font-size: 15px; }
+  .opps .score .gems { display: none; }
+  .opps .score::before { content: ""; width: 15px; height: 15px; background: url(../../assets/hp/i-score.webp) center / contain no-repeat; }
+  /* 自己：铭牌和结束回合一行，下面一行是自己的块数、背面符石、密藏 */
+  .merow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "plate end" "rack rack" "prompt prompt"; align-items: center; column-gap: 8px; row-gap: 2px; padding: 0 2px 2px; }
+  .seat.mine { display: contents; }
+  .seat.mine .plate { grid-area: plate; max-width: 260px; width: 100%; }
+  .seat.mine .rack { grid-area: rack; display: flex; justify-content: center; padding: 2px 0 4px; gap: 8px; }
+  .seat.mine.ko .plate, .seat.mine.ko .rack { filter: grayscale(.9) brightness(.7); }
+  #endT { grid-area: end; }
+  .merow .prompt { grid-area: prompt; }
+  .seat.mine .rack .tiles { gap: 0; }
+  .seat.mine .rack .tiles .stone { --w: 36px; }
+  .seat.mine .rack .tiles .stone + .stone { margin-left: -9px; }
+  .hcnt.mine { width: 36px; height: 36px; font-size: 23px; }
+  .seat.mine .stone.sec { --w: 36px; }
+  .seat.mine .owl .olab { font-size: 11px; } .seat.mine .owl .olab b { font-size: 18px; }
+  /* 桌心 */
+  .piles { flex-wrap: wrap; justify-content: center; gap: 10px 20px; padding: 10px 12px; }
+  .pile .stk { width: 44px; height: calc(44px + max(0, var(--k, 1) - 1) * 6px); }
+  .pile .stk .stone { --w: 44px; }
+  .pile .stk:empty { height: 44px; }
+  .pn { min-width: 64px; padding: 5px 10px 7px; border-image-width: 10px 16px 12px 16px; }
+  .pn small, .pile.open > small { font-size: 12px; }
+  .pn b { font-size: 34px; }
+  .pile.open { flex-basis: 100%; gap: 6px; }
+  .og { gap: 8px 13px; max-width: none; }
+  .og1 .stone { --w: 36px; }
+  .og1 > b { min-width: 22px; height: 19px; font-size: 14px; right: -9px; bottom: -5px; }
+  /* 法术牌在手机上缩到一半：计数徽记放大，叠在牌左边露出来的那一截上 */
+  .card .may { top: 40px; left: 4px; padding: 2px 12px 2px 3px; border-width: 3px; }
+  .card .may i { width: 36px; height: 36px; }
+  .card .may b { font-size: 38px; }
+}
+.og1 > b { display: flex; align-items: center; justify-content: center; }
+.pname small i { font-style: normal; }
+@media (max-width: 700px) {
+  /* 对手铭牌压成三行：名字 + 上下家 / 生命 / 得分 + 天赋 */
+  .opps .plate { flex: 0 0 150px; width: 150px; }
+  .opps .pinfo { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "n r" "h h" "s t"; gap: 4px 5px; align-items: center; }
+  .opps .pname { display: contents; }
+  .opps .pname b { grid-area: n; flex: none; }
+  .opps .pname small { grid-area: r; overflow: hidden; text-overflow: ellipsis; }
+  .opps .pname small .botm { display: none; }
+  .opps .pname .talent { grid-area: t; justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .opps .hpbar { grid-area: h; }
+  .opps .score { grid-area: s; }
+  .opps .rack { gap: 2px; }
+  .opps .rack .stone { --w: 27px; }
+  .opps .olab { font-size: 0; } .opps .olab b { font-size: 15px; }
+  .opps .owl { padding: 2px 3px 2px 4px; }
+  /* 桌心在手机上有空：石头和数字再大一点 */
+  .pile .stk { width: 50px; height: calc(50px + max(0, var(--k, 1) - 1) * 6px); }
+  .pile .stk .stone { --w: 50px; }
+  .pile .stk:empty { height: 50px; }
+  .pn b { font-size: 40px; }
+  .og1 .stone { --w: 40px; }
+}
+@media (max-width: 700px) {
+  /* 对手铭牌：名字 + 天赋物件图标 / 生命 / 得分 + 上下家 */
+  .opps .pinfo { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "n n t" "h h h" "s r r"; gap: 3px 4px; }
+  .opps .pname b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .opps .pname small { justify-self: end; }
+  .opps .pname .talent { width: 24px; height: 24px; margin: -4px -2px -4px 0; padding: 0; font-size: 0; background: var(--ti) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+  .opps .rack { gap: 1px; }
+  .opps .rack .stone { --w: 28px; }
+  .opps .rack .tiles .stone b { width: 15px; height: 17px; left: -3px; top: -4px; font-size: 12px; box-shadow: 0 0 0 1.5px #1f1810; }
+  /* 别人的密藏在牌局中只看得到背面：一块石头 + 块数 */
+  .opps .owl:not(.face) .ost .stone:nth-child(n+2) { display: none; }
+  .opps .owl.face .ost .stone + .stone { margin-left: -12px; }
+}
+@media (min-width: 701px) {
+  /* 对手区：符石按座位宽度缩放（扣掉块数牌）；密藏放不下就折到符石下面 */
+  .opps .rack { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+  .opps .rack .stone { --w: clamp(34px, calc(((100cqi - (var(--n, 2) - 1) * 14px) / var(--n, 2) - 50px) / 5 - 7px), 64px); }
+  .opps .rack .stone.sec { --w: 38px; }
+  .opps .owl:not(.face) .ost .stone:nth-child(n+2) { margin-left: -24px; }
+}
+@media (min-width: 701px) { .opps .seat { max-width: 440px; } .og { max-width: 580px; } }
+/* 结算：每人取走的密藏另起一小框，紫边，和桌上的密藏一个颜色 */
+.hands .hsec { display: inline-flex; gap: 6px; padding: 3px 6px; border-radius: 8px; background: rgba(120, 70, 180, .16); box-shadow: inset 0 0 0 1.5px rgba(130, 80, 190, .55); }
+.hands .stone.sec { --w: 28px; filter: drop-shadow(0 0 3px rgba(150, 90, 230, .8)); }

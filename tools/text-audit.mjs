@@ -1,5 +1,5 @@
 // 文字检查：逐页逐状态列出可见文字的字体、字号、颜色，标出“系统默认字体”和“太小的字”。
-// 用法: node tools/text-audit.mjs [首页地址] [游戏: yaoshan|holdem|tavern|bazaar|home|all] [输出目录]
+// 用法: node tools/text-audit.mjs [首页地址] [游戏: yaoshan|holdem|tavern|bazaar|undercover|home|all] [输出目录]
 import { launch, sleep } from './cdp.mjs';
 const HOME = process.argv[2] || 'http://localhost:8781/';
 const ONLY = process.argv[3] || 'all';
@@ -40,7 +40,7 @@ const PLANS = {
     ['大厅', "document.querySelector('.g-go').click(); 1", 3500, async (b) => { for (let k = 0; k < 2; k++) { await b.js("document.querySelector('.addbot')?.click(); 1"); await sleep(700); } }],
     ['大厅·肖像框', "document.querySelector('#myFace')?.click(); 1"],
     ['选天赋', `${close}; (() => { const a = document.querySelector('#adv'); if (a && !a.checked) a.click(); })(); setTimeout(() => document.querySelector('#go')?.click(), 600); 1`, 3000],
-    ['牌桌', "[...document.querySelectorAll('button')].find(e => /先知|贪婪|坚韧|护符|幸运|猎手/.test(e.textContent))?.click(); 1", 5000],
+    ['牌桌', "document.querySelector('.t-card:not(:disabled)')?.click(); 1", 5000],
     ['牌桌·规则', "document.querySelector('#btnRules')?.click(); 1"],
     ['牌桌·设置', `${close}; document.querySelector('#btnSet')?.click(); 1`],
   ],
@@ -62,6 +62,14 @@ const PLANS = {
     ['入口', null],
     ['大厅', "document.querySelector('.g-go').click(); 1", 3500, async (b) => { for (let k = 0; k < 2; k++) { await b.js("document.querySelector('.addbot')?.click(); 1"); await sleep(800); } }],
     ['牌桌', "document.querySelector('#go')?.click(); 1", 8000],
+    ['牌桌·规则', "document.querySelector('#btnRules')?.click(); 1"],
+    ['牌桌·设置', `${close}; document.querySelector('#btnSet')?.click(); 1`],
+  ],
+  undercover: [
+    ['入口', null],
+    ['大厅', "document.querySelector('.g-go').click(); 1", 3500, async (b) => { for (let k = 0; k < 3; k++) { await b.js("document.querySelector('.crate.addbot')?.click(); 1"); await sleep(600); } }],
+    ['大厅·选词', "document.querySelector('#catBtn')?.click(); 1"],
+    ['牌桌', `${close}; document.querySelector('#go')?.click(); setTimeout(() => document.querySelector('#wcard')?.click(), 1500); 1`, 6000],
     ['牌桌·规则', "document.querySelector('#btnRules')?.click(); 1"],
     ['牌桌·设置', `${close}; document.querySelector('#btnSet')?.click(); 1`],
   ],

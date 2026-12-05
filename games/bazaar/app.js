@@ -1,12 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
-import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261204170214';
-import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261204170214';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204170214';
-import { scoped } from '../../shared/account.js?v=20261204170214';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204170214';
-import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261204170214';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205175353';
+import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261205175353';
+import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261205175353';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205175353';
+import { scoped } from '../../shared/account.js?v=20261205175353';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205175353';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205175353';
+import { joinParty } from '../../shared/party.js?v=20261205175353';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261205175353';
+import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261205175353';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -183,7 +184,7 @@ app.addEventListener('contextmenu', (e) => { if (e.target.closest('.scene')) e.p
 
 // ---------- 进门：共用的场景式入口（集市主题，摊位上挂的小铜钟是开一桌） ----------
 // 招牌字体 Uncial Antiqua 的 P 像 D、小写 t 像 c，按钮上的字挑认得出的
-const GATE = { theme: 'bazaar', title: 'Bazaar Bell', action: 'Open' };
+const GATE = { theme: 'bazaar', title: 'hEART ATTACK', action: 'Open' };
 const keepName = (n) => localStorage.setItem('sanren-name', n);
 const normCode = (v) => { let c = codeFromInput(v); if (c.length === 4) c = 'B' + c; return c.length === 5 ? c : ''; };
 function renderHome() {
@@ -904,6 +905,7 @@ async function start() {
   document.body.classList.remove('gatepage');
   const hosting = !!(AS ? sessionStorage : localStorage).getItem(HOST_KEY(ROOM));
   rememberRoom('bazaar', ROOM, !AS && hosting);
+  joinParty({ game: 'bazaar', room: ROOM, isHost: hosting });
   try {
     if (hosting) await startHost();
     else await startGuest();

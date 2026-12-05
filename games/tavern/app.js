@@ -1,12 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261204170214';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261204170214';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261204170214';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261204170214';
-import { scoped } from '../../shared/account.js?v=20261204170214';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261204170214';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261204170214';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261204170214';
-import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner, reduced } from './vfx.js?v=20261204170214';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205175353';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261205175353';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205175353';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205175353';
+import { scoped } from '../../shared/account.js?v=20261205175353';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205175353';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205175353';
+import { joinParty } from '../../shared/party.js?v=20261205175353';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261205175353';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner, reduced } from './vfx.js?v=20261205175353';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -1014,6 +1015,7 @@ async function start() {
   // 调试身份（?as=）开的房记在 sessionStorage，不进“最近的房间”
   const hosting = !!(AS ? sessionStorage : localStorage).getItem(HOST_KEY(ROOM));
   rememberRoom('tavern', ROOM, !AS && hosting);
+  joinParty({ game: 'tavern', room: ROOM, isHost: hosting });
   try {
     if (hosting) await startHost();
     else await startGuest();
