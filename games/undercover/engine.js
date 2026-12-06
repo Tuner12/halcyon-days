@@ -5,7 +5,7 @@
 // 平票：平票的人再各说一次，然后只在他们之间再投；还平，这轮没人出局。
 // 胜负：卧底和白板都出局 → 平民胜；场上卧底加白板人数 ≥ 平民人数 → 卧底方胜。
 
-import { CATS, RANDOM } from './words.js?v=20261205175353';
+import { CATS, RANDOM } from './words.js?v=20261205202718';
 
 export const MIN_P = 3, MAX_P = 10, SAY_MAX = 20;
 export const maxSpies = (n) => (n <= 5 ? 1 : n <= 8 ? 2 : 3);

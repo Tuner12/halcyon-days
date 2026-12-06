@@ -1,13 +1,13 @@
-import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205175353';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205175353';
-import { joinParty } from '../../shared/party.js?v=20261205175353';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261205175353';
-import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261205175353';
-import * as engine from './engine.js?v=20261205175353';
-import { runTable } from './host.js?v=20261205175353';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205175353';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205175353';
-import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid, bump, landIn, still } from './vfx.js?v=20261205175353';
+import { genCode, myId, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205202718';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205202718';
+import { joinParty } from '../../shared/party.js?v=20261205202718';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor } from '../../shared/avatar.js?v=20261205202718';
+import { openPropMenu, playProp, closePropMenu } from '../yaoshan/props.js?v=20261205202718';
+import * as engine from './engine.js?v=20261205202718';
+import { runTable } from './host.js?v=20261205202718';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205202718';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205202718';
+import { coinsHtml, potHtml, flyCoins, flyBack, bubble, gain, sparkle, mid, bump, landIn, still } from './vfx.js?v=20261205202718';
 
 const { SEATS, MIN_P, STACKS, BLINDS, TIMERS, best, handName } = engine;
 const $ = (s, r = document) => r.querySelector(s);

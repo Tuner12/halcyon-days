@@ -1,13 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261205175353';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261205175353';
-import { openPropMenu, playProp } from './props.js?v=20261205175353';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205175353';
-import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261205175353';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205175353';
-import { joinParty } from '../../shared/party.js?v=20261205175353';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205175353';
-import { scoped } from '../../shared/account.js?v=20261205175353';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261205175353';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261205202718';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261205202718';
+import { openPropMenu, playProp } from './props.js?v=20261205202718';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205202718';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261205202718';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205202718';
+import { joinParty } from '../../shared/party.js?v=20261205202718';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205202718';
+import { scoped } from '../../shared/account.js?v=20261205202718';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261205202718';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -573,7 +573,7 @@ function cardInner(s, info) {
     <span class="ribbon"><span class="cn">${s.name}</span></span>
     <span class="type">${KIND[s.kind]}</span>
     <span class="no"><span>${s.n}</span></span>
-    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}"><i></i><b>${info.unknown}</b></span>` : ''}
+    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}"><i></i><b>${info.used + info.seen}</b><s>/${s.n}</s></span>` : ''}
     <span class="cd"><span>${hl(s.desc)}</span></span>
     ${info ? `<span class="pips">${pips}</span>` : ''}`;
 }

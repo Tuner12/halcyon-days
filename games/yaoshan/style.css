@@ -1110,6 +1110,8 @@ dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { 
   background: rgba(14, 12, 16, .9); border: 2px solid rgba(246, 207, 90, .75); box-shadow: 0 2px 4px rgba(0,0,0,.6); }
 .card .may i { width: 24px; height: 24px; background: url(../../assets/magic/stone-b.webp) center / contain no-repeat; }
 .card .may b { font: 700 24px/1 var(--num); color: #ffe9a8; }
+.card .may s { font: 700 15px/1 var(--num); color: #e6cf94; text-decoration: none; align-self: flex-end; margin: 0 0 2px 1px; }
+.card .may.zero s { color: #8d9096; } .card .may.sure s { color: #d8ffb8; }
 .card .may.zero { border-color: #5c5f66; } .card .may.zero b { color: #8d9096; } .card .may.zero i { opacity: .45; }
 .card .may.sure { background: linear-gradient(#2c4a18, #18300c); border-color: #9be36a; } .card .may.sure b { color: #d8ffb8; }
 .slot:not(.playable) .card { filter: none; }
@@ -1166,6 +1168,9 @@ dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { 
   .card .may { top: 40px; left: 4px; padding: 2px 12px 2px 3px; border-width: 3px; }
   .card .may i { width: 36px; height: 36px; }
   .card .may b { font-size: 38px; }
+  .card .may s { font-size: 24px; margin-bottom: 3px; }
+  .card .may i { display: none; }
+  .card .may { padding: 2px 8px 2px 7px; }
 }
 .og1 > b { display: flex; align-items: center; justify-content: center; }
 .pname small i { font-style: normal; }

@@ -1,13 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205175353';
-import { MIN_P, MAX_P, SAY_MAX, newGame, act, viewFor, botMove, effective, maxSpies, blankFits, ROLE_NAME } from './engine.js?v=20261205175353';
-import { CATS, RANDOM, catName } from './words.js?v=20261205175353';
-import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261205175353';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205175353';
-import { scoped } from '../../shared/account.js?v=20261205175353';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205175353';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205175353';
-import { joinParty } from '../../shared/party.js?v=20261205175353';
-import { mid, flyCard, burst, flash, vignette, shake, banner, ripple, floatText, reduced, stampDrop, smoke } from './vfx.js?v=20261205175353';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205202718';
+import { MIN_P, MAX_P, SAY_MAX, newGame, act, viewFor, botMove, effective, maxSpies, blankFits, ROLE_NAME } from './engine.js?v=20261205202718';
+import { CATS, RANDOM, catName } from './words.js?v=20261205202718';
+import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261205202718';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205202718';
+import { scoped } from '../../shared/account.js?v=20261205202718';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205202718';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205202718';
+import { joinParty } from '../../shared/party.js?v=20261205202718';
+import { mid, flyCard, burst, flash, vignette, shake, banner, ripple, floatText, reduced, stampDrop, smoke } from './vfx.js?v=20261205202718';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
