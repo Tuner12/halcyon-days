@@ -1,13 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205202718';
-import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261205202718';
-import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205202718';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205202718';
-import { scoped } from '../../shared/account.js?v=20261205202718';
-import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205202718';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205202718';
-import { joinParty } from '../../shared/party.js?v=20261205202718';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261205202718';
-import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner, reduced } from './vfx.js?v=20261205202718';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205221844';
+import { FACES, WILD, FACE_NAME, MAX_PLAY, MIN_P, MAX_P, CHAMBERS, newGame, act, viewFor, botMove } from './engine.js?v=20261205221844';
+import { sfx, gun, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205221844';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205221844';
+import { scoped } from '../../shared/account.js?v=20261205221844';
+import { startMusic, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205221844';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205221844';
+import { joinParty } from '../../shared/party.js?v=20261205221844';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261205221844';
+import { mid, flyCard, flyCoin, burst, flash, vignette, shake, smoke, banner, reduced } from './vfx.js?v=20261205221844';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');

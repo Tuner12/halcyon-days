@@ -1,13 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261205202718';
-import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261205202718';
-import { openPropMenu, playProp } from './props.js?v=20261205202718';
-import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205202718';
-import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261205202718';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205202718';
-import { joinParty } from '../../shared/party.js?v=20261205202718';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205202718';
-import { scoped } from '../../shared/account.js?v=20261205202718';
-import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261205202718';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, roomName, codeFromInput, warmNet } from '../../shared/net.js?v=20261205221844';
+import { SPELLS, TALENTS, COMBO, HAND, MAX_HP, WIN, MIN_P, MAX_P, newGame, act, viewFor } from './engine.js?v=20261205221844';
+import { openPropMenu, playProp } from './props.js?v=20261205221844';
+import { sfx, soundOn, toggleSound, getVolume, setVolume } from './sound.js?v=20261205221844';
+import { myAvatar, saveAvatar, randomAvatar, COUNT as AV_COUNT } from '../../shared/avatar.js?v=20261205221844';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205221844';
+import { joinParty } from '../../shared/party.js?v=20261205221844';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205221844';
+import { scoped } from '../../shared/account.js?v=20261205221844';
+import { playCast, turnBanner, mid, node as fxNode, T as fxT } from './vfx.js?v=20261205221844';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -551,20 +551,14 @@ function seatHtml(v, i, hp) {
   </div>`;
 }
 
-// 明置：按编号分组，每组一块符石 + 块数
-const openGroups = (open) => {
-  const c = Array(9).fill(0);
-  open.forEach((n) => c[n]++);
-  return c.map((k, n) => (k ? `<span class="og1">${stone(n)}<b>${k}</b></span>` : '')).join('');
-};
+// 1–8 号各露面了几块：念出生效的、明置的、别人面前的、自己拿到的密藏
+const seenRow = (info) => SPELLS.slice(1).map((sp) => {
+  const f = info(sp.n), x = f.used + f.seen;
+  return `<span class="og1 ${f.unknown ? '' : 'zero'} ${f.sure ? 'sure' : ''}">${stone(sp.n)}<b>${x}<s>/${sp.n}</s></b></span>`;
+}).join('');
 const KIND = { all: '黑魔法', drain: '黑魔法', heal: '守护咒', steal: '召唤咒', both: '爆破咒', next: '昏迷咒', prev: '石化咒', self: '治疗咒' };
 const hl = (t) => t.replace(/([+\-−]?\d+(?:–\d+)?)/g, '<em>$1</em>');
-function cardInner(s, info) {
-  const pips = info ? [
-    ...Array(info.used).fill('used'),
-    ...Array(info.seen).fill('seen'),
-    ...Array(info.unknown).fill(''),
-  ].map((c) => `<i class="${c}"></i>`).join('') : '';
+function cardInner(s) {
   return `
     <span class="halo"></span>
     <span class="frame"></span>
@@ -573,9 +567,8 @@ function cardInner(s, info) {
     <span class="ribbon"><span class="cn">${s.name}</span></span>
     <span class="type">${KIND[s.kind]}</span>
     <span class="no"><span>${s.n}</span></span>
-    ${info ? `<span class="may ${info.sure ? 'sure' : info.unknown ? '' : 'zero'}"><i></i><b>${info.used + info.seen}</b><s>/${s.n}</s></span>` : ''}
     <span class="cd"><span>${hl(s.desc)}</span></span>
-    ${info ? `<span class="pips">${pips}</span>` : ''}`;
+`;
 }
 
 function layoutHand() {
@@ -626,7 +619,7 @@ function renderGame(v) {
   const playable = (n) => myTurn && n >= v.lastCast;
   const cards = SPELLS.slice(1).map((s, k) => `
     <div class="slot ${playable(s.n) ? 'playable' : ''} ${sel === s.n ? 'sel' : ''} ${awayN === s.n ? 'away' : ''}" data-n="${s.n}" style="--i:${k};--c:${s.color}">
-      <div class="card">${cardInner(s, info(s.n))}</div>
+      <div class="card">${cardInner(s)}</div>
     </div>`).join('');
 
   const sp = sel ? SPELLS[sel] : null;
@@ -652,7 +645,7 @@ function renderGame(v) {
       <div class="piles">
         <div class="pile pool"><div class="stk" style="--k:${Math.min(5, Math.ceil(v.poolCount / 4))}">${stoneBack().repeat(Math.min(5, Math.ceil(v.poolCount / 4)))}</div><div class="pn ${v.poolCount ? '' : 'nil'}"><small>牌堆</small><b>${v.poolCount}</b></div></div>
         <div class="pile secret"><div class="stk" style="--k:${v.secretCount}">${stoneBack().repeat(v.secretCount)}</div><div class="pn ${v.secretCount ? '' : 'nil'}"><small>密藏</small><b>${v.secretCount}</b></div></div>
-        ${v.open?.length ? `<div class="pile open"><small>明置</small><div class="og">${openGroups(v.open)}</div></div>` : ''}
+        <div class="pile open"><small>已出现</small><div class="og">${seenRow(info)}</div></div>
       </div>
       ${v.adv && v.phase === 'play' && v.combo ? `<div class="combo c${Math.min(v.combo, COMBO)}">连击 ${Array.from({ length: COMBO }, (_, k) => `<i class="${k < v.combo ? 'on' : ''}${k < v.combo && k >= comboShown ? ' new' : ''}"></i>`).join('')}${v.combo >= COMBO ? '<b>+1 分</b>' : ''}</div>` : ''}
       <div class="ctrl">
@@ -772,7 +765,7 @@ function flyPending() {
   const f = castFrom, stage = $('.stage');
   if (!f || !stage) return;
   const s = SPELLS[f.n], center = mid(stage);
-  const el = fxNode('fx-card pending', center, `<div class="card big" style="--c:${s.color}">${cardInner(s, null)}</div>`);
+  const el = fxNode('fx-card pending', center, `<div class="card big" style="--c:${s.color}">${cardInner(s)}</div>`);
   const w0 = el.getBoundingClientRect().width || 1;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, fill: 'forwards' });
   else el.animate([
@@ -809,7 +802,7 @@ function runCast(v, ev) {
   }
   const dur = playCast({
     ev, spell: s, N: v.players.length, me: v.me, fromRect: from,
-    cardHtml: `<div class="card big" style="--c:${s.color}">${cardInner(s, null)}</div>`,
+    cardHtml: `<div class="card big" style="--c:${s.color}">${cardInner(s)}</div>`,
     seatEl: (i) => app.querySelector(`.seat[data-i="${i}"] .plate`),
     stageEl: $('.stage'), sceneEl: $('.scene'), secretEl: $('.pile.secret .stk'),
     onImpact(i, d) {

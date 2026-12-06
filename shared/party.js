@@ -3,7 +3,7 @@
 // 房主换游戏时，在桌号频道上留一条“现在去 X 游戏、房间号是 …”；同桌的人不管停在哪个游戏页，收到就跟过去，
 // 晚到或拿着旧链接进来的人也会被带到现在这一桌。房主身份跟着走：新房间也由他开。
 // 用法（每个游戏进房以后调一次）：joinParty({ game: 'tavern', room: ROOM, isHost })
-import { partyLink, myId } from './net.js?v=20261205202718';
+import { partyLink, myId } from './net.js?v=20261205221844';
 
 export const GAMES = [
   { id: 'yaoshan', prefix: 'Y', name: '盲咒', icon: 'assets/hp/icon-64.png' },

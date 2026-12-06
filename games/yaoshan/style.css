@@ -1102,7 +1102,12 @@ dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { 
 .og1 .stone { --w: 48px; display: block; }
 .og1 > b { position: absolute; right: -10px; bottom: -6px; z-index: 2; min-width: 26px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 12px;
   font: 700 17px/1 var(--num); color: #2a1a08; background: linear-gradient(#f9e6b0, #d9b46a); box-shadow: 0 0 0 1.5px #3a2410, 0 2px 3px rgba(0,0,0,.6); }
-.og1 > b::before { content: "×"; font-size: .8em; margin-right: 1px; }
+.og1 > b { right: auto; left: 50%; transform: translateX(-50%); bottom: -14px; white-space: nowrap; padding: 0 6px; }
+.og1 > b s { text-decoration: none; font-size: .72em; opacity: .75; margin-left: 1px; align-self: flex-end; padding-bottom: 2px; }
+.og1.zero .stone { filter: grayscale(.85) brightness(.6); }
+.og1.zero > b { background: linear-gradient(#bdb6a6, #8d877a); }
+.og1.sure > b { background: linear-gradient(#d8ffb8, #8fd05a); }
+.og { padding-bottom: 14px; flex-wrap: nowrap; gap: 10px 12px; }
 .ctrl:not(:has(*)) { display: none; }
 
 /* ---------- 法术牌：角上是「还没露面」的块数（背面符石 × 数字）。可施放的亮、不能施放的压暗 ---------- */
@@ -1161,7 +1166,7 @@ dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { 
   .pn small, .pile.open > small { font-size: 12px; }
   .pn b { font-size: 34px; }
   .pile.open { flex-basis: 100%; gap: 6px; }
-  .og { gap: 8px 13px; max-width: none; }
+  .og { display: grid; grid-template-columns: repeat(4, auto); gap: 18px 16px; max-width: none; }
   .og1 .stone { --w: 36px; }
   .og1 > b { min-width: 22px; height: 19px; font-size: 14px; right: -9px; bottom: -5px; }
   /* 法术牌在手机上缩到一半：计数徽记放大，叠在牌左边露出来的那一截上 */
@@ -1216,7 +1221,7 @@ dialog#rules[open], dialog#logd[open], dialog#setd[open], dialog#facesd[open] { 
   .opps .rack .stone.sec { --w: 38px; }
   .opps .owl:not(.face) .ost .stone:nth-child(n+2) { margin-left: -24px; }
 }
-@media (min-width: 701px) { .opps .seat { max-width: 440px; } .og { max-width: 580px; } }
+@media (min-width: 701px) { .opps .seat { max-width: 440px; } .og { max-width: none; gap: 10px 14px; } .og1 .stone { --w: 56px; } .og1 > b { font-size: 19px; height: 26px; bottom: -15px; } }
 /* 结算：每人取走的密藏另起一小框，紫边，和桌上的密藏一个颜色 */
 .hands .hsec { display: inline-flex; gap: 6px; padding: 3px 6px; border-radius: 8px; background: rgba(120, 70, 180, .16); box-shadow: inset 0 0 0 1.5px rgba(130, 80, 190, .55); }
 .hands .stone.sec { --w: 28px; filter: drop-shadow(0 0 3px rgba(150, 90, 230, .8)); }

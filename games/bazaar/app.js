@@ -1,13 +1,13 @@
-import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205202718';
-import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261205202718';
-import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261205202718';
-import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205202718';
-import { scoped } from '../../shared/account.js?v=20261205202718';
-import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205202718';
-import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205202718';
-import { joinParty } from '../../shared/party.js?v=20261205202718';
-import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261205202718';
-import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261205202718';
+import { genCode, myId, hostRoom, joinRoom, rememberRoom, codeFromInput, warmNet } from '../../shared/net.js?v=20261205221844';
+import { GOODS, MIN_P, MAX_P, newGame, act, viewFor, botReact, BOT_SKILL } from './engine.js?v=20261205221844';
+import { sfx, soundOn, toggleSound, getVolume, setVolume, warm } from './sound.js?v=20261205221844';
+import { avatarUrl, myAvatar, saveAvatar, editorHtml, bindEditor, randomAvatar } from '../../shared/avatar.js?v=20261205221844';
+import { scoped } from '../../shared/account.js?v=20261205221844';
+import { startMusic, playSting, musicOn, setMusicOn, musicVolume, setMusicVolume, nowPlaying, onMusicChange, MUSIC_CREDIT } from '../../shared/music.js?v=20261205221844';
+import { gateHtml, bindGate } from '../../shared/gate.js?v=20261205221844';
+import { joinParty } from '../../shared/party.js?v=20261205221844';
+import { openPropMenu, playProp } from '../yaoshan/props.js?v=20261205221844';
+import { mid, flyCard, burst, flash, flare, vignette, shake, banner, ripple, floatText, reduced } from './vfx.js?v=20261205221844';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
