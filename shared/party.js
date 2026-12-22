@@ -28,6 +28,8 @@ export function urlFor(gameId, room) {
 let link = null;
 export async function joinParty({ game, room, isHost }) {
   if (!room || room.length !== 5) return null;
+  const town = new URLSearchParams(location.search).get('town'); // 从小岛走进来的：换游戏就是回岛上走去别家
+  if (town) return backToIsland(town, game);
   const base = room.slice(1);
   let moving = false;
   const go = (g, r) => { if (moving) return; moving = true; document.documentElement.classList.add('party-moving'); location.href = urlFor(g, r); };
@@ -48,6 +50,14 @@ export async function joinParty({ game, room, isHost }) {
     setTimeout(() => go(to, r), 350); // 给消息一点时间发出去
   });
   return link;
+}
+
+function backToIsland(town, game) {
+  const u = new URL('./', root); u.searchParams.set('town', town); u.searchParams.set('from', game); const as = asParam(); if (as) u.searchParams.set('as', as);
+  for (const a of document.querySelectorAll('a.tb-name')) a.href = u.href;
+  const bar = document.querySelector('.tb-right'); if (!bar || bar.querySelector('.party-btn')) return null;
+  const b = document.createElement('a'); b.className = 'ib party-btn'; b.href = u.href; b.setAttribute('aria-label', '出去'); b.dataset.tip = '出去';
+  b.innerHTML = `<img src="${new URL('assets/v2/i-door.webp', root).href}" alt="" style="width:30px;height:30px;object-fit:contain">`; bar.append(b); return null;
 }
 
 // 顶栏右边加一枚“换游戏”的招牌钮，点开挂下来一块木牌，列出别的游戏

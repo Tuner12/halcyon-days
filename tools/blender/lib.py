@@ -1,3 +1,4 @@
+import gzip
 """零件库的造型工具：圆润、厚实、顶点上色。颜色 = 底色 x 上下渐变 x 环境遮蔽，alpha = 夜里发光。"""
 import bpy, bmesh, math, random, json, struct
 import numpy as np
@@ -127,17 +128,20 @@ def arch(u, v, x, y, z, w, h):
     a = (u - .5) * 2; top = h - w / 2 + math.sqrt(max(0, 1 - a * a)) * w / 2; return (x + a * w / 2, y, z + v * top)
 
 def export(parts, path):
-    """自定义紧凑格式：头部 JSON + 每个零件的 int16 坐标、int8 法线、uint8 颜色。坐标换成 y 向上、z 朝镜头。"""
-    head, blob = [], b''
+    """紧凑格式：头部 JSON + 每个零件的 int16 坐标、int8 法线、uint8 颜色、序号；各分量分开存、只记差值，再整体 gzip，比原样小七成。"""
+    head, blob = [], []
+    d16 = lambda a: (lambda q: blob.extend((q[:, 0].tobytes(), q[:, 1].tobytes())))(np.diff(a.astype('i4'), prepend=0).astype('<i2').view('u1').reshape(-1, 2))
+    d8 = lambda a: blob.append(np.diff(a.astype('i2'), prepend=0).astype('u1').tobytes())
     for p in parts:
-        V = np.array([[v.x, v.z, -v.y] for v in p.V], 'f4'); N = np.array([[n.x, n.z, -n.y] for n in p.N], 'f4')
+        V = np.array([[v.x, v.z, -v.y] for v in p.V], 'f4'); N = np.array([[n.x, n.z, -n.y] for n in p.N], 'f4'); assert len(V) < 32767, p.name
         K = np.clip(np.array(p.K) * np.array(p.ao)[:, None] ** np.array([.62, .82, .98]), 0, 1) ** (1 / 2.2); E = np.array(p.E)
-        lo, hi = V.min(0), V.max(0); ext = float(max(hi - lo).item()) or 1; mid = (lo + hi) / 2
-        q = np.round((V - mid) / ext * 2 * 32767).clip(-32767, 32767).astype('<i2'); F = np.array(p.F, 'u4')
-        body = np.zeros(len(V), dtype=[('p', '<i2', 3), ('s', '<i2'), ('n', 'i1', 4), ('c', 'u1', 4)])
-        body['p'], body['s'] = q, (np.array(p.S) * 32767).astype('<i2'); body['n'][:, :3] = np.round(N * 127); body['c'][:, :3] = np.round(K * 255); body['c'][:, 3] = np.round(E * 255)
-        big = len(V) > 65535; idx = F.astype('<u4' if big else '<u2').tobytes(); idx += b'\0' * (-len(idx) % 4)
-        head.append(dict(n=p.name, v=len(V), i=int(F.size), b=int(big), mid=[round(float(x), 5) for x in mid], ext=round(ext, 5), lo=[round(float(x), 3) for x in lo], hi=[round(float(x), 3) for x in hi], at=len(blob), **getattr(p, 'meta', {})))
-        blob += body.tobytes() + idx
-    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
-    open(path, 'wb').write(struct.pack('<I', len(h)) + h + blob); print('导出', len(parts), '件', sum(x['i'] for x in head) // 3, '面', round((len(h) + len(blob)) / 1024), 'KB')
+        lo, hi = V.min(0), V.max(0); ext = float(max(hi - lo).item()) or 1; mid = (lo + hi) / 2; F = np.array(p.F, 'i4').ravel()
+        q = np.round((V - mid) / ext * 2 * 32767).clip(-32767, 32767)
+        for j in range(3): d16(q[:, j])
+        d16(np.array(p.S) * 32767)
+        for j in range(3): d8(np.round(N[:, j] * 127))
+        for j in range(3): d8(np.round(K[:, j] * 255))
+        d8(np.round(E * 255)); d16(F)
+        head.append(dict(n=p.name, v=len(V), i=int(F.size), mid=[round(float(x), 5) for x in mid], ext=round(ext, 5), lo=[round(float(x), 3) for x in lo], hi=[round(float(x), 3) for x in hi], **getattr(p, 'meta', {})))
+    h = json.dumps(head, separators=(',', ':')).encode(); z = gzip.compress(struct.pack('<I', len(h)) + h + b''.join(blob), 9, mtime=0)
+    open(path, 'wb').write(z); print('导出', len(parts), '件', sum(x['i'] for x in head) // 3, '面', round(len(z) / 1024), 'KB')

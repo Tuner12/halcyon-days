@@ -1,0 +1,13 @@
+// 首屏、帧率、减少动态、低画质、没有 WebGL、夜里、出屋。node tools/test-load.mjs
+import { launch, sleep } from './cdp.mjs';
+const OUT = process.env.OUT || '/tmp', base = 'http://localhost:8781/', c = await launch({ width: 390, height: 844, scale: 2 }), row = (...a) => console.log(...a);
+const until = async (e, ms) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await c.js(e)) return Date.now() - t; } catch {} await sleep(60); } return null; };
+const net = (kbps, ms) => c.send('Network.emulateNetworkConditions', { offline: false, latency: ms, downloadThroughput: kbps * 128, uploadThroughput: kbps * 128 }); await c.send('Network.enable'); await c.send('Network.setCacheDisabled', { cacheDisabled: true });
+const fps = `new Promise(r=>{let n=0,t=performance.now(),w=0,l=t;const f=(q)=>{n++;w=Math.max(w,q-l);l=q;q-t>2500?r([Math.round(n*1000/(q-t)),Math.round(w)]):requestAnimationFrame(f)};requestAnimationFrame(f)})`;
+for (const [n, k, l] of [['4G 9Mbps', 9000, 80], ['慢 4G 1.6Mbps', 1600, 150]]) { await net(k, l); await c.goto(`${base}?night=0&as=小满&town=ZZLD&r=${k}`, 0); const a = await until('!!window.__hd?.isle?.ground&&!document.querySelector("#cover:not(.off)")', 40000), b = await until('!__hd.busy', 15000), kb = await c.js(`Math.round(performance.getEntriesByType('resource').reduce((s,r)=>s+r.encodedBodySize,0)/1024)`); row(n, '看见小岛', a, 'ms；能走', a + b, 'ms；下载', kb, 'KB'); }
+await net(1e6, 0); row('手机尺寸 2 倍屏 帧率/最长一帧', await c.js(fps));
+await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); row('CPU 慢 4 倍', await c.js(fps)); await sleep(1500); row('再过一会（自动降画质后）', await c.js(fps), '档', await c.js('__hd.quality.level')); await c.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+await c.goto(`${base}?night=1&as=小满&town=ZZLD&room=TZZLD`, 0); await until('__hd.here&&!__hd.busy', 15000); await c.js('__hd.leave()'); row('出屋', await until('!__hd.here&&!__hd.busy', 6000), 'ms'); await sleep(500); await c.shot(OUT + '/ld-night.jpg');
+await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await c.goto(`${base}?night=0&as=小满&town=ZZLD`, 0); row('减少动态 能走', await until('window.__hd&&!__hd.busy', 12000), 'ms'); await c.shot(OUT + '/ld-reduced.jpg');
+await c.send('Page.addScriptToEvaluateOnNewDocument', { source: 'HTMLCanvasElement.prototype.getContext=((g)=>function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)' }); await c.goto(`${base}?as=小满`, 2500); row('没有 WebGL →', await c.js('location.pathname')); await c.shot(OUT + '/ld-nogl.jpg');
+await c.goto(`${base}games/tavern/?room=TZZXX&as=小满`, 2500); await c.shot(OUT + '/ld-old.jpg'); row('报错', JSON.stringify(await c.js('__e'))); await c.close();

@@ -5,15 +5,12 @@ export const kit = new Map();
 export async function loadKit() {
   if (kit.size) return kit;
   const r = await fetch(assetUrl('kit.bin')); if (!r.ok) throw new Error('kit ' + r.status);
-  const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+  const u = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = new DataView(u.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))); let at = 4 + n;
+  const d16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = (a + (u[at + i] | u[at + c + i] << 8)) << 16 >> 16); at += c * 2; }, d8 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = (a + u[at + i]) & 255); at += c; };
   for (const h of head) {
-    const at = 4 + n + h.at, s = new Int16Array(buf, at, h.v * 8), b = new Int8Array(buf, at, h.v * 16), k = h.ext / 2 / 32767;
-    const pos = new Float32Array(h.v * 3), nor = new Int8Array(h.v * 4), col = new Uint8Array(h.v * 4), sway = new Float32Array(h.v);
-    for (let i = 0; i < h.v; i++) {
-      for (let j = 0; j < 3; j++) { pos[i * 3 + j] = s[i * 8 + j] * k + h.mid[j]; nor[i * 4 + j] = b[i * 16 + 8 + j]; }
-      sway[i] = s[i * 8 + 3] / 32767; for (let j = 0; j < 4; j++) col[i * 4 + j] = b[i * 16 + 12 + j];
-    }
-    const idx = h.b ? new Uint32Array(buf, at + h.v * 16, h.i) : new Uint16Array(buf, at + h.v * 16, h.i);
+    const v = h.v, k = h.ext / 2 / 32767, pos = new Float32Array(v * 3), nor = new Int8Array(v * 4), col = new Uint8Array(v * 4), sway = new Float32Array(v), idx = new Uint16Array(h.i);
+    for (let j = 0; j < 3; j++) d16(v, (i, a) => { pos[i * 3 + j] = a * k + h.mid[j]; }); d16(v, (i, a) => { sway[i] = a / 32767; });
+    for (let j = 0; j < 3; j++) d8(v, (i, a) => { nor[i * 4 + j] = a; }); for (let j = 0; j < 4; j++) d8(v, (i, a) => { col[i * 4 + j] = a; }); d16(h.i, (i, a) => { idx[i] = a; });
     kit.set(h.n, { ...h, pos, nor, col, sway, idx });
   }
   return kit;

@@ -8,7 +8,7 @@
 
 export const FACES = ['ale', 'roast', 'cheese'];
 export const WILD = 'jester';
-export const FACE_NAME = { ale: '麦酒', roast: '烤肉', cheese: '奶酪', jester: '弄臣' };
+export const FACE_NAME = { ale: 'A', roast: 'K', cheese: 'Q', jester: '王' };
 export const PER_FACE = 6, WILDS = 2, HAND = 5, CHAMBERS = 6, MAX_PLAY = 3;
 export const MIN_P = 2, MAX_P = 4;
 

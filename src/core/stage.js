@@ -22,7 +22,8 @@ export const stage = {
       this.frame(Math.min(raw, 1 / 20), raw);
     };
     requestAnimationFrame(loop);
-    document.addEventListener('visibilitychange', () => { last = performance.now(); });
+    // 切到后台时画面不画，但补间照走：房主切出去，桌上别人不会卡住
+    let back = null; document.addEventListener('visibilitychange', () => { last = performance.now(); clearInterval(back); if (document.hidden) { let b = performance.now(); back = setInterval(() => { const n = performance.now(), d = (n - b) / 1000; b = n; for (const t of [...this.tweens]) t.step(d); }, 250); } });
   },
   maxDpr() { return [1, 1.5, 2][quality.level]; },
   resize() {
@@ -33,7 +34,7 @@ export const stage = {
   frame(dt, raw) {
     this.time += dt;
     for (const t of [...this.tweens]) t.step(dt);
-    for (const s of this.scenes) s.update?.(dt, this.time);
+    for (const s of this.scenes) if (s.visible !== false) s.update?.(dt, this.time);
     const r = this.renderer; r.clear();
     for (const s of this.scenes) if (s.visible !== false) s.render(r);
     this.watch(raw);
@@ -41,9 +42,9 @@ export const stage = {
   // 连续偏慢就自动降一档清晰度，不反复跳
   watch(raw) {
     if (document.hidden || raw > .25) return;
-    this.frames.push(raw); if (this.frames.length < 90) return;
-    const s = this.frames.sort((a, b) => a - b), mid = s[45]; this.fps = 1 / mid; this.frames = [];
-    if (quality.mode === 'auto' && mid > 1 / 42 && quality.level > 0) {
+    this.frames.push(raw); if (this.frames.length < 60) return;
+    const s = this.frames.sort((a, b) => a - b), mid = s.reduce((a, b) => a + b) / 60; this.fps = 1 / mid; this.frames = [];
+    if (quality.mode === 'auto' && mid > 1 / 45 && quality.level > 0) {
       this.slow = (this.slow || 0) + 1;
       if (this.slow >= 2) { this.slow = 0; quality.level -= 1; this.resize(); for (const x of this.scenes) x.quality?.(quality.level); }
     } else this.slow = 0;

@@ -9,8 +9,8 @@ export class Table {
   ident() { return { name: me.name || '客人', av: me.who, stars: 0 }; }
   start() {
     const other = town.hostOf(this.spec.place); this.offs.push(listen(`${this.room}/p/${me.id}`, (m) => this.fromHost(m))); connect().catch(() => {});
-    if (other) this.beGuest(other.id); else this.beHost(this.restore());
-    this.beat = setInterval(() => this.tick(), 1000);
+    const kept = this.restore(), begin = () => { const h = town.hostOf(this.spec.place); if (h) this.beGuest(h.id); else this.beHost(kept); this.beat = setInterval(() => this.tick(), 1000); };
+    if (other || kept || town.settled()) return begin(); const t0 = Date.now(), w = setInterval(() => { if (this.closed) return clearInterval(w); if (town.settled() || town.hostOf(this.spec.place) || Date.now() - t0 > 4000) { clearInterval(w); begin(); } }, 120);
   }
   restore() { try { const s = JSON.parse(store.getItem(this.key)); if (s && s.hostId === me.id && Date.now() - s.savedAt < 2 * 3600e3 && s.phase !== 'lobby') return s; } catch {} return null; }
   // —— 房主 ——
@@ -75,7 +75,7 @@ export class Table {
   act(a) { if (this.host) this.do(me.id, a); else send(`${this.room}/up`, { t: 'act', from: me.id, a }); }
   leave() {
     if (this.closed) return; this.closed = true; clearInterval(this.beat); clearTimeout(this.think);
-    if (this.host) { const S = this.st, heir = S.players.find((p) => p.id !== me.id && !p.bot && p.online !== false), mine = S.players.find((p) => p.id === me.id); if (heir) { if (S.phase === 'lobby') S.players = S.players.filter((p) => p !== mine); else if (mine) { mine.id = 'bot_' + Math.random().toString(36).slice(2, 8); mine.bot = true; } S.hostId = heir.id; send(`${this.room}/p/${heir.id}`, { t: 'take', st: S }); } store.removeItem(this.key); }
+    if (this.host === undefined) {} else if (this.host) { const S = this.st, heir = S.players.find((p) => p.id !== me.id && !p.bot && p.online !== false), mine = S.players.find((p) => p.id === me.id); if (heir) { if (S.phase === 'lobby') S.players = S.players.filter((p) => p !== mine); else if (mine) { mine.id = 'bot_' + Math.random().toString(36).slice(2, 8); mine.bot = true; } S.hostId = heir.id; send(`${this.room}/p/${heir.id}`, { t: 'take', st: S }); } store.removeItem(this.key); }
     else send(`${this.room}/up`, { t: 'bye', from: me.id });
     for (const f of this.offs) f(); this.up?.(); Object.assign(town.state, { host: false, phase: '', n: 0 });
   }

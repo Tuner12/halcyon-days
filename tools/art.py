@@ -14,6 +14,7 @@ def main():
     for n in 'maggie tom jorn bard karl monk knight scholar'.split(): save(clean(Image.open(f'{S}people/{n}.png')).resize((880, 880), 3), 'p-' + n)
     save(Image.open(S + 'room/room.png'), 'room', 80); save(clean(Image.open(S + 'room/top.png')).resize((1024, 1024), 3), 'top', 80)
     save(clean(Image.open(S + 'props/gun.png')).resize((900, 563), 3), 'gun'); save(clean(Image.open(S + 'props/drum.png')).resize((512, 512), 3), 'drum')
+    save(Image.open(S + 'cards/back.png').convert('RGB').resize((600, 840), 3), 'card-back', 82)
     ic = Image.open(S + 'ui/icons.png'); names = 'mug - - - letter sign gear book door stool coin wave smile heart bell bird'.split(); k = 1254 / 4
     for i, n in enumerate(names):
         if n == '-': continue

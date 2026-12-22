@@ -44,18 +44,21 @@ function near(x, z) {
 }
 export const nearest = (x, z) => (walkable(x, z) ? [x, z] : center(...near(x, z)));
 const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 6); for (let i = 1; i < n; i++) if (!walkable(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
-const G = new Float32Array(W * H), from = new Int32Array(W * H);
+const G = new Float32Array(W * H), from = new Int32Array(W * H), mark = new Uint32Array(W * H), done = new Uint32Array(W * H), HK = new Int32Array(1 << 16), HF = new Float32Array(1 << 16); let turn = 0;
+const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export function route(ax, az, bx, bz) {
-  const [si, sj] = near(ax, az), [ti, tj] = near(bx, bz), s = sj * W + si, t = tj * W + ti; G.fill(1e9); G[s] = 0; from[s] = -1;
-  const heap = [[0, s]], push = (e) => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };
-  while (heap.length) {
-    const [, k] = pop(); if (k === t) break; const x = k % W, y = (k / W) | 0;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-      if (!i && !j) continue; const m = k + j * W + i; if (!grid[m] || (i && j && (!grid[k + i] || !grid[k + j * W]))) continue;
-      const g = G[k] + (i && j ? 1.414 : 1); if (g < G[m]) { G[m] = g; from[m] = k; push([g + Math.hypot(x + i - ti, y + j - tj), m]); }
+  const [si, sj] = near(ax, az), [ti, tj] = near(bx, bz), s = sj * W + si, t = tj * W + ti; turn++; let n = 0;
+  const push = (k, f) => { let i = n++; while (i) { const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HK[i] = HK[p]; i = p; } HF[i] = f; HK[i] = k; };
+  const pop = () => { const r = HK[0], f = HF[--n], k = HK[n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && HF[c + 1] < HF[c]) c++; if (HF[c] >= f) break; HF[i] = HF[c]; HK[i] = HK[c]; i = c; } HF[i] = f; HK[i] = k; return r; };
+  G[s] = 0; mark[s] = turn; from[s] = -1; push(s, 0);
+  while (n && n < 65000) {
+    const k = pop(); if (k === t) break; if (done[k] === turn) continue; done[k] = turn; const x = k % W, y = (k / W) | 0;
+    for (const [i, j] of NEXT) {
+      const m = k + j * W + i; if (!grid[m] || done[m] === turn || (i && j && (!grid[k + i] || !grid[k + j * W]))) continue;
+      const g = G[k] + (i && j ? 1.414 : 1); if (mark[m] === turn && g >= G[m]) continue; G[m] = g; mark[m] = turn; from[m] = k; const dx = Math.abs(x + i - ti), dy = Math.abs(y + j - tj); push(m, g + (Math.max(dx, dy) + .414 * Math.min(dx, dy)) * 1.12);
     }
   }
-  if (G[t] > 9e8) return []; const raw = []; for (let k = t; k >= 0; k = from[k]) raw.push(center(k % W, (k / W) | 0)); raw.reverse(); raw[0] = [ax, az]; if (walkable(bx, bz)) raw[raw.length - 1] = [bx, bz];
+  if (mark[t] !== turn) return []; const raw = []; for (let k = t; k >= 0; k = from[k]) raw.push(center(k % W, (k / W) | 0)); raw.reverse(); raw[0] = [ax, az]; if (walkable(bx, bz)) raw[raw.length - 1] = [bx, bz];
   const out = []; let i = 0; while (i < raw.length - 1) { let j = Math.min(raw.length - 1, i + 60); while (j > i + 1 && !clear(...raw[i], ...raw[j])) j--; out.push(raw[j]); i = j; }
   return out;
 }

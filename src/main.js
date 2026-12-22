@@ -36,7 +36,7 @@ async function boot() {
   await down; await isle.moveCam; removeEventListener('pointerdown', skip);
   if (!me.name) await askName(); busy = false; $('.brand').classList.add('on'); $('.bar').classList.add('on'); names(); T.say(true); hero.play('wave');
 }
-const spot = () => { const a = hash(me.id.length * 7 + me.id.charCodeAt(3) + me.id.charCodeAt(4) * 3) * 6.28; return nearest(L.spawn[0] + Math.cos(a) * .7, L.spawn[1] + Math.sin(a) * .7); };
+const spot = () => { const f = PLACES.find((p) => (p.page || p.id) === params.get('from')); if (f) { const d = isle.doorOf(f.id); return [d.x, d.z]; } const a = hash(me.id.length * 7 + me.id.charCodeAt(3) + me.id.charCodeAt(4) * 3) * 6.28; return nearest(L.spawn[0] + Math.cos(a) * .7, L.spawn[1] + Math.sin(a) * .7); };
 const portrait = () => ({ x: hero.x, y: .72, z: hero.z, dist: stage.w < stage.h ? 8.6 : 7.2, pitch: .3, yaw: .18 });
 
 // —— 第一次来：给自己起名、挑长相，就站在码头上挑 ——
@@ -145,6 +145,8 @@ async function leave(to) {
   Object.assign(T.state, { in: '', x: d.x, z: d.z, to: null, dir: null }); isle.visible = true; hero.ghost = false; hero.halt(); hero.x = d.x; hero.z = d.z; hero.vx = hero.vz = 0; hero.y.set(0); hero.turn.set(d.r); isle.focus[0].set(d.x); isle.focus[2].set(d.z); isle.jump({ x: d.dx, y: d.y + d.h * .55, z: d.dz, dist: 3, pitch: .22, yaw: d.r }); swing(id); snd.door(); startMusic('town'); ambience(true);
   T.say(true); dim(0, .4); $('.brand').classList.add('on'); $('.bar').classList.add('on'); await isle.land(1.15); busy = false; if (typeof to === 'string') walkIn(to);
 }
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 addEventListener('contextmenu', (e) => { if (e.target === canvas) e.preventDefault(); });
 addEventListener('pointerdown', () => { if (!here) { startMusic('town'); ambience(true); } }, { once: true });
 window.__hd = { stage, get isle() { return isle; }, get hero() { return hero; }, quality, L, T, enter, leave, walkIn, get busy() { return busy; }, get here() { return here; }, get current() { return current; } };

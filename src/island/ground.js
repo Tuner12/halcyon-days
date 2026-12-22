@@ -18,8 +18,10 @@ function stroke(F, pts, r, reach, closed) {
   for (let s = 0; s < pts.length - (closed ? 0 : 1); s++) {
     const [ax, az] = pts[s], [bx, bz] = pts[(s + 1) % pts.length], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, w = typeof r === 'function' ? r(s / pts.length) : r;
     const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - reach + HW) * RES)), x1 = Math.min(W - 1, Math.ceil((Math.max(ax, bx) + reach + HW) * RES)), z0 = Math.max(0, Math.floor((Math.min(az, bz) - reach + HH) * RES)), z1 = Math.min(H - 1, Math.ceil((Math.max(az, bz) + reach + HH) * RES));
-    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
-      const x = (i + .5) / RES - HW, z = (j + .5) / RES - HH, t = clamp(((x - ax) * dx + (z - az) * dz) / l2), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - w, o = j * W + i; if (d < F[o]) F[o] = d;
+    for (let j = z0; j <= z1; j++) {
+      const z = (j + .5) / RES - HH - az, row = j * W; for (let i = x0; i <= x1; i++) {
+        const x = (i + .5) / RES - HW - ax; let t = (x * dx + z * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const u = x - dx * t, v = z - dz * t, q = F[row + i] + w; if (q > 0 && u * u + v * v >= q * q) continue; const d = Math.sqrt(u * u + v * v) - w; if (d < F[row + i]) F[row + i] = d;
+      }
     }
   }
 }

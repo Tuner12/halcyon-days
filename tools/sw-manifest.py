@@ -9,8 +9,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DIRS = ['assets', 'shared', 'games']
-EXTS = {'.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2', '.json', '.mp3', '.ogg', '.wav', '.m4a'}
+DIRS = ['build', 'assets', 'shared', 'games']
+EXTS = {'.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2', '.json', '.mp3', '.ogg', '.wav', '.m4a', '.bin'}
 SKIP = re.compile(r'(^|/)(\.|art-src/)|/shots/|/licenses/')
 
 manifest = {}
