@@ -2,16 +2,19 @@
 //
 // 发词：平民拿一个词，卧底拿相近的另一个词，白板拿空词。哪边是平民词随机。
 // 每轮从一个人开始按座位轮流描述（可以打一句，也可以只点“说完了”），说完全员投票，最高票出局并亮身份。
-// 平票：平票的人再各说一次，然后只在他们之间再投；还平，这轮没人出局。
+// 平票：平票的人再各说一次，然后由其他人在他们之间再投（全场都平票时才自己也投）；还平，这轮没人出局。
+// 自己是平民还是卧底不告诉本人；描述里不能直接说出自己的词，也不能重复说过的话。
 // 胜负：卧底和白板都出局 → 平民胜；场上卧底加白板人数 ≥ 平民人数 → 卧底方胜。
 
 import { CATS, RANDOM } from './words.js?v=20261205221844';
+import { describe, accuse } from './mind.js';
 
-export const MIN_P = 3, MAX_P = 10, SAY_MAX = 20;
+export const MIN_P = 3, MAX_P = 10, SAY_MAX = 20, WHY_MAX = 24;
 export const maxSpies = (n) => (n <= 5 ? 1 : n <= 8 ? 2 : 3);
+export const autoSpies = (n) => (n <= 6 ? 1 : 2); // cfg.spies 为 0 时按人数定
 // 开局时实际用的卧底人数和白板：人少时自动收紧，保证开局时平民比对面多
 export function effective(cfg, n) {
-  const spies = Math.max(1, Math.min(cfg.spies | 0 || 1, maxSpies(n)));
+  const spies = Math.max(1, Math.min(cfg.spies | 0 || autoSpies(n), maxSpies(n)));
   const blank = !!cfg.blank && 2 * (spies + 1) < n;
   return { spies, blank };
 }
@@ -73,12 +76,12 @@ function beginSpeak(st, who, tie) {
   st.order = orderFrom(st, who, first);
   st.pos = 0;
   st.cands = [];
-  for (const p of st.players) { p.said = null; p.vote = -1; }
+  for (const p of st.players) { p.said = null; p.vote = -1; p.why = ''; }
   log(st, tie ? `平票的人再说一次` : `第 ${st.round} 轮`, 'round');
   evt(st, tie ? 'tie' : 'round', { who: st.order[0] });
 }
 const speaker = (st) => (st.phase === 'speak' ? st.order[st.pos] : -1);
-function nextSpeaker(st) {
+function nextSpeaker(st, by, skip = false) {
   st.pos += 1;
   // 说的过程中有人掉线不影响顺序；只跳过已经出局的（不会发生，保险起见）
   while (st.pos < st.order.length && !st.players[st.order[st.pos]].alive) st.pos += 1;
@@ -86,18 +89,19 @@ function nextSpeaker(st) {
     st.phase = 'vote';
     st.cands = st.tie ? st.tie.slice() : alive(st);
     for (const p of st.players) p.vote = -1;
-    evt(st, 'vote');
-  } else evt(st, 'turn', { who: st.order[st.pos] });
+    evt(st, 'vote', { by, skip });
+  } else evt(st, 'turn', { who: st.order[st.pos], by, skip });
 }
 
-// 谁该投票：活着的人。可投的人：候选里除了自己
-const canVote = (st, i) => st.players[i].alive;
+// 谁该投票：活着的人；平票加赛时，台上的人不投，除非台下没别人了。可投的人：候选里除了自己
+export const voters = (st) => { const a = alive(st), off = st.tie ? a.filter((i) => !st.tie.includes(i)) : a; return off.length ? off : a; };
+const canVote = (st, i) => voters(st).includes(i);
 const legal = (st, i, t) => st.cands.includes(t) && t !== i && st.players[t]?.alive;
-export const allVoted = (st) => alive(st).every((i) => st.players[i].vote >= 0 || !st.cands.some((t) => t !== i));
+export const allVoted = (st) => voters(st).every((i) => st.players[i].vote >= 0 || !st.cands.some((t) => t !== i));
 
 function tally(st) {
   const votes = {};
-  for (const i of alive(st)) {
+  for (const i of voters(st)) {
     const t = st.players[i].vote;
     if (t >= 0 && legal(st, i, t)) (votes[t] ||= []).push(i);
   }
@@ -149,7 +153,7 @@ function deal(st) {
   st.players.forEach((p, i) => {
     p.role = roles[i];
     p.word = roles[i] === 'civ' ? w.civ : roles[i] === 'spy' ? w.spy : '';
-    p.alive = true; p.said = null; p.vote = -1; p.outRound = 0; p.hist = [];
+    p.alive = true; p.said = null; p.vote = -1; p.why = ''; p.outRound = 0; p.hist = [];
   });
   st.gameNo += 1; st.round = 0; st.winner = ''; st.result = null; st.tie = null;
   st.spies = spies; st.blank = blank;
@@ -203,10 +207,12 @@ export function act(st, pid, a) {
       if (i < 0 || speaker(st) !== i) return '还没轮到你';
       const text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, SAY_MAX);
       const p = st.players[i];
+      if (text && p.word && text.includes(p.word)) return '不能直接说出这个词';
+      if (text && st.players.some((q) => q.hist.some((h) => h.text === text))) return '这句已经有人说过了';
       p.said = text;
       p.hist.push({ r: st.round, tie: !!st.tie, text });
       if (text) log(st, `${p.name}：${text}`, 'say');
-      nextSpeaker(st);
+      nextSpeaker(st, i);
       return null;
     }
     case 'skip': {
@@ -216,23 +222,26 @@ export function act(st, pid, a) {
       if (j < 0) return '没有人在说';
       st.players[j].said = '';
       log(st, `跳过了 ${st.players[j].name}`, 'round');
-      nextSpeaker(st);
+      nextSpeaker(st, j, true);
       return null;
     }
     case 'vote': {
       if (st.phase !== 'vote') return '现在不是投票的时候';
-      if (i < 0 || !canVote(st, i)) return '你已经出局了';
+      if (i < 0 || !st.players[i].alive) return '你已经出局了';
+      if (!canVote(st, i)) return '这次由其他人投';
       const t = a.target | 0;
       if (t === i) return '不能投自己';
       if (!legal(st, i, t)) return '不能投这个人';
       st.players[i].vote = t;
+      st.players[i].why = st.players[i].bot ? String(a.why || '').slice(0, WHY_MAX) : '';
       evt(st, 'voted', { by: i });
       if (allVoted(st)) tally(st);
       return null;
     }
     case 'unvote': {
       if (st.phase !== 'vote') return '现在不是投票的时候';
-      if (i < 0 || !canVote(st, i)) return '你已经出局了';
+      if (i < 0 || !st.players[i].alive) return '你已经出局了';
+      if (!canVote(st, i)) return '这次由其他人投';
       st.players[i].vote = -1;
       evt(st, 'voted', { by: i });
       return null;
@@ -265,13 +274,13 @@ export function viewFor(st, pid) {
     cfg: st.cfg, cat: st.cat, spies: st.spies || 0, blank: !!st.blank,
     tie: st.tie, order: st.order, pos: st.pos, speaker: speaker(st), cands: st.cands,
     result: st.result && (st.phase === 'reveal' || over) ? st.result : null,
-    winner: st.winner, words: over ? st.words : null,
+    winner: st.winner, words: over ? st.words : null, voters: st.phase === 'vote' ? voters(st) : [],
     ids: pid === st.hostId ? st.players.map((p) => p.id) : null,
     players: st.players.map((p, i) => ({
       name: p.name, av: p.av, stars: p.stars, bot: p.bot, online: p.online !== false, alive: p.alive, late: !!p.late,
       said: p.said, hist: p.hist || [],
-      voted: p.vote >= 0, vote: showVotes || i === me ? p.vote : -1,
-      role: i === me || over || !p.alive ? p.role : '',
+      voted: p.vote >= 0, vote: showVotes || i === me ? p.vote : -1, why: showVotes ? p.why || '' : '',
+      role: over || !p.alive || (i === me && p.role === 'blank') ? p.role : '',
       word: i === me || over ? p.word : null,
       outRound: p.outRound || 0,
     })),
@@ -279,14 +288,11 @@ export function viewFor(st, pid) {
   };
 }
 
-// 机器人：描述时直接过，投票随机
-export function botMove(st, pid) {
-  const i = idx(st, pid);
-  if (i < 0) return null;
-  if (st.phase === 'speak' && speaker(st) === i) return { type: 'say', text: '' };
-  if (st.phase === 'vote' && st.players[i].alive && st.players[i].vote < 0) {
-    const opts = st.cands.filter((t) => t !== i && st.players[t].alive);
-    if (opts.length) return { type: 'vote', target: opts[rnd(opts.length)] };
-  }
+// 村民：只凭自己看得到的那份局面说话、投票。botMove(v) 或旧写法 botMove(st, pid)
+export function botMove(s, pid) {
+  const v = pid === undefined ? s : viewFor(s, pid);
+  if (v.me < 0) return null;
+  if (v.phase === 'speak' && v.speaker === v.me) return { type: 'say', text: describe(v) };
+  if (v.phase === 'vote' && v.voters.includes(v.me) && !v.players[v.me].voted) return accuse(v);
   return null;
 }
