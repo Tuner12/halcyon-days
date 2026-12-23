@@ -1,8 +1,9 @@
-// 自动打一整局德国心脏病并在关键时刻截图：node tools/play-bell.mjs 宽 高 前缀 [人数] [反应毫秒]
+// 自动打一整局德国心脏病并在关键时刻截图：node tools/play-bell.mjs 宽 高 前缀 [人数] [反应毫秒]；CPU=4 降速，STILL=1 减少动态，MAX=秒数
 // 两个假名字同桌：node tools/play-bell.mjs duo —— 几乎同时拍铃时快的赢（跟消息先到后到无关）、客人刷新、房主刷新、房主离开
 import { launch, sleep } from './cdp.mjs';
 if (process.argv[2] === 'duo') await duo();
 const OUT = process.env.OUT || '/tmp', [w, h, tag] = process.argv.slice(2), n = +process.argv[5] || 4, react = +process.argv[6] || 900, c = await launch({ width: +w, height: +h, scale: +process.env.SCALE || 1 }), code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join('');
+if (process.env.CPU) await c.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU });
 if (process.env.STILL) await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await c.goto(`${process.env.SITE || 'http://localhost:8786/'}?night=0&as=小满&town=${code}&room=B${code}`, 3500);
 const S = (x) => c.shot(`${OUT}/${tag}${x}.jpg`), seen = {}; await c.js('new Promise(async r=>{for(let i=0;i<80&&!document.querySelector(".acts .btn.in");i++)await new Promise(q=>setTimeout(q,100));r()})'); await sleep(1200); await S('lobby');

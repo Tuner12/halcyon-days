@@ -14,7 +14,7 @@ export const pace = (w) => { let l = 0, x = w.x, z = w.z; for (const p of w.path
 // 点到水里、墙里：去最近能站的地方
 const ashore = (x, z) => { let q = nearest(x, z); for (let k = .9; k > 0 && !walkable(q[0], q[1]); k -= .1) q = nearest(x * k, z * k); return q; };
 
-// c: { canvas, isle, can() 现在归不归人管, enter(id), send([x, z]) 告诉别人我去哪, friends: Map(id → 小人), npcs: [小人], onPerson(小人, id), count(id) 屋里几个人, sway() 路牌晃一下, onGo() 自己开始走了 }
+// c: { canvas, isle, can() 现在归不归人管, enter(id), send([x, z]) 告诉别人我去哪, friends: Map(id → 小人), who(px, py) 点到谁 → [小人, id], onPerson(小人, id), count(id) 屋里几个人, sway() 路牌晃一下, onGo() 自己开始走了 }
 export function control(c) {
   const { canvas, isle } = c, keys = new Set(), fingers = new Map(), move = [0, 0]; let press = null, pinch = null, want = null, push = 0, side = 1, hot = null, hover = null, rest = 0, dir = 0, idle = 0, hints = 0, lured = false;
   const map = () => isle.over > .5, far = () => isle.zoom.t > isle.far * .45, veiled = () => root.querySelector('.veil.on');
@@ -23,8 +23,6 @@ export function control(c) {
   function run(x, z, done) { const h = isle.hero; c.onGo?.(); if (!h.go(x, z, done) && Math.hypot(x - h.x, z - h.z) > .1) h.face(Math.atan2(x - h.x, z - h.z)); h.speed = pace(h); isle.mark(x, z); c.send([x, z]); }
   function go(x, z, done) { want = null; run(...ashore(x, z), done); }
   function walkIn(id) { const d = doors.get(id); if (!c.can() || !d || (want === id && isle.hero.path.length)) return; close(); want = id; run(d.x, d.z, () => { if (want === id) c.enter(id); }); }
-  // 走到一个人身边，面对面
-  function meet(w, done) { const h = isle.hero, dx = h.x - w.x, dz = h.z - w.z, l = Math.hypot(dx, dz) || 1, r = Math.min(l, 1.05); close(); go(w.x + dx / l * r, w.z + dz / l * r, () => { h.face(Math.atan2(w.x - h.x, w.z - h.z)); done?.(); }); }
   function open() { if (!c.can()) return; keys.clear(); press = null; [...tags].sort((a, b) => gap(a.d) - gap(b.d)).forEach((t, i) => t.style.setProperty('--d', `${.1 + i * .07}s`)); isle.whole(true); snd.swoosh(); }
   function close() { if (!far()) return; for (const t of tags) t.style.setProperty('--d', '0s'); isle.whole(false); }
   // 手里的都放下：进屋、弹出对话框之前用
@@ -54,10 +52,7 @@ export function control(c) {
     snd.pick(); if (place) return walkIn(place); const who = person(x, y); if (who) return c.onPerson(...who);
     const id = isle.hit(x, y, slack); if (id) return walkIn(id); go(...isle.pick(x, y));
   }
-  function person(x, y) {
-    let best = null, bd = 1; const try1 = (w, id) => { if (!w.root.parent || w.pop.x < .5) return; const k = w.root.scale.y, [a, b, ok] = isle.screen(w.x, w.y.x + .6 * k, w.z), h = .72 * k / isle.unit(), d = Math.max(Math.abs(x - a) / Math.max(20, h * .6), Math.abs(y - b) / Math.max(22, h)); if (ok && d < bd) { bd = d; best = [w, id]; } };
-    for (const [id, w] of c.friends) try1(w, id); if (!map()) c.npcs.forEach((w, i) => try1(w, 'npc' + i)); return best;
-  }
+  function person(x, y) { const w = c.who(x, y); return w && (!map() || c.friends.has(w[1])) ? w : null; }   // 看全岛时只认朋友
   canvas.addEventListener('pointerdown', (e) => down(e)); canvas.addEventListener('pointermove', drag); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => { hover = null; if (!onTag) hot = null; });
   // 滚轮和触控板；停手时停在半路，就顺着刚才的方向走完
   addEventListener('wheel', (e) => { const t = e.target; if (t !== canvas && !t.closest?.('.place')) return; e.preventDefault(); if (!c.can()) return; const d = clamp(e.deltaY * (e.deltaMode ? 24 : 1), -130, 130) * (e.ctrlKey ? .011 : .0017); if (!d) return; dir = d; isle.zoomTo(isle.zoom.t + d, 9, [e.clientX, e.clientY]); rest = .22; }, { passive: false });
@@ -130,5 +125,5 @@ export function control(c) {
     labels(dt); pad(); lead(dt);
   }
   isle.glow(null);
-  return { input, step, open, close, stop, walkIn, go, meet, tags, get map() { return map(); }, get want() { return want; }, toggle: () => (far() ? close() : open()) };
+  return { input, step, open, close, stop, walkIn, go, tags, get map() { return map(); }, get want() { return want; }, toggle: () => (far() ? close() : open()) };
 }

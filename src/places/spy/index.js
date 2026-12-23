@@ -36,17 +36,17 @@ export async function enter(ctx) {
   function recall(v, r) { hush(); v.players.forEach((p, i) => { const h = lineOf(p, r); if (h && (p.alive || p.outRound >= r)) speech(i, h.text).classList.add('old'); }); for (const t of says.values()) t.classList.add('old'); }
   function placeLines() {
     root.style.setProperty('--sw', S.sayW + 'px'); root.classList.toggle('few', S.crowd > .9); root.classList.toggle('dealt', !!S.word); const nar = S.narrow(), low = S.tight();
-    const rows = new Map();
+    const rows = new Map(), M = nar ? 8 : low ? 12 : 20; // 离屏幕边留的空
     for (const [i, t] of says) {
       const f = P.figOf(i); let x, y, low1 = false; t.classList.toggle('mine', !f);
       if (f) [x, y, low1] = S.sayAt(f, t.classList.contains('why')); else { const b = S.cardBox(); x = b.x + b.w * .5 + 16; y = b.y - (nar ? b.h * .3 : 0); }
       t.classList.toggle('under', !!low1); const b = t.firstChild, k = t.classList.contains('old') ? .5 : .55, w = f ? b.offsetWidth * k : 0, h = b.offsetHeight * 1.12;
-      Object.assign(t, { x, w, x2: clamp(x, w + 6, stage.w - w - 6), y: low1 ? y + 7 : Math.max(h + 10, y - (nar || low ? 5 : 9)) }); if (f) rows.set(f.row, [...(rows.get(f.row) || []), t]);
+      Object.assign(t, { x, w, x2: clamp(x, w + M, stage.w - w - M), y: low1 ? Math.min(y + 7, S.tagAt(f)[1] - 13 - b.offsetHeight * k * 2) : Math.max(h + (x + w > stage.w - (nar ? 240 : low ? 260 : 290) ? (nar ? 60 : low ? 56 : 74) : 10), y - (nar || low ? 5 : 9)) }); if (f) rows.set(f.row, [...(rows.get(f.row) || []), t]);
     }
     // 同一排挨得太近就互相让一让，谁的话也不盖住谁
-    for (const L of rows.values()) { L.sort((p, q) => p.x - q.x); for (let i = 1; i < L.length; i++) L[i].x2 = Math.max(L[i].x2, L[i - 1].x2 + L[i - 1].w + L[i].w + 3); let r = stage.w - 4; for (let i = L.length; i--;) { L[i].x2 = Math.min(L[i].x2, r - L[i].w); r = L[i].x2 - L[i].w - 3; } }
+    for (const L of rows.values()) { L.sort((p, q) => p.x - q.x); for (let i = 1; i < L.length; i++) L[i].x2 = Math.max(L[i].x2, L[i - 1].x2 + L[i - 1].w + L[i].w + 3); let r = stage.w - M; for (let i = L.length; i--;) { L[i].x2 = Math.min(L[i].x2, r - L[i].w); r = L[i].x2 - L[i].w - 3; } if (L[0].x2 < L[0].w + M) L[0].x2 = L[0].w + M; }
     for (const t of says.values()) { const d = t.x2 - t.x; t.dx = t.dx === undefined ? d : t.dx + (d - t.dx) * .2; const X = t.x + t.dx; t.style.setProperty('--tail', `${clamp(-t.dx, -t.w + 20, t.w - 20)}px`); t.style.transform = `translate(${X.toFixed(1)}px,${t.y.toFixed(1)}px)`; }
-    const b = S.cardBox(); root.style.setProperty('--cx', `${b.x}px`); root.style.setProperty('--x', `${nar ? b.x + b.w / 2 + 12 : low ? b.x + b.w / 2 + 20 : b.x + b.w / 2 + 34}px`);
+    const b = S.cardBox(), pad = S.pad.position; root.style.setProperty('--cx', `${b.x}px`); root.style.setProperty('--pl', `${(S.screen(pad.x - S.pad.scale.x / 2, pad.y, pad.z)[0]).toFixed(0)}px`); root.style.setProperty('--x', `${nar ? b.x + b.w / 2 + 12 : low ? b.x + b.w / 2 + 20 : b.x + b.w / 2 + 26}px`);
   }
   const follow = { update: placeLines, render() {}, visible: true };
 
@@ -100,16 +100,16 @@ export async function enter(ctx) {
     for (const m of S.flags) if (m.bye == null) m.k.t = 1; v.players.forEach((p, i) => { if (p.vote >= 0 && !S.flagOf(i)) { const f = P.figOf(i), m = S.flag(i, p.av); m.k.t = 1; S.fly(m, f ? S.holdAt(f) : S.myFlagAt(), 0, f ? f.ord + .05 : 5.5); } }); sfx.drum(.8); await wait(.55); let k = 0; tallyN.clear();
     for (const [t, by] of L) { const f = P.figOf(t); by.forEach((i, j) => { const m = S.flagOf(i); if (!m) return; wait(k++ * .085).then(() => { if (P.dead) return; S.fly(m, f ? S.poleAt(f, j, by.length) : S.onMeAt(j, by.length), .55, f ? 3.4 : 5.5); m.land = () => { sfx.stamp(); tallyN.set(t, (tallyN.get(t) || 0) + 1); P.paint(); if (f) f.s.hop.v = 3; }; }); }); }
     await wait(k * .085 + .5); const top = r.out >= 0 ? [r.out] : r.tie || []; for (const t of top) { const f = P.figOf(t); if (f) f.mood('worry'); } // 投他的人说一句为什么
-    const whys = top.flatMap((t) => (r.votes[t] || []).filter((i, j, a) => v.players[i].why && a.findIndex((x) => v.players[x].why === v.players[i].why) === j)).slice(0, top.length > 1 ? 0 : stage.w < 700 ? 2 : 3); for (const [j, i] of whys.entries()) { speech(i, v.players[i].why, 'why').classList.remove('old'); const f = P.figOf(i), g = P.figOf(r.out); if (f) { f.mood('smug'); f.look(g ? g.x : null); } sfx.say(); await wait(.45); } for (const t of says.values()) t.classList.remove('old'); await wait(whys.length ? 1.25 : .5);
+    const said = (i) => (v.players[i].why || '').match(/“(.+?)”/)?.[1] || v.players[i].why, whys = top.flatMap((t) => (r.votes[t] || []).filter((i, j, a) => v.players[i].why && a.findIndex((x) => said(x) === said(i)) === j)).slice(0, top.length > 1 ? 0 : stage.w < 700 ? 2 : 3); for (const [j, i] of whys.entries()) { speech(i, v.players[i].why, 'why').classList.remove('old'); const f = P.figOf(i), g = P.figOf(r.out); if (f) { f.mood('smug'); f.look(g ? g.x : null); } sfx.say(); await wait(.45); } for (const t of says.values()) t.classList.remove('old'); await wait(whys.length ? 1.25 : .5);
     if (r.out >= 0) await outShow(v, r); else { sfx.tie(); await P.banner(r.tie ? '平票' : Object.keys(r.votes).length ? '还是平票' : '没人投票', 1.0); await P.banner(r.tie ? (r.tie.includes(v.me) ? '你们再说一句' : '平票的人再说一句') : '这轮没人出局', 1.15); }
     hush(); for (const m of S.flags) S.dropFlag(m); tallyN.clear(); P.paint();
   }
   async function outShow(v, r) {
-    const f = P.figOf(r.out), p = v.players[r.out], bad = r.role !== 'civ', over = v.phase === 'over'; hush(); P.quiet(true); S.lit = f; S.dark.t = 1; S.focus(f ? f.x : 0, f ? .35 : .15); S.figs.forEach((g) => { if (g && g !== f) { g.s.dim.t = .5; if (!g.out) { g.look(f ? f.x : null); g.mood('worry'); } } }); if (f) { f.s.dim.t = 1.08; f.up.t = 1; f.look(null); } for (const m of S.flags) S.dropFlag(m); sfx.drum(1); let c;
+    const f = P.figOf(r.out), p = v.players[r.out], bad = r.role !== 'civ', over = v.phase === 'over'; hush(); P.quiet(true); root.classList.toggle('mineup', !f); S.lit = f; S.dark.t = 1; S.focus(f ? f.x : 0, f ? .35 : .15); S.figs.forEach((g) => { if (g && g !== f) { g.s.dim.t = .5; if (!g.out) { g.look(f ? f.x : null); g.mood('worry'); } } }); if (f) { f.s.dim.t = 1.08; f.up.t = 1; f.look(null); } for (const m of S.flags) S.dropFlag(m); sfx.drum(1); let c;
     if (f) { c = f.card = S.card('r'); c.m.renderOrder = 3.2; c.m.material.uniforms.uF.value = roleTex(r.role); const at = S.chestAt(f, 1), turn = { x: Math.PI }; const face = () => { const t = at(); return { ...t, q: t.q.multiply(S.cam.quaternion.clone().identity().setFromAxisAngle({ x: 0, y: 1, z: 0 }, turn.x)) }; }; c.set({ ...face(), k: .01 }); await c.to(face, .4, { arc: .1 }); await wait(.55); bad ? sfx.caught() : sfx.out(); await P.tween(.38, (k) => { turn.x = Math.PI * (1 - k); }); c.at = at; if (r.role === 'spy') S.mask(f); f.s.hop.v = 7; f.mood(bad ? 'smug' : 'down'); }
     else { c = S.word; S.pinned = true; S.peek.t = 0; S.mine.show.t = 1; await wait(.8); c.m.material.uniforms.uF.value = roleTex(r.role); bad ? sfx.caught() : sfx.out(); S.peek.t = 1; }
     S.figs.forEach((g, s) => { if (g && g !== f && !g.out) { g.mood(bad ? (s % 3 ? 'glad' : 'shock') : s % 2 ? 'shock' : 'worry'); g.s.hop.v = 4 + (s % 3); g.s.dim.t = .72; } });
-    await P.banner(`${r.out === v.me ? '你' : p.name}是${ROLE_NAME[r.role]}`, 1.5); S.focus(0, 0); S.dark.t = 0; S.lit = null; P.quiet(false); if (f) { f.up.t = 0; c.to(S.chestAt(f, .72), .4, { arc: 0 }); c.m.renderOrder = f.ord + .3; } else { S.mine.show.t = 0; } await wait(over ? .3 : .45);
+    await P.banner(`${r.out === v.me ? '你' : p.name}是${ROLE_NAME[r.role]}`, 1.5); root.classList.remove('mineup'); S.focus(0, 0); S.dark.t = 0; S.lit = null; P.quiet(false); if (f) { f.up.t = 0; c.to(S.chestAt(f, .72), .4, { arc: 0 }); c.m.renderOrder = f.ord + .3; } else { S.mine.show.t = 0; } await wait(over ? .3 : .45);
   }
   const tallyN = new Map();
   async function over(v) {
@@ -132,7 +132,7 @@ export async function enter(ctx) {
     S.setPadText(v.cfg.cat === RANDOM ? '随便' : CATS.find((c) => c.id === v.cfg.cat)?.name || '随便'); const fits = engine.blankFits({ ...v.cfg, spies: v.cfg.spies }, v.players.length); if (S.word) { S.rid(S.word); S.word = null; }
     if (!S.blank && fits) { const c = S.blank = S.card('blank'); c.m.renderOrder = 2.75; c.set({ ...blankAt()(), k: .01 }); c.m.material.uniforms.uF.value = wordTex(''); c.to(blankAt(), .4, { arc: .2 }); } if (S.blank) { S.blank.dim(v.cfg.blank ? 1 : .5); S.blankOn = v.cfg.blank; S.blank.to(blankAt(), .3, { arc: .1 }); if (!fits) { const c = S.blank; S.blank = null; S.rid(c); } }
   }
-  const blankAt = () => () => { const k = S.pad.k * (S.narrow() ? .95 : .56), [x, y] = S.narrow() ? [.78, .80] : S.tight() ? [.79, .97] : [.775, .915]; return { p: S.onTable(x * stage.w, y * stage.h).clone().setY(CH * k * .5 + (S.blankOn ? .08 : 0)), q: S.cam.quaternion.clone(), k, air: true }; };
+  const blankAt = () => () => { const k = S.pad.k * (S.narrow() ? .78 : .56), [x, y] = S.narrow() ? [.82, .795] : S.tight() ? [.79, .97] : [.735, .94]; return { p: S.onTable(x * stage.w, y * stage.h).clone().setY(CH * k * .5 + (S.blankOn ? .08 : 0)), q: S.cam.quaternion.clone(), k, air: true }; };
   const cats = () => { const b = board(el('div', 'cats', ...[[RANDOM, '随便'], ...CATS.map((c) => [c.id, c.name])].map(([id, n]) => { const x = button(n, () => { b.close(); P.T.act({ type: 'cfg', cat: id }); }, P.view.cfg.cat === id ? 'yellow' : 'wood'); return x; }))); };
 
   // —— 手指 ——
@@ -159,7 +159,7 @@ export async function enter(ctx) {
     },
     hover: (x, y) => { const v = P.view; return v && (v.phase === 'lobby' ? P.T.host && (hitCard(S.blank, x, y) || S.hitProp(S.pad, x, y) || (S.hitFig(x, y) >= 0 && v.players[P.idx(S.hitFig(x, y))]?.bot)) : S.hitWord(x, y) || (myVote(v) && S.hitFig(x, y) >= 0) || (v.round > 1 && S.hitProp(S.pad, x, y))); },
     key(e) { if (e.code === 'Space' && !e.repeat && S.word) { e.preventDefault(); peek(true); return true; } },
-    end() { clearInterval(clock); cv.removeEventListener('pointerdown', lobbyTap); removeEventListener('keyup', spaceUp); removeEventListener('blur', lost); vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb); stage.remove(follow); root.classList.remove('spy', 'typing', 'few', 'dealt'); root.style.removeProperty('--kb'); for (const x of [slip, bAdd, voteT, ...says.values()]) x?.remove(); },
+    end() { clearInterval(clock); cv.removeEventListener('pointerdown', lobbyTap); removeEventListener('keyup', spaceUp); removeEventListener('blur', lost); vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb); stage.remove(follow); root.classList.remove('spy', 'typing', 'mineup', 'few', 'dealt'); root.style.removeProperty('--kb'); for (const x of [slip, bAdd, voteT, ...says.values()]) x?.remove(); },
   });
   stage.add(follow); return P.handle;
 }
