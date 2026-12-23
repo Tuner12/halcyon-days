@@ -7,19 +7,21 @@ import { flat } from '../../cards/card.js';
 import { runPlace } from '../run.js';
 import { bubble, el, root, show, hide } from '../../ui/ui.js';
 import { BellScene } from './scene.js';
+import { prep, arrive } from '../room.js';
 import { BellTable, SHOW } from './table.js';
 import { sfx } from './sound.js';
 import { Quaternion, Euler } from 'three';
-const spec = { place: 'bell', prefix: 'B', engine, fill: 4, Table: BellTable, actor: (s) => (s.phase === 'play' ? s.turn : -1) };
+const spec = { rush: true, place: 'bell', prefix: 'B', engine, fill: 4, Table: BellTable, actor: (s) => (s.phase === 'play' ? s.turn : -1) };
 const RULES = ['轮流翻一张牌，盖在自己面前的牌上。', '桌上看得见的牌里，有一种水果加起来正好 5 个，就拍铃。点铃或者按空格。', '最快拍对的人，收走桌上所有翻开的牌。', '拍错了，给每位对手一张。', '轮到你时没牌可翻，就出局。剩两个人时再抢最后一铃，牌多的赢。'];
 const BASE = ['calm', 'calm', 'think', 'think', 'worry'];
 
+export const ready = () => prep(BellScene);
 export async function enter(ctx) {
-  const S = new BellScene(); await S.load(); let P, busy = false, mySlap = 0, since = 0, best = null, armAt = 0; const up = new Map(), nums = new Map(), slotOf = (i) => (i === P.view.me ? -1 : P.slotOf(i)), pile = (i) => { if (!up.has(i)) up.set(i, []); return up.get(i); }, whoOf = (i) => (i === P.view.me ? me.who : S.figs[P.slotOf(i)]?.who || 'maggie');
+  const S = await arrive(BellScene); let P, busy = false, mySlap = 0, since = 0, best = null, armAt = 0; const up = new Map(), nums = new Map(), slotOf = (i) => (i === P.view.me ? -1 : P.slotOf(i)), pile = (i) => { if (!up.has(i)) up.set(i, []); return up.get(i); }, whoOf = (i) => (i === P.view.me ? me.who : S.figs[P.slotOf(i)]?.who || 'maggie');
 
   // —— 牌堆上的大数字 ——
   function number(s) { let t = nums.get(s); if (!t) { t = bubble(el('b'), 'bell-n' + (s < 0 ? ' mine' : '')); nums.set(s, t); root.append(t); } return t; }
-  function count(i, n, now) { const s = slotOf(i), t = number(s), b = t.firstChild; S.setPile(s, n, now); if (b.textContent !== String(n)) { const more = +b.textContent < n; b.textContent = n; if (!now) b.animate([{ scale: more ? 1.45 : .86 }, { scale: 1 }], { duration: more ? 420 : 180, easing: 'cubic-bezier(.3,1.5,.5,1)' }); } t.classList.toggle('zero', !n); t.classList.add('on'); }
+  function count(i, n, now) { const s = slotOf(i), t = number(s), b = t.firstChild; S.setPile(s, n, now); if (b.textContent !== String(n)) { const more = +b.textContent < n; b.textContent = n; if (!now) b.animate([{ scale: more ? 1.45 : .86 }, { scale: 1 }], { duration: more ? 420 : 180, easing: 'cubic-bezier(.3,1.5,.5,1)' }); } t.classList.toggle('zero', !n); t.classList.toggle('on', n > 0 || P.view?.players[i]?.alive !== false); }
   const counts = (v, now) => v.players.forEach((p, i) => count(i, p.deck, now));
   // 有手伸过来时，压在胳膊上的那一家先收起名字和张数
   const hush = () => { const on = S.hands().length > 0; for (const [s, t] of nums) if (s >= 0) { const q = on && Math.abs(S.seatAt(s).dx) < .8; t.classList.toggle('hush', q); P.tagOf(P.idx(s))?.classList.toggle('hush', q); } };

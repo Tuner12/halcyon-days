@@ -4,17 +4,19 @@ import { gun, sfx } from '../../../games/tavern/sound.js';
 import { stage, tween, wait } from '../../core/stage.js';
 import { ease } from '../../core/spring.js';
 import { TableScene } from './scene.js';
+import { prep, arrive } from '../room.js';
 import { flat } from '../../cards/card.js';
 import { runPlace } from '../run.js';
 import { button, img } from '../../ui/ui.js';
 import { snd } from '../../core/sound.js';
 import { Vector3, Quaternion } from 'three';
 const RANK = { ale: 'A', roast: 'K', cheese: 'Q', jester: 'X' }, NUM = ['', '一', '两', '三'], order = { ale: 0, roast: 1, cheese: 2, jester: 3 };
-const spec = { place: 'tavern', prefix: 'T', engine, actor: (s) => (s.phase === 'play' ? s.turn : s.phase === 'reveal' ? s.reveal.loser : -1), after: (s) => (s.phase === 'shot' ? { act: { type: 'next' }, wait: 500 } : null) };
+const spec = { rush: true, place: 'tavern', prefix: 'T', engine, actor: (s) => (s.phase === 'play' ? s.turn : s.phase === 'reveal' ? s.reveal.loser : -1), after: (s) => (s.phase === 'shot' ? { act: { type: 'next' }, wait: 500 } : null) };
 const RULES = ['桌上亮着 A、K 或 Q，这一轮大家都说自己出的是它。', '轮到你：盖着出一到三张，可以说谎。王当什么都行。', '觉得上一个人说谎，就点“不信”翻牌。混进一张不对的也算说谎。', '谁错了谁扣一枪。六个弹巢，只有一发。活到最后的赢。', '说真话却被翻牌，得一枚硬币，能在扣枪前重转一次。'];
 
+export const ready = () => prep(TableScene);
 export async function enter(ctx) {
-  const S = new TableScene(); await S.load(); let P;
+  const S = await arrive(TableScene); let P;
   const bPlay = button('出牌', () => P.picked.size && send([...P.picked])), bCall = button('不信', () => P.act({ type: 'call' }), 'coral'), bPull = button('扣下去', () => P.act({ type: 'pull' }), 'coral'), bSpin = button('转一转', () => P.act({ type: 'spin' })); bSpin.prepend(img('i-coin'));
   const send = (ids) => P.act({ type: 'play', ids });
   // 名牌：转轮（开过几枪）、名字、硬币
@@ -40,7 +42,8 @@ export async function enter(ctx) {
     P.say(i, `${NUM[e.n]}张 ${RANK[v.target]}`, 0); P.eyes(i); await Promise.all(cs.map((c, j) => { c.by = i; c.lit(0); S.pile.push(c); return c.to(S.pileAt(at + j), .5, { delay: j * .07, arc: .5, spin: .8 }); }));
   }
   async function onCall(v, e) {
-    const r = v.reveal, n = r.cards.length, cs = S.pile.slice(-n), liar = P.figOf(e.by), caller = P.figOf(e.caller); P.quiet(true); S.drop.t = 1; P.say(e.caller, '不信', 1.3); snd.pop(); if (caller) { caller.mood('smug'); caller.s.hop.v = 5; caller.look(liar ? liar.x : null); } if (liar) { liar.mood('worry'); liar.look(caller ? caller.x : null); }
+    const r = v.reveal, n = r.cards.length; while (S.pile.length < n) { const k = S.pile.length, c = S.card(-10 - k); c.set(S.pileAt(k)); S.pile.push(c); }   // 半路坐下的人，牌堆可能还没摆齐
+    const cs = S.pile.slice(-n), liar = P.figOf(e.by), caller = P.figOf(e.caller); P.quiet(true); S.drop.t = 1; P.say(e.caller, '不信', 1.3); snd.pop(); if (caller) { caller.mood('smug'); caller.s.hop.v = 5; caller.look(liar ? liar.x : null); } if (liar) { liar.mood('worry'); liar.look(caller ? caller.x : null); }
     sfx.slam(); await wait(.55); S.focus(0, .35); await Promise.all(cs.map((c, j) => c.to(S.revealAt(j, n), .6, { delay: j * .06, arc: .3 })));
     if (S.target) { S.target.dim(.8); S.target.to(S.asideAt(), .45, { arc: .1 }); } // 先立着背面，再一张张翻
     for (let j = 0; j < n; j++) { const c = cs[j], g = r.cards[j], good = g === v.target || g === 'jester'; c.face(RANK[g], g === 'jester' ? '' : c.suit || 'shcd'[(j * 3 + v.round) % 4]); const back = S.revealAt(j, n), q0 = back.q.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI)); c.set({ ...back, q: q0 }); }

@@ -13,6 +13,10 @@ import { loadDeck } from '../cards/deck.js';
 import { Figure } from '../cards/figure.js';
 export const V = (x, y, z) => new Vector3(x, y, z); export const R = 3.15, CZ = 1.32; // 圆桌半径、圆心的 z
 const HZ = -2.4, P1 = new Vector3(), P2 = new Vector3(), E1 = new Euler(), Q1 = new Quaternion(), PG = new PlaneGeometry(1, 1);
+// 人往门口走的时候就先布置好（prep），进门时直接拿走（arrive）；没进去就留着下次用
+const spare = new Map();
+export const prep = (C) => { if (!spare.has(C)) { const s = new C(), p = s.load().then(() => s); p.catch(() => spare.delete(C)); spare.set(C, p); } return spare.get(C); };
+export async function arrive(C) { const s = await prep(C); spare.delete(C); s.show(); return s; }
 let keep; // 样品一直留着：材质一丢，编好的着色器也跟着没了
 export class Room {
   constructor(opts = {}) {
@@ -25,14 +29,17 @@ export class Room {
     this.sun = new DirectionalLight(0xffe6bd, 2.1); this.sun.position.set(-4, 7, 4); this.sky = new HemisphereLight(0xffe9cf, 0xc98a55, 1.9); S.add(this.sun, this.sky);
     const board = this.board = new Mesh(new CircleGeometry(R, 72).rotateX(-Math.PI / 2), cartoon({ key: 'top-' + o.top + (o.color ? '-c' + o.color.length : ''), tint: false, rim: false, params: { map: top }, color: `float tr = length(vW.xz - vec2(0., 1.32)) / 3.15; ${o.color || ''} diffuseColor.rgb *= 1.06 - .16 * tr * tr;` })), uv = board.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + (uv.getX(i) - .5) * .97, .5 + (uv.getY(i) - .5) * .97); board.position.z = CZ;
     const rim = new Mesh(new LatheGeometry([[R - .02, -.001], [R + .05, -.02], [R + .09, -.09], [R + .05, -.18], [R - .1, -.22]].map(([a, b]) => new Vector2(a, b)), 72), cartoon({ key: 'plain', tint: false, params: { color: o.rim, side: 2 } })); rim.position.z = CZ; S.add(board, rim);
-    await this.build?.(S); await this.ready(); stage.view(2); stage.add(this); tween(1.3, (k) => { this.enterK = 1 - k; }, { ease: ease.out });
+    await this.build?.(S); await this.ready();
   }
+  // 摆到台上，镜头往桌边凑
+  show() { stage.add(this); tween(1.4, (k) => { this.enterK = 1 - k; }, { ease: ease.out }); }
   // 着色器先并行编好、贴图一帧传一张，幕布拉开时才不会顿。还没入座的人、牌、蜡烛也各拿一个样子来编
   async ready() {
     const r = stage.renderer, S = this.scene, w = (keep ||= [new Figure('tom').m, new Card(new Scene(), 0).m, mesh('candle', solidMat()), flame(V(0, 0, 0), .16)]); S.add(...w); this.resize(stage.w, stage.h);
     const T = new Set(); S.traverse((o) => { for (const m of o.material ? [o.material].flat() : []) { if (m.map) T.add(m.map); for (const k in m.uniforms || {}) if (m.uniforms[k].value?.isTexture) T.add(m.uniforms[k].value); } }); const done = r.compileAsync(S, this.cam).catch(() => {});
     for (const t of T) if (t.image && !t.isDepthTexture) { r.initTexture(t); await new Promise((ok) => setTimeout(ok)); } await done; S.remove(...w);
   }
+  back() { return tween(.22, (k) => { this.enterK = k * .25; }, { ease: ease.in }); }
   // —— 座位：别人按顺时针排在对面 ——
   narrow() { return stage.w / stage.h < .8; }
   spot(i, n) { const gap = this.narrow() ? (n > 2 ? 1.12 : 1.4) : 1.86, x = (i - (n - 1) / 2) * gap * (n === 2 ? 1.12 : 1); return { x, z: CZ - Math.sqrt(R * R - x * x) + .34 + (this.narrow() ? .05 : 0), k: this.narrow() ? (n > 2 ? .8 : .98) : 1 }; }

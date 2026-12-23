@@ -27,8 +27,6 @@ export const ease = {
   out: (t) => 1 - Math.pow(1 - t, 3.2),
   in: (t) => t * t * t,
   outBack: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2),
-  irisIn: (t) => 1 - Math.pow(1 - t, 2.2) * (1 - .25 * Math.sin(t * Math.PI)), // 快收，最后留一小圈再合上
-  irisOut: (t) => t * t * (2.2 - 1.2 * t),
   linear: (t) => t,
 };
 export const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };

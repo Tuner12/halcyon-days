@@ -1,6 +1,7 @@
 // 读零件库 kit.bin。零件是纯数据，谁要用谁拿：merge() 把很多静物拼成一块，mesh() 单独做一个会动的。
 import { BufferGeometry, BufferAttribute, Mesh, Matrix4, Vector3, Euler, Quaternion } from 'three';
 import { assetUrl } from './assets.js';
+import { rest } from './stage.js';
 export const kit = new Map();
 // 公共零件在 kit.bin；某一家自己用的放 <id>.bin，进屋时再 loadKit('spell.bin')
 const files = new Map();
@@ -10,6 +11,7 @@ async function read(file) {
   const u = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = new DataView(u.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))); let at = 4 + n;
   const d16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = (a + (u[at + i] | u[at + c + i] << 8)) << 16 >> 16); at += c * 2; }, d8 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = (a + u[at + i]) & 255); at += c; };
   for (const h of head) {
+    await rest();
     const v = h.v, k = h.ext / 2 / 32767, pos = new Float32Array(v * 3), nor = new Int8Array(v * 4), col = new Uint8Array(v * 4), sway = new Float32Array(v), idx = new Uint16Array(h.i);
     for (let j = 0; j < 3; j++) d16(v, (i, a) => { pos[i * 3 + j] = a * k + h.mid[j]; }); d16(v, (i, a) => { sway[i] = a / 32767; });
     if (h.u > 1) { // 法线两个数（八面体），颜色存绿和两个差：压得更小
