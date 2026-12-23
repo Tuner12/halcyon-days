@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>{ // 旧版只给没有 WebGL 的浏览器用。能跑新版的，刷新或直接打开这里都回新版；新版刚失败转过来的先留下
+let g; try { g = document.createElement('canvas').getContext('webgl2') } catch {} const n = performance.getEntriesByType('navigation')[0]?.type;
+if (g && (n === 'reload' || !sessionStorage.getItem('hd-again'))) { sessionStorage.removeItem('hd-again'); location.replace('./' + location.search) }
+if (!g) addEventListener('DOMContentLoaded', () => { const d = document.createElement('div'); d.textContent = '浏览器没开图形加速，这是旧版'; d.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));translate:-50% 0;z-index:99;padding:8px 16px;border-radius:99px;background:#3a2410e6;color:#ffe9c4;font-size:14px;white-space:nowrap;pointer-events:none'; document.body.append(d) }) }</script>
 <title>Halcyon Days</title>
 <meta name="description" content="盲咒、德州扑克、大话酒馆、德国心脏病。开一桌，把房间号发给朋友。">
 <meta name="theme-color" content="#3a2410">

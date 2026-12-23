@@ -23,7 +23,7 @@ if (params.get('night')) store.setItem('hd-night', params.get('night'));
 let isle, hero, ctl, door, busy = true, here = null;
 
 async function boot() {
-  try { stage.init(canvas); } catch { location.replace('old.html' + location.search); return; }
+  try { stage.init(canvas); } catch { sessionStorage.setItem('hd-again', '1'); location.replace('old.html' + location.search); return; }
   isle = new Island(); if (params.get('night')) isle.nightWant = +params.get('night'); await isle.lay();
   // 地和海一好就开幕，镜头在高处慢慢靠近；从链接直接进屋的，就停在那间屋门前
   const comeIn = me.name && asked(), b = comeIn && L.buildings.find((q) => q.id === comeIn.id), day = new Date().toDateString(), again = store.getItem('hd-seen') === day; store.setItem('hd-seen', day);
@@ -122,4 +122,13 @@ if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(l
 addEventListener('contextmenu', (e) => { if (e.target === canvas) e.preventDefault(); });
 addEventListener('pointerdown', () => { if (!here) { music.play('island'); ambience(true); } }, { once: true });
 window.__hd = { link, folk, npcs, get ctl() { return ctl; }, stage, music, get isle() { return isle; }, get hero() { return hero; }, quality, L, T, enter, leave, walkIn, get busy() { return busy; }, get here() { return here; }, get current() { return current; } };
-boot().catch((e) => { console.error(e); if (!isle?.ground) location.replace('old.html' + location.search); });
+// 有没有更新的版本：刚打开时和切回来时看一眼，在岛上就换过去，在屋里不打扰
+const ver = new URL(import.meta.url).searchParams.get('v') || '';
+async function fresh() {
+  const t = await fetch('index.html', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => ''), v = /app\.js\?v=(\d+)/.exec(t)?.[1];
+  if (!v || !(v > ver) || here || T.state.in || $('.who') || sessionStorage.getItem('hd-new') === v) return; sessionStorage.setItem('hd-new', v); location.reload();
+}
+if (ver) { fresh(); addEventListener('visibilitychange', () => { if (!document.hidden && !busy) fresh(); }); }
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'hi') e.source.postMessage('here'); });
+// 没开起来：多半是网断了一下，先自己重来一次，还不行才用旧版
+boot().then(() => isle && sessionStorage.removeItem('hd-again')).catch((e) => { console.error(e); if (isle?.ground) return; if (sessionStorage.getItem('hd-again')) return location.replace('old.html' + location.search); sessionStorage.setItem('hd-again', '1'); setTimeout(() => location.reload(), 800); });
