@@ -10,7 +10,7 @@ export async function launch({ width = 1280, height = 800, scale = 1 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'hd-cdp-'));
   const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${width},${height}`,
-    '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--in-process-gpu', '--use-angle=metal', 'about:blank',
+    '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-audio-output', '--in-process-gpu', '--use-angle=metal', 'about:blank',
   ], { stdio: 'ignore' });
   process.on('exit', () => chrome.kill());
   let target;
