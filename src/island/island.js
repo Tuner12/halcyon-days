@@ -72,7 +72,7 @@ export class Island {
   // 幕布还没拉开，先把所有几何、两套索引、贴图、影子都送进显卡：画在一个像素里，走到哪儿都不会再顿
   prime() {
     const r = stage.renderer, all = []; for (const k of ['uMat', 'uMap', 'uNoise']) r.initTexture(U[k].value); this.camera(0); this.see(); this.scene.traverse((o) => { if (o.isMesh) { all.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } });
-    r.setViewport(0, 0, 1, 1); for (const far of [true, false]) { for (const f of this.lods) f(far); this.render(r); } for (const [o, c, v] of all) { o.frustumCulled = c; o.visible = v; } r.setViewport(0, 0, stage.w, stage.h); this.far = false;
+    r.setViewport(0, 0, 1, 1); for (const far of [true, false]) { for (const f of this.lods) f(far); this.render(r); } for (const [o, c, v] of all) { o.frustumCulled = c; o.visible = v; } r.setViewport(0, 0, stage.w, stage.h); this.afar = false;
   }
   // 会动的东西：风车、瀑布、篝火、炊烟、云、温室玻璃
   moving(all) {
@@ -92,7 +92,7 @@ export class Island {
   doorOf(id) { const b = L.buildings.find((q) => q.id === id), d = kit.get(b.n).door, s = b.s || 1, o = -d[1] + .75, c = Math.cos(b.r), n = Math.sin(b.r); return { x: b.x + (d[0] * c + o * n) * s, z: b.z + (-d[0] * n + o * c) * s, r: b.r, b, top: kit.get(b.n).hi[1] * s, w: d[3] * s, h: d[4] * s, dx: b.x + (d[0] * c - d[1] * n) * s, dz: b.z + (-d[0] * n - d[1] * c) * s, y: b.y + d[2] * s }; }
   // 画质降档：叶子、草、影子都少一些，样子不变
   quality(k) { if (k && Math.min(stage.w, stage.h) < 600) k = 1; const q = [.55, .8, 1][k]; this.leafK = q; this.grassK = [.42, .75, 1][k]; this.dens(); this.life?.low(k); const s = k ? 4096 : 2048, d = this.sun.shadow; if (d.mapSize.x !== s) { shadeMap(d, s); this.shadeDue = true; } }
-  dens() { const f = this.far; for (const c of this.crowds) c.low(this.leafK * (f ? .72 : 1)); for (const g of this.grass) g.geometry.instanceCount = Math.ceil(g.full * this.grassK * (f ? .5 : 1)); }
+  dens() { const f = this.afar; for (const c of this.crowds) c.low(this.leafK * (f ? .72 : 1)); for (const g of this.grass) g.geometry.instanceCount = Math.ceil(g.full * this.grassK * (f ? .5 : 1)); }
   add(w) { this.walkers.add(w); this.scene.add(w.root); return w; }
   drop(w) { this.walkers.delete(w); this.scene.remove(w.root); }
   // —— 镜头：只有一个，连着走。zoom 是离人的远近（取对数，0 = 平常，near ~ far）；越远越俯、越往 look 靠；wide 装得下五间屋，far 装得下全岛。
@@ -125,7 +125,7 @@ export class Island {
     for (const q of AXES) P[q] = A ? lerp(A[q], B[q], k) : B[q]; P.dist = A ? Math.exp(lerp(Math.log(A.dist), Math.log(B.dist), k)) : B.dist;
     const { x, y, z, pitch, yaw, dist: D } = P;
     U.uFocus.value.set(x, y, z); U.uBend.value = .0022 * (1 - smooth(34, 80, D)); U.uFogRange.value.set(D + 46, D + 170);
-    this.cam.position.set(x + Math.sin(yaw) * Math.cos(pitch) * D, y + Math.sin(pitch) * D, z + Math.cos(yaw) * Math.cos(pitch) * D); this.cam.lookAt(x, y, z); this.camY = this.cam.position.y; const far = D > 58; stage.view(far ? 1 : 0); if (far !== this.far) { this.far = far; for (const f of this.lods) f(far); this.dens(); } this.cam.updateMatrixWorld();
+    this.cam.position.set(x + Math.sin(yaw) * Math.cos(pitch) * D, y + Math.sin(pitch) * D, z + Math.cos(yaw) * Math.cos(pitch) * D); this.cam.lookAt(x, y, z); this.camY = this.cam.position.y; const far = D > (this.afar ? 54 : 60); stage.view(far ? 1 : 0); if (far !== this.afar) { this.afar = far; for (const f of this.lods) f(far); this.dens(); } this.cam.updateMatrixWorld();
   }
   light(dt) {
     const h = new Date().getHours() + new Date().getMinutes() / 60, n = this.nightWant ?? (h < 6 || h > 19 ? 1 : h > 17.5 ? smooth(17.5, 19, h) : h < 7 ? 1 - smooth(6, 7, h) : 0); this.night.t = n; if (this.first !== false) { this.night.set(n); this.first = false; } const k = this.night.step(dt); U.uNight.value = k;
