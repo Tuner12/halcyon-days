@@ -1,11 +1,13 @@
 // 谁是卧底 · 随机对局自测：node tools/sim-undercover.mjs [局数]
 // 检查：词库（每类至少 30 对、两词不同、不重复、删掉的没混回来）、发词（人数/卧底/白板/词对）、
 // 描述顺序、投票合法性、平票加赛、掉线跳过和房主收票、胜负判定、视图不泄露别人的词和身份、同房间词对不重复
-import { newGame, act, viewFor, botMove, effective, maxSpies, alive, MIN_P, MAX_P } from '../games/undercover/engine.js';
+import { newGame, act, viewFor, botMove, effective, maxSpies, alive, voters as whoVotes, MIN_P, MAX_P, SAY_MAX, WHY_MAX } from '../games/undercover/engine.js';
+import { CLUES } from '../games/undercover/clues.js';
+import { linesFor, FILL } from '../games/undercover/mind.js';
 import { CATS, RANDOM } from '../games/undercover/words.js?v=20261204170214';
 
 const GAMES = +process.argv[2] || 3000;
-let errs = 0;
+let errs = 0, line = 0;
 const fail = (g, ...m) => { errs++; if (errs < 40) console.log(`#${g}`, ...m); };
 const stat = { civ: 0, spy: 0, ties: 0, tieOut: 0, tieNone: 0, none: 0, skips: 0, closes: 0, rounds: 0, blanks: 0, spies: {}, players: {}, maxRounds: 0 };
 
@@ -36,8 +38,20 @@ for (const c of CATS) {
 }
 for (const d of DROPPED) { const [a, b] = d.split('/'); if (all.has(key(a, b))) fail('词库', '删掉的又混回来了', d); }
 
+// ---- 村民的描述 ----
+for (const c of CATS) {
+  const W = new Set(c.pairs.flat());
+  for (const [t, ws] of CLUES[c.id] || []) {
+    if ([...t].length > SAY_MAX - 2) fail('描述', '太长', t);
+    if (ws[0] !== '*' && !ws.some((w) => W.has(w))) fail('描述', c.name, '没有词用得上', t);
+    for (const x of ws[0] === '*' ? [...W].filter((q) => !ws.includes('-' + q)) : ws) if (W.has(x) && t.includes(x)) fail('描述', c.name, '把词说出来了', t, x);
+  }
+  for (const w of W) if (linesFor(c.id, w).length < 9) fail('描述', c.name, w, '不够 9 句', linesFor(c.id, w).length);
+  for (const [a, b] of c.pairs) if (!linesFor(c.id, a).some((e) => e.w.has(b))) fail('描述', c.name, `${a}/${b}`, '没有一句两边都说得通');
+}
+
 // ---- 对局 ----
-const leak = (v, me) => v.players.some((p, i) => i !== me && v.phase !== 'over' && ((p.word != null) || (p.role && p.alive)));
+const leak = (v, me) => v.players.some((p, i) => i !== me && v.phase !== 'over' && ((p.word != null) || (p.role && p.alive))) || (v.players[me].alive && v.phase !== 'over' && v.players[me].role && v.players[me].role !== 'blank');
 for (let g = 0; g < GAMES; g++) {
   const n = MIN_P + (g % (MAX_P - MIN_P + 1));
   const ids = Array.from({ length: n }, (_, i) => (i === 0 ? 'h' : `p${i}`));
@@ -77,7 +91,8 @@ for (let g = 0; g < GAMES; g++) {
     const mode = (g + rep) % 3;
     const off = mode === 1 ? new Set(ids.filter((_, i) => i > 0 && Math.random() < .3)) : new Set();
     let guard = 0;
-    while (st.phase !== 'over' && guard++ < 400) {
+    while (st.phase !== 'over' && guard++ < 4000) {
+      if (guard === 200) off.clear(); // 在场的全掉线就没人投票了：真打的时候村民会代打
       for (const id of ids) { const me = ids.indexOf(id); if (leak(viewFor(st, id), me)) { fail(g, '视图泄露', st.phase); break; } }
       if (st.phase === 'speak') {
         const j = st.order[st.pos];
@@ -86,13 +101,15 @@ for (let g = 0; g < GAMES; g++) {
         const other = ids.find((_, i) => i !== j);
         if (!act(st, other, { type: 'say', text: 'x' })) fail(g, '没轮到也能说');
         if (off.has(ids[j])) { if (act(st, 'h', { type: 'skip' })) fail(g, '房主跳不过'); stat.skips++; }
-        else { const e = act(st, ids[j], { type: 'say', text: Math.random() < .5 ? '这是一句超过二十个字的描述，应该被截短到二十个字以内才对' : '' }); if (e) fail(g, '说不了', e); }
+        else { const e = act(st, ids[j], { type: 'say', text: Math.random() < .15 ? `第${++line}句，这是一句超过二十个字的描述，应该被截短到二十个字以内才对` : '' }); if (e) fail(g, '说不了', e); }
         const p = st.players[j];
         if (p.said != null && [...p.said].length > 20) fail(g, '描述没截短');
       } else if (st.phase === 'vote') {
         const cands = st.cands.slice();
         if (st.tie && cands.some((c) => !st.tie.includes(c))) fail(g, '加赛候选不对');
-        const voters = alive(st);
+        const voters = whoVotes(st), out = alive(st).filter((i) => !voters.includes(i));
+        if (out.length && (!st.tie || out.some((i) => !st.tie.includes(i)))) fail(g, '不该少人投票');
+        if (out.length && !act(st, ids[out[0]], { type: 'vote', target: cands.find((t) => t !== out[0]) })) fail(g, '平票的人也投了');
         // 非法票
         const v0 = voters[0];
         if (!act(st, ids[v0], { type: 'vote', target: v0 })) fail(g, '能投自己');
@@ -178,10 +195,26 @@ for (const [n, sp, bl, want] of [[3, 3, true, [1, false]], [4, 2, true, [1, fals
   if (e.spies !== want[0] || e.blank !== want[1]) fail('上限', n, e, want);
 }
 
+// 全是村民的局：说的话不露词、不重复、不超长；看两边胜率和话够不够用
+const bots = {};
+for (const n of [4, 6, 8, 10]) for (const blank of n > 5 ? [false, true] : [false]) {
+  const b = bots[n + (blank ? '白' : '')] = { civ: 0, spy: 0, r: 0, first: 0, fill: 0, say: 0 };
+  for (let g = 0; g < Math.min(400, GAMES); g++) {
+    const st = newGame('UB', 'h'), ids = Array.from({ length: n }, (_, i) => (i ? 'bot_' + i : 'h')); ids.forEach((id) => act(st, id, { type: 'join', name: id })); st.cfg.spies = 0; st.cfg.blank = blank; act(st, 'h', { type: 'start' }); let guard = 0, voted = 0;
+    while (st.phase !== 'over' && guard++ < 900) {
+      if (st.phase === 'reveal') { if (st.result.out >= 0 && !voted++ && st.result.role !== 'civ') b.first++; act(st, 'h', { type: 'next' }); continue; }
+      const i = st.phase === 'speak' ? st.order[st.pos] : whoVotes(st).find((k) => st.players[k].vote < 0), v = JSON.parse(JSON.stringify(viewFor(st, ids[i]))), m = botMove(v), e = m ? act(st, ids[i], m) : '没动';
+      if (e) { fail('村民', st.phase, m, e); break; }
+      if (m.type === 'say') { b.say++; if (FILL.includes(m.text) || !m.text) b.fill++; if ([...m.text].length > SAY_MAX) fail('村民', '太长', m.text); } else if (!m.why || [...m.why].length > WHY_MAX) fail('村民', '理由不对', m.why);
+    }
+    if (st.phase !== 'over') fail('村民', '没打完'); else { if (!voted && st.result.role !== 'civ') b.first++; b[st.winner]++; b.r += st.round; }
+  }
+}
 const total = stat.civ + stat.spy;
 console.log(`对局 ${total}（每个房间连开 3 局）  平民胜 ${stat.civ}  卧底胜 ${stat.spy}  轮数 ${stat.rounds}  最多 ${stat.maxRounds} 轮`);
 console.log(`平票 ${stat.ties} → 加赛出局 ${stat.tieOut} / 加赛还平 ${stat.tieNone}；无人投票 ${stat.none}；跳过 ${stat.skips}；房主收票 ${stat.closes}`);
 console.log(`卧底人数分布 ${JSON.stringify(stat.spies)}  白板 ${stat.blanks}  人数分布 ${JSON.stringify(stat.players)}`);
 console.log(`词库 ${CATS.length} 类：${CATS.map((c) => `${c.name}${c.pairs.length}`).join(' ')}  共 ${CATS.reduce((s, c) => s + c.pairs.length, 0)} 对`);
+for (const [k, b] of Object.entries(bots)) console.log(`全村民 ${k} 人：平民胜 ${Math.round(b.civ / (b.civ + b.spy) * 100)}%  第一票投中 ${Math.round(b.first / (b.civ + b.spy) * 100)}%  平均 ${(b.r / (b.civ + b.spy)).toFixed(1)} 轮  没词可说 ${(b.fill / b.say * 100).toFixed(1)}%`);
 console.log(errs ? `错误 ${errs}` : '零错误');
 process.exit(errs ? 1 : 0);
