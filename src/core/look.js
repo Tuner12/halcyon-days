@@ -1,5 +1,5 @@
 // 全站共用的质感：暖主光、冷暗部、材质纹理和凹凸、随风摆、地平线微弯、夜里窗灯。所有 3D 物体都走这里。
-import { MeshLambertMaterial, Color, Vector2, Vector3, DataTexture, DataArrayTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter } from 'three';
+import { ShaderChunk, MeshLambertMaterial, Color, Vector2, Vector3, DataTexture, DataArrayTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { assetUrl } from './assets.js';
 
 // 一张可平铺的噪声图：R 云状起伏  G 石块边缘  B 细颗粒  A 石块编号
@@ -22,6 +22,7 @@ export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uFocus: { value: new Vector3() }, uBend: { value: 0.0022 }, uNoise: { value: null }, uMat: { value: flat },
   uMap: { value: none }, uMapRect: { value: new Vector2(1, 1) },   // 地面数据图：陆地距离、路距离、土、灯光
   uFog: { value: new Color(0x9fe3ee) }, uFogRange: { value: new Vector2(60, 160) }, uRim: { value: new Color(0xfff2cf) },
+  uShade: { value: null },   // 小岛的影子深度图：硬件比较，四次采样就够软
   uIsle: { value: 0 }, uSun: { value: new Vector3(-.42, .65, .63) }, uHero: { value: new Vector3(0, -99, 0) },   // 只有画小岛时 uIsle = 1：云影、冷暖分离才打开，屋里不受影响
 };
 export function initLook() { U.uNoise.value ||= noiseTexture(); }
@@ -56,6 +57,14 @@ void hdSurf(inout vec3 c, inout vec3 N, vec3 uvm, vec3 o, vec3 on){
   c *= 1. + k; c = pow(c, vec3(1. - k * .35)); hdGloss = M.w * (.6 + t.a * .8);
   vec3 q2 = cross(py, N), q1 = cross(N, px), T = q2 * ux.x + q1 * uy.x, B = q2 * ux.y + q1 * uy.y; float s = max(dot(T, T), dot(B, B)); vec2 n = (t.rg - .502) * 2. * M.z; if (s > 0.) N = normalize(N + (T * n.x + B * n.y) * inversesqrt(s)); }`;
 
+// 影子：一次硬件比较自带 2×2 柔化，四个点错开半格，和原来十七次采样的软边一样，便宜得多
+const SHADE = /* glsl */`
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform highp sampler2DShadow uShade;
+float hdShade(vec2 size, float bias, vec4 c){ vec3 p = c.xyz / c.w; p.z += bias; if (p.z > 1. || p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1.) return 1.; vec2 t = .75 / size;
+  return (texture(uShade, p + vec3(-t.x, -t.y, 0.)) + texture(uShade, p + vec3(t.x, -t.y, 0.)) + texture(uShade, p + vec3(-t.x, t.y, 0.)) + texture(uShade, p + vec3(t.x, t.y, 0.))) * .25; }
+#endif`;
+const LIGHTS = ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \], directionalLightShadow\.shadowMapSize, directionalLightShadow\.shadowIntensity, directionalLightShadow\.shadowBias, directionalLightShadow\.shadowRadius,/, 'hdShade( directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias,');
 // 给 Lambert 材质加上共同质感。opts: sway 摆动 / color 片元里改底色的 glsl / vertex 顶点里改 transformed
 //   surf: true 时 color 片元可以调 hdNudge = 世界空间里的法线偏移；leaf: true 法线不翻面、背光透亮；fade: true 挡住小人的地方化开
 export function cartoon(opts = {}) {
@@ -86,6 +95,7 @@ export function cartoon(opts = {}) {
         ${opts.fade ? `{ vec3 hd = uHero - cameraPosition; float t = dot(vW - cameraPosition, hd) / dot(hd, hd), g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (t < .965 && smoothstep(.45, 1.25, length(vW - cameraPosition - hd * t)) * .92 + .08 < g) discard; }` : ''}
         ${opts.grain === false ? '' : 'diffuseColor.rgb *= .97 + .06 * texture2D(uNoise, vW.xz * .9 + vW.y * vec2(.7, 1.1)).b;'}
         ${opts.color || ''}`)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE}`).replace('#include <lights_fragment_begin>', LIGHTS)
       .replace('#include <normal_fragment_begin>', opts.leaf ? 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${tint || opts.surf ? `hdWN = inverseTransformDirection(normal, viewMatrix); ${tint ? 'hdSurf(diffuseColor.rgb, hdWN, vUvm, vO, vON);' : ''} hdWN = normalize(hdWN + hdNudge); normal = normalize((viewMatrix * vec4(hdWN, 0.)).xyz);` : ''}`)
       .replace('#include <emissivemap_fragment>', /* glsl */`

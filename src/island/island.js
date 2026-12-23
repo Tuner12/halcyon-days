@@ -1,5 +1,5 @@
 // 小岛场景：把清单搭起来，管镜头、昼夜、小人。它不认识任何一个游戏，只认识“地点”。
-import { Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Mesh, Group, Vector3, Color, Raycaster, Vector2, PlaneGeometry, ShaderMaterial, AdditiveBlending } from 'three';
+import { Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Mesh, Group, Vector3, Color, Raycaster, Vector2, PlaneGeometry, ShaderMaterial, AdditiveBlending, WebGLRenderTarget, DepthTexture, UnsignedIntType, LessEqualCompare, LinearFilter } from 'three';
 import * as L from './layout.js';
 import { loadKit, kit, merge, mesh, geo } from '../core/kit.js';
 import { U, initLook, loadMat, solidMat, veilMat, bendY, cartoon, VERT, FRAG } from '../core/look.js';
@@ -10,6 +10,8 @@ import { life } from './life.js';
 import { buildWalk, floorY, walkable, nearest } from './walk.js';
 import { Spring, AngleSpring, clamp, lerp, smooth, ease } from '../core/spring.js';
 import { stage, tween, quality, reduced } from '../core/stage.js';
+// 影子画进一张能做硬件比较的深度图
+function shadeMap(shadow, size) { shadow.map?.depthTexture?.dispose(); shadow.map?.dispose(); const d = new DepthTexture(size, size, UnsignedIntType); d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; shadow.mapSize.set(size, size); shadow.map = new WebGLRenderTarget(size, size, { depthTexture: d }); shadow.camera.updateProjectionMatrix(); shadow.needsUpdate = true; U.uShade.value = d; }
 const V3 = (x, y, z) => new Vector3(x, y, z);
 function scatterAll(fixed) {
   const r = rng(20), out = [], solid = fixed.map((o) => { const p = kit.get(o.n), s = o.s || 1, e = p ? p.box || [p.lo[0], p.hi[0], p.lo[2], p.hi[2]] : [0, .3, -.3, .3]; return [o.x, o.z, L.SOFT.has(o.n) ? .5 : L.ROUND[o.n] ? L.ROUND[o.n] * s + .15 : Math.max(e[1], e[3], -e[2]) * s * .92]; });
@@ -54,7 +56,7 @@ export class Island {
     this.crowds = [...crowds].map(([n, list]) => new Crowd(n, list, this.world, () => new Color().setHSL(.5, 0, .5).setRGB(.92 + r() * .16, .94 + r() * .12, .90 + r() * .16))); this.grass = grassPatches([...lawnSpots(rng(6), all), ...sprigs], this.world); this.shadeDue = true;
     this.ground = groundMesh(); this.sea = seaMesh(); this.scene.add(this.ground, this.sea);
     // 光
-    this.sun = new DirectionalLight(0xfff0d0, 2.6); this.sun.position.set(-22, 34, 33); this.sun.castShadow = true; const c = this.sun.shadow; c.camera.left = -36; c.camera.right = 36; c.camera.top = 30; c.camera.bottom = -30; c.camera.near = 1; c.camera.far = 110; const sz = quality.level === 0 ? 2048 : 4096; c.mapSize.set(sz, sz); c.radius = 3; c.bias = -.0006; c.normalBias = .05; c.autoUpdate = false; c.needsUpdate = true;
+    this.sun = new DirectionalLight(0xfff0d0, 2.6); this.sun.position.set(-22, 34, 33); this.sun.castShadow = true; const c = this.sun.shadow; c.camera.left = -36; c.camera.right = 36; c.camera.top = 30; c.camera.bottom = -30; c.camera.near = 1; c.camera.far = 110; shadeMap(c, quality.level === 0 ? 2048 : 4096); c.bias = -.0006; c.normalBias = .05; c.autoUpdate = false;
     this.sky = new HemisphereLight(0xcfeeff, 0xd8c79a, 1.85); this.scene.add(this.sun, this.sun.target, this.sky);
     for (const b of L.buildings) { const d = kit.get(b.n).door, c = Math.cos(b.r), n = Math.sin(b.r), k = b.s || 1, hx = d[0] - d[3] / 2, hz = -d[1] + .012, m = mesh(b.n + '.door', mat); m.position.set(b.x + (hx * c + hz * n) * k, b.y + d[2] * k, b.z + (-hx * n + hz * c) * k); m.rotation.y = b.r; m.scale.setScalar(k); this.scene.add(m); this.doors[b.id] = { m, r: b.r, a: new Spring(0, 9) }; }
     this.fx.push((dt) => { for (const k in this.doors) { const d = this.doors[k]; d.m.rotation.y = d.r - d.a.step(dt); } });
@@ -77,7 +79,7 @@ export class Island {
   }
   doorOf(id) { const b = L.buildings.find((q) => q.id === id), d = kit.get(b.n).door, s = b.s || 1, o = -d[1] + .75, c = Math.cos(b.r), n = Math.sin(b.r); return { x: b.x + (d[0] * c + o * n) * s, z: b.z + (-d[0] * n + o * c) * s, r: b.r, b, top: kit.get(b.n).hi[1] * s, w: d[3] * s, h: d[4] * s, dx: b.x + (d[0] * c - d[1] * n) * s, dz: b.z + (-d[0] * n - d[1] * c) * s, y: b.y + d[2] * s }; }
   // 画质降档：叶子、草、影子都少一些，样子不变
-  quality(k) { if (k && Math.min(stage.w, stage.h) < 600) k = 1; const q = [.55, .8, 1][k]; for (const c of this.crowds) c.low(q); for (const g of this.grass) g.geometry.instanceCount = Math.ceil(g.full * [.42, .75, 1][k]); this.life?.low(k); const s = k ? 4096 : 2048, d = this.sun.shadow; if (d.mapSize.x !== s) { d.mapSize.set(s, s); d.map?.dispose(); d.map = null; this.shadeDue = true; d.needsUpdate = true; } }
+  quality(k) { if (k && Math.min(stage.w, stage.h) < 600) k = 1; const q = [.55, .8, 1][k]; for (const c of this.crowds) c.low(q); for (const g of this.grass) g.geometry.instanceCount = Math.ceil(g.full * [.42, .75, 1][k]); this.life?.low(k); const s = k ? 4096 : 2048, d = this.sun.shadow; if (d.mapSize.x !== s) { shadeMap(d, s); this.shadeDue = true; } }
   add(w) { this.walkers.add(w); this.scene.add(w.root); return w; }
   drop(w) { this.walkers.delete(w); this.scene.remove(w.root); }
   // —— 镜头：平时跟人；shot 是临时机位，用 shotK 在两者间过渡，随时能打断 ——
