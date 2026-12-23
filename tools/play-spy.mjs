@@ -12,7 +12,8 @@ const S = (x) => c.shot(`${OUT}/${tag}-${x}.jpg`), seen = {}, LINES = ['大家�
 const st = () => c.js(`(()=>{const T=__hd.current.table,v=T.view;return {ev:v.ev?.type,k:v.ev?.k,by:v.ev?.by,out:v.ev?.out,tie:v.ev?.tie,me:v.me,phase:v.phase,round:v.round,speaker:v.speaker,cands:v.cands,can:v.voters.includes(v.me)&&!v.players[v.me].voted,slip:!!document.querySelector('.slip.on'),ask:!!document.querySelector('.ask.on'),acts:[...document.querySelectorAll('.acts .btn.in')].map(b=>b.textContent)}})()`);
 await c.js('document.querySelector(".acts .btn").click()'); await sleep(2300); await S('deal'); const t0 = Date.now(); let k = -1, over = false;
 while (Date.now() - t0 < (+process.env.LIMIT || 240) * 1000 && !over) {
-  const v = await st();
+  const v = await st(); // 活着的人（白板自己除外）收到的牌局里不该有身份
+  const leak = await c.js(`(()=>{const v=__hd.current.table.view;return ['speak','vote','reveal'].includes(v.phase)?v.players.map((p,i)=>p.alive&&p.role&&!(i===v.me&&p.role==='blank')?[v.phase,v.round,i===v.me?'自己':p.name,p.role].join(' '):'').filter(Boolean).join('，'):''})()`); if (leak && !seen.leak) seen.leak = leak;
   if (v.k !== k) { k = v.k; const key = v.ev + (v.ev === 'tally' ? (v.out >= 0 ? (v.out === v.me ? 'Me' : 'Out') : v.tie ? 'Tie' : 'None') : ''); if (v.ev === 'turn' && v.by >= 0) seen.said = (seen.said || 0) + 1;
     if (v.ev === 'turn' && seen.said === +n - 2 && !seen.many) { seen.many = 1; await sleep(700); await S('many'); }
     if (!seen[key] && v.ev === 'tally') { seen[key] = 1; await sleep(900); await S(key + '1'); await sleep(1300 + n * 80); await S(key + '2'); await sleep(1500); await S(key + '3'); await sleep(1300); await S(key + '4'); }
@@ -23,7 +24,7 @@ while (Date.now() - t0 < (+process.env.LIMIT || 240) * 1000 && !over) {
   if (v.phase === 'over' && v.acts.includes('再来一局')) { over = true; await sleep(700); await S('over'); }
   await sleep(110);
 }
-console.log(tag, over ? '打完' : '没打完', ((Date.now() - t0) / 1000).toFixed(0) + 's', JSON.stringify(seen), 'fps', Math.round(await c.js('__hd.stage.fps')), JSON.stringify((await c.js('__e')).map((x) => x.slice(0, 300)).slice(0, 4))); await c.close();
+if (seen.leak) console.log('✗ 提前露出了身份', seen.leak); console.log(tag, over ? '打完' : '没打完', ((Date.now() - t0) / 1000).toFixed(0) + 's', JSON.stringify(seen), 'fps', Math.round(await c.js('__hd.stage.fps')), JSON.stringify((await c.js('__e')).map((x) => x.slice(0, 300)).slice(0, 4))); await c.close();
 
 async function duo() {
   const OUT = process.env.OUT || '/tmp', code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join(''), base = process.env.SITE || 'http://localhost:8787/', K = +process.env.SLOW || 1, t0 = Date.now(); let bad = 0;
@@ -44,7 +45,7 @@ async function duo() {
   console.log(bad ? `${bad} 项没过` : '全部通过'); await A.close(); process.exit(bad ? 1 : 0);
 }
 async function perf(n) {
-  const c = await launch({ width: 1440, height: 900 }), code = 'ZZPF'; await c.goto(`${process.env.SITE || 'http://localhost:8787/'}?night=0&as=小满&town=${code}&room=U${code}`, 4000); await c.js(`(()=>{const T=__hd.current.table;while(T.st.players.length<${n})T.addBot()})()`); await sleep(1500); await c.js('document.querySelector(".acts .btn").click()'); await sleep(5000);
+  const c = await launch({ width: 1440, height: 900 }), code = 'ZZP' + 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]; await c.goto(`${process.env.SITE || 'http://localhost:8787/'}?night=0&as=小满&town=${code}&room=U${code}`, 3000); for (let i = 0; i < 80 && !(await c.js('!!window.__hd?.current?.table?.st?.players')); i++) await sleep(300); await c.js(`(()=>{const T=__hd.current.table;while(T.st.players.length<${n})T.addBot()})()`); await sleep(1500); await c.js('document.querySelector(".acts .btn").click()'); await sleep(5000);
   const fps = `new Promise(r=>{const L=[];let p=0;const f=(t)=>{if(p)L.push(t-p);p=t;L.length<240?requestAnimationFrame(f):(L.sort((a,b)=>a-b),r({'中位':+(1000/L[120]).toFixed(1),'九五':+(1000/L[228]).toFixed(1)}))};requestAnimationFrame(f)})`;
   console.log(n + ' 人', '正常', JSON.stringify(await c.js(fps))); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await sleep(1500); console.log(n + ' 人', '降速 4 倍', JSON.stringify(await c.js(fps)), '清晰度档', await c.js('__hd.stage.dpr')); await c.close(); process.exit(0);
 }

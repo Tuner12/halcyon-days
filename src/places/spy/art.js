@@ -15,7 +15,7 @@ function paper(c, ink, tint) {
 }
 // 词写成一两行，三个字的竖着写，尽量大
 function words(c, text, x, y, w, max, col, tall) {
-  const a = [...text], ascii = /^[\x20-\x7e]+/.test(text) && a.length > 3, up = tall && a.length === 3 && !/[\x20-\x7e]/.test(text), L = up ? a : a.length <= 3 || ascii ? [text] : [a.slice(0, Math.ceil(a.length / 2)).join(''), a.slice(Math.ceil(a.length / 2)).join('')]; let s = up ? 112 : max; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = () => { c.font = `700 ${s}px "LXGW WenKai", "Kaiti SC", serif`; }; f(); while (Math.max(...L.map((t) => c.measureText(t).width)) > w && s > 30) { s -= 3; f(); }
+  const a = [...text], ascii = /^[\x20-\x7e]+/.test(text) && a.length > 3, up = tall && a.length === 3 && !/[\x20-\x7e]/.test(text), L = up ? a : a.length <= 3 || ascii ? [text] : [a.slice(0, Math.ceil(a.length / 2)).join(''), a.slice(Math.ceil(a.length / 2)).join('')]; let s = up ? 102 : max; if (up) y -= 26; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = () => { c.font = `700 ${s}px "LXGW WenKai", "Kaiti SC", serif`; }; f(); while (Math.max(...L.map((t) => c.measureText(t).width)) > w && s > 30) { s -= 3; f(); }
   c.fillStyle = col; L.forEach((t, i) => c.fillText(t, x, y + (i - (L.length - 1) / 2) * s * 1.14));
 }
 const TEAL = '#2f7f78', RED = '#c9402f', PLUM = '#4a3b68';

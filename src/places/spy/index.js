@@ -46,7 +46,7 @@ export async function enter(ctx) {
     // 同一排挨得太近就互相让一让，谁的话也不盖住谁
     for (const L of rows.values()) { L.sort((p, q) => p.x - q.x); for (let i = 1; i < L.length; i++) L[i].x2 = Math.max(L[i].x2, L[i - 1].x2 + L[i - 1].w + L[i].w + 3); let r = stage.w - M; for (let i = L.length; i--;) { L[i].x2 = Math.min(L[i].x2, r - L[i].w); r = L[i].x2 - L[i].w - 3; } if (L[0].x2 < L[0].w + M) L[0].x2 = L[0].w + M; }
     for (const t of says.values()) { const d = t.x2 - t.x; t.dx = t.dx === undefined ? d : t.dx + (d - t.dx) * .2; const X = t.x + t.dx; t.style.setProperty('--tail', `${clamp(-t.dx, -t.w + 20, t.w - 20)}px`); t.style.transform = `translate(${X.toFixed(1)}px,${t.y.toFixed(1)}px)`; }
-    const b = S.cardBox(); root.style.setProperty('--cx', `${b.x}px`); root.style.setProperty('--x', `${nar ? b.x + b.w / 2 + 12 : low ? b.x + b.w / 2 + 20 : b.x + b.w / 2 + 26}px`);
+    const b = S.cardBox(), pad = S.pad.position; root.style.setProperty('--cx', `${b.x}px`); root.style.setProperty('--pl', `${(S.screen(pad.x - S.pad.scale.x / 2, pad.y, pad.z)[0]).toFixed(0)}px`); root.style.setProperty('--x', `${nar ? b.x + b.w / 2 + 12 : low ? b.x + b.w / 2 + 20 : b.x + b.w / 2 + 26}px`);
   }
   const follow = { update: placeLines, render() {}, visible: true };
 
