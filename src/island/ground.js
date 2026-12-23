@@ -106,7 +106,7 @@ export function seaMesh() {
       // 水光：两层网交错，浅处映在沙上，深处只剩零星闪光
       vec2 k = p * .20 + (vec2(a, b) - .5) * .35; float n1 = texture(uMat, vec3(k + w1 * 1.5, 11.)).a, n2 = texture(uMat, vec3(k * 1.27 - w1 * 1.9 + .37, 11.)).a, net = min(n1, n2) * 1.7;
       c += vec3(.42, .50, .40) * net * (.16 + .50 * smoothstep(2.6, .2, dep)); c *= .94 + .12 * smoothstep(.35, .65, b);
-      float gl = smoothstep(.62, .95, texture(uMat, vec3(p * .31 + w1 * 3.2, 11.)).a * texture(uMat, vec3(p * .23 - w1 * 2.7, 11.)).a * 1.9 * smoothstep(.44, .60, b)); c += gl * .75 * (1. - uNight * .6);
+      float gl = smoothstep(.68, .98, texture(uMat, vec3(p * .31 + w1 * 3.2, 11.)).a * texture(uMat, vec3(p * .23 - w1 * 2.7, 11.)).a * 1.9 * smoothstep(.44, .60, b)); c += gl * .55 * (1. - uNight * .6);
       c *= mix(.72, 1., hdCloud(p)) / .999;
       // 岸边：贴岸一道厚的，往外两道碎的，越远越花
       float lace = texture(uMat, vec3(p * .62 + (vec2(b, a) - .5) * .5, 11.)).a, sw = hdSwash(p), wob = (f - .5) * .42, q = dep + .30 + sw + wob * .35;

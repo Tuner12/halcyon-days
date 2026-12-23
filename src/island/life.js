@@ -1,6 +1,6 @@
 // 岛上的活气：蝴蝶、萤火虫、灯晕、花瓣、喷泉、灯塔的光、海鸥、螃蟹、跳鱼。成群的都在着色器里动，不占 CPU。
 import { InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry, CylinderGeometry, ShaderMaterial, Mesh, Group, Sphere, Vector3, AdditiveBlending, NormalBlending, DoubleSide } from 'three';
-import { mesh } from '../core/kit.js';
+import { kit, mesh } from '../core/kit.js';
 import { U, VERT, FRAG, solidMat } from '../core/look.js';
 import { landAt, turfAt, soilAt, pathAt, height, WATER } from './ground.js';
 import { rng } from './flora.js';
@@ -36,6 +36,12 @@ export function life(isle, all, at) {
   // 喷泉
   const jet = []; for (const o of find('fountain')) { const v = at(o, 0, 1.2, 0); for (let i = 0; i < 90; i++) jet.push([v.x, v.y, v.z, r(), i * 2.39996, i % 3 ? .34 : .62, o.s || 1]); }
   put(jet, 'float k = fract(t * (.9 + at.w * .25) + at.w * 13.), R = kk.y * kk.z; P = at.xyz + vec3(cos(kk.x) * R * k, (.95 * k - (kk.y > .5 ? 1.85 : 1.35) * k * k) * kk.z, sin(kk.x) * R * k); vA = smoothstep(0., .1, k) * smoothstep(1., .8, k); P = face(P, position.xy * vec2(.055, .085) * (1.2 - k * .4));', `float e = length(q); vec3 c = vec3(.86, .97, 1.); col = vec4(${day('c')}, smoothstep(1., .5, e) * .85 * vA);`, { order: 4 });
+  // 炊烟和瀑布脚下的水汽：软边的团，越飘越散
+  const smoke = [], SOFT = `float n = texture2D(uNoise, q * .13 + vS * 7. + t * .012).r, e = length(q) + (n - .5) * .75, a = smoothstep(1., .15, e) * vA; vec3 c = mix(vec3(.80, .84, .92), vec3(1., .985, .96), smoothstep(-.6, .5, q.y - q.x * .5 + (n - .5))); col = vec4(c * mix(vec3(1.), vec3(.20, .25, .44), uNight), a);`;
+  for (const o of all) { const s = kit.get(o.n)?.smoke; if (s) { const v = at(o, s[0], s[2], -s[1]); for (let i = 0; i < 7; i++) smoke.push([v.x, v.y, v.z, r(), i / 7, .8 + r() * .5]); } }
+  put(smoke, 'float k = fract(t * .115 + kk.x), s = at.w * 40.; vec3 c = at.xyz + vec3(k * k * 1.5 + sin(t * .8 + k * 6. + s) * .08 * k, k * 2.3 - .05, -k * .3); vA = smoothstep(0., .10, k) * smoothstep(1., .35, k) * .62; P = face(c, position.xy * (.30 + k * 1.05) * kk.y);', SOFT, { order: 4 });
+  const mist = []; for (const o of find('falls')) for (let i = 0; i < 12; i++) { const v = at(o, (r() - .5) * 1.5, -.05, 1.95 + r() * .35); mist.push([v.x, v.y, v.z, r(), i / 12]); }
+  put(mist, 'float k = fract(t * .33 + kk.x), s = at.w * 40.; vA = smoothstep(0., .2, k) * smoothstep(1., .3, k) * .55; P = face(at.xyz + vec3(sin(s) * .35 * k, k * .55, k * .25), position.xy * (.45 + k * .75));', SOFT, { order: 4 });
   // 灯塔转着的光
   for (const o of find('lighthouse')) {
     const g = new CylinderGeometry(.22, 2.6, 17, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 8.5), m = new ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, vertexShader: `${VERT}\nvarying float k; varying vec3 n; void main(){ k = position.z / 17.; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: `#include <common>\n${FRAG}\nvarying float k; varying vec3 n; void main(){ float e = abs(dot(normalize(n), normalize(cameraPosition - vW))); gl_FragColor = vec4(vec3(1., .82, .46) * .20 * uNight * e * e * (1. - k) * (1. - k) * smoothstep(0., .03, k), 1.); }` });

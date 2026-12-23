@@ -28,12 +28,12 @@ class Shape {
     this.leaves ||= []; this.leaves.push(m, a, l1, m, l1, l2, m, l2, t, m, t, r2, m, r2, r1, m, r1, a); return this;
   }
   // 一团团叶簇：叶子像瓦一样从顶上往四周披下来
-  crown(list, pal, { size = .25, dens = 1, y0, y1, flowers, wid = .66, squash = .76, core = .80 } = {}) {
+  crown(list, pal, { size = .25, dens = 1, y0, y1, flowers, wid = .66, squash = .76, core = .80, down = 1.42 } = {}) {
     const [deep, mid, hi, tip] = pal.map(hex), r = this.r; y0 ??= Math.min(...list.map((b) => b[1] - b[3] * .7)); y1 ??= Math.max(...list.map((b) => b[1] + b[3] * .7));
     for (const [x, y, z, R] of list) this.ball([x, y - R * .06, z], R * core, mixc(deep, mid, .45).map((c) => c * .92), squash * .94, .2 + y * .08, .16, 7, 8);
     for (const [k, [x, y, z, R]] of list.entries()) {
       const n = Math.round(R * R * 11 / (size * size) * .86 * dens); for (let i = 0; i < n; i++) {
-        const h = 1 - Math.pow((i + r() * .9) / n, .9) * 1.42, w = i * 2.39996 + r() * .5, s = Math.sqrt(Math.max(0, 1 - h * h)), N = norm([s * Math.cos(w), h / squash * .92, s * Math.sin(w)]), q = [x + s * Math.cos(w) * R, y + h * R * squash, z + s * Math.sin(w) * R]; let hid = 0, occ = 0;
+        const h = 1 - Math.pow((i + r() * .9) / n, .9) * down, w = i * 2.39996 + r() * .5, s = Math.sqrt(Math.max(0, 1 - h * h)), N = norm([s * Math.cos(w), h / squash * .92, s * Math.sin(w)]), q = [x + s * Math.cos(w) * R, y + h * R * squash, z + s * Math.sin(w) * R]; let hid = 0, occ = 0;
         for (const [m, [a, b, c, S]] of list.entries()) { if (m === k) continue; const d = Math.hypot(q[0] - a, (q[1] - b) / squash, q[2] - c) / S; if (d < .86) { hid = 1; break; } occ = Math.max(occ, sm(1.45, .86, d) * (b > y - .1 ? 1 : .45)); } if (hid) continue;
         const spin = (r() - .5) * 1.5, D = h > .93 ? norm([Math.cos(w + spin), .1, Math.sin(w + spin)]) : norm(add([0, -1, 0], N, N[1])), T = cross(N, D), d2 = norm(add(D, T, Math.tan(spin * .55))), tilt = .30 + r() * .38, dir = norm(add(d2.map((v) => v * Math.cos(tilt)), N, Math.sin(tilt)));
         const lit = sm(-.55, .95, h) * .58 + sm(y0, y1, q[1]) * .42, sh = (1 - .40 * occ) * (.80 + .28 * lit), vary = r(), base = mixc(deep, mid, .35 + lit * .65).map((c) => c * sh * .92), end = mixc(mixc(mid, hi, sm(.25, .85, lit) * (.65 + .5 * vary)), tip, vary > .86 ? .55 * lit : 0).map((c) => c * sh * 1.10), l = size * (.82 + r() * .42); this.leaf(add(q, dir, -l * .42), dir, N, l, l * wid, base, end, .22 + q[1] * .09);
@@ -86,8 +86,8 @@ export function growAll() {
   palm('palm1', 60, 1.95, .62); palm('palm2', 61, 1.55, .30, 9); palm('palm3', 62, 2.35, .95, 11);
   bush('bush1', 70, [[0, .20, 0, .40], [-.34, .13, .05, .28], [.33, .14, .03, .30]], GREEN); bush('bush2', 71, [[0, .19, 0, .36], [.26, .13, .12, .26], [-.2, .12, -.14, .25]], DEEP, F([0xff9fc0, 0xffd3e0], .30, .085)); bush('bush3', 72, [[0, .17, 0, .32], [-.27, .12, .08, .24]], OLIVE, F([0xffffff, 0xfff2c4], .28, .08)); bush('bush4', 73, [[0, .20, 0, .37], [.30, .15, -.04, .27], [-.25, .14, .1, .26]], DEEP, F([0x86a8ff, 0xb9c8ff, 0xe4e4ff], .42, .07)); hedge('hedge', 80);
   // 广场老树和树屋只长叶子，树干在零件库里
-  cap('bigcrown', 90, [[0, 4.55, -.2, 1.45], [-1.45, 3.85, .1, 1.18], [1.5, 3.95, 0, 1.22], [-.75, 3.75, 1.05, .98], [.85, 3.8, 1.0, 1.02], [.05, 3.9, -1.35, 1.15], [-2.25, 3.35, -.35, .78], [2.3, 3.45, -.3, .80], [-1.3, 4.5, -.7, .85], [1.2, 4.75, .4, .82], [-.2, 4.7, .9, .80]], GREEN, { size: .34, flowers: F([0xfff6dc, 0xffe9a8], .05, .10) });
-  cap('housecrown', 91, [[-.95, 3.0, -.55, .82], [.85, 3.2, -.62, .90], [0, 3.85, -.45, .92], [-1.25, 2.45, -.35, .52], [1.35, 2.7, -.2, .55], [-.5, 3.6, .15, .52], [.62, 3.65, .1, .5]], OLIVE, { size: .27 });
+  cap('bigcrown', 90, [[0, 4.55, -.2, 1.45], [-1.45, 3.85, .1, 1.18], [1.5, 3.95, 0, 1.22], [-.75, 3.75, 1.05, .98], [.85, 3.8, 1.0, 1.02], [.05, 3.9, -1.35, 1.15], [-2.25, 3.35, -.35, .78], [2.3, 3.45, -.3, .80], [-1.3, 4.5, -.7, .85], [1.2, 4.75, .4, .82], [-.2, 4.7, .9, .80]], GREEN, { size: .31, dens: 1.35, down: 1.78, flowers: F([0xfff6dc, 0xffe9a8], .05, .10) });
+  cap('housecrown', 91, [[-.95, 3.0, -.55, .82], [.85, 3.2, -.62, .90], [0, 3.85, -.45, .92], [-1.25, 2.45, -.35, .52], [1.35, 2.7, -.2, .55], [-.5, 3.6, .15, .52], [.62, 3.65, .1, .5]], OLIVE, { size: .27, dens: 1.2, down: 1.7 });
 }
 export const VARY = { treeA: ['treeA1', 'treeA2', 'treeA3', 'treeA4'], treeB: ['treeB1', 'treeB2', 'treeB3'], blossom: ['blossom1', 'blossom2'], palm: ['palm1', 'palm2', 'palm3'], bush: ['bush1', 'bush2', 'bush3', 'bush4'] };
 let lm, lf; const FL = 'hdW.y += sin(uTime * 3.1 + dot(hdW, vec3(5., 3., 4.))) * .014 * sway;';

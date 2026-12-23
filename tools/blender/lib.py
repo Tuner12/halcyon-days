@@ -36,16 +36,16 @@ class Part:
         for f in bm.faces: s.F.append(tuple(v.index + o for v in f.verts)); s.O.append(occ)
         bm.free(); return s
     # ---- 基本形状 ----
-    def box(s, c, size, col, r=.06, seg=2, rot=(0, 0, 0), taper=1, **k):
-        k.setdefault('edge', .5)
+    def box(s, c, size, col, r=.06, seg=None, rot=(0, 0, 0), taper=1, **k):
+        k.setdefault('edge', .5); seg = seg or (1 if min(size) < .34 and not s.flat else 2)   # 小块只切一刀，靠法线显得圆
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
         for v in bm.verts:
             t = taper if v.co.z > 0 else 1; v.co = Vector((v.co.x * size[0] * t, v.co.y * size[1] * t, v.co.z * size[2]))
         r = min(r, min(size) * .49)
         if r > .001: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=r, segments=seg, profile=.5, affect='EDGES')
         return s.add(bm, col, mat=Matrix.Translation(c) @ eul(rot), **k)
-    def cyl(s, c, r, h, col, r2=None, n=16, bev=.04, rot=(0, 0, 0), seg=2, **k):
-        k.setdefault('edge', .35); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=h)
+    def cyl(s, c, r, h, col, r2=None, n=16, bev=.04, rot=(0, 0, 0), seg=None, **k):
+        k.setdefault('edge', .35); seg = seg or (1 if min(r, h) < .2 and not s.flat else 2); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=h)
         if bev: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and any(len(f.verts) > 4 for f in e.link_faces)], offset=min(bev, h * .45, r * .6), segments=seg, profile=.5, affect='EDGES')
         return s.add(bm, col, mat=Matrix.Translation(Vector(c) + Vector((0, 0, h / 2)) if rot == (0, 0, 0) else c) @ eul(rot), **k)
     def ball(s, c, r, col, sub=2, sq=(1, 1, 1), bump=0, rot=(0, 0, 0), f=2.0, **k):

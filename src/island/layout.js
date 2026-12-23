@@ -63,16 +63,16 @@ export const items = [
   ['balloon', 17.2, -12, 0, 1.05], ['picnic', 6.2, 1.1, .3, 1.05], ['picnic', -8.9, -4.6, .8], ['crateA', 18.9, -10.9, .4], ['bench', 15.2, -11.2, .4],
   // 树屋、篝火、露天影院
   ['treehouse', 4.6, 12.9, .15, 1.05], ['swing', 0, 0, 0, 0], ['campfire', -1.5, 15, 0, 1.1], ['logseat', -1.5, 16.3, .05], ['logseat', -.1, 14.6, 1.8], ['logseat', -3, 14.8, 1.35], ['logseat', -1.9, 13.6, .1], ['firewood', 1, 15.6, .7],
-  ['cinema', 18.9, 8.4, -.55, 1.05], ...[[15.8, 9.6], [16.4, 10.4], [17.2, 11.1], [15.1, 10.6], [15.9, 11.5], [16.9, 12.2]].map(([x, z], i) => ['cushion', x, z, i]), ['lights', 14, 12.6, .7], ['barrel', 20.9, 7.2],
+  ['cinema', 18.9, 8.4, -.55, 1.05], ...[[15.8, 9.6], [16.4, 10.4], [17.2, 11.1], [15.1, 10.6], [15.9, 11.5], [16.9, 12.2]].map(([x, z], i) => [i % 2 ? 'poufB' : 'poufA', x, z, i]), ['lights', 14, 12.6, .7], ['barrel', 20.9, 7.2],
   // 海边
   ['pier', -6.7, 17.6, .06], ['boat', -4.2, 20.4, .5], ['boat', -15.2, 17.7, 2.7, .95], ['parasol', -18.3, 13.6, .3], ['parasol', -16.2, 14.8, 1.2], ['towel', -17.6, 14.3, .3], ['towel', -19.2, 13.5, -.2], ['towel', -15.5, 15.4, .4], ['castle', -13.2, 15.1], ['surf', -20.3, 11.4, .5], ['parasol', 6.2, 14.6, .3], ['towel', 6.9, 14.6, .2], ['castle', 21.8, 11, .4, .9], ['boat', 24.2, 7.6, 1.2],
-  ['crateA', -8.4, 15.4, .3], ['barrel', -8.8, 14.7], ['lamp', -5.1, 15.4], ['starfish', -10.6, 15.1], ['shell', -11.6, 15.6, 1], ['shell', 9.4, 13.9], ['starfish', 21.5, 5.4], ['shell', 2.4, 17.5, 2], ['starfish', -19.9, 14, 1], ['shell', 21, 12.4],
+  ['crateA', -9.6, 14.5, .3], ['barrel', -8.8, 14.6], ['lamp', -5.1, 15.4], ['starfish', -10.6, 15.1], ['shell', -11.6, 15.6, 1], ['shell', 9.4, 13.9], ['starfish', 21.5, 5.4], ['shell', 2.4, 17.5, 2], ['starfish', -19.9, 14, 1], ['shell', 21, 12.4],
   ['lighthouse', 24, -6.4, -.15, 1.1], ['rockA', 25.9, -5.4], ['rockA', 25.6, -8.3, 1], ['rockA', 22.4, -8.8, 2, 1.2], ['rockB', 22, -4], ['lamp', 19.6, -5.1], ['telescope', 21.6, -6.9, -.6],
   // 桥、踏脚石、池塘
   ['bridgeS', -3.35, -6.55, 1.62, .92], ['bridgeW', 14.05, 1.35, 1.6, .95], ['bridgeW', 4.9, -2.75, .9, .85], ['lily', -15.8, 11.4], ['lily', -14.4, 12.6, 1], ['lily', -15.1, 10.8, 2, .8], ['rockA', -17.3, 12.2], ['rockB', -13.2, 11.2], ['bench', -17.4, 9.9, 1.1], ['rockB', -7, -7.9], ['rockB', 3.2, -5.2], ['rockA', 11.6, 1.9, 0, .8], ['rockB', 8.2, -1.2],
   ['palm', -20.4, 14.7, .4], ['palm', -11.2, 14.5, 2.4], ['palm', 9.9, 13, .9], ['palm', 21.6, 9.8, 2], ['palm', 1.6, 17.2, .2], ['palm', 22.2, 3.2, 3], ['palm', -13.8, 14, 0, .9], ['palm', 13.1, 13.6, 2.6, 1.1], ['palm', -22.5, 8.4, 1],
   // 海边和路口的零碎：锚、漂来的木头、粮袋
-  ['anchor', -9.8, 15.3, .4], ['driftwood', -19.4, 15.4, .5], ['driftwood', 8.4, 15.1, -.4, .9], ['driftwood', 22.7, 12, 1.2], ['driftwood', -24.2, 3, 1.4, 1.1], ['driftwood', 24.9, -3.4, .3, .8], ['sack2', -19.2, -.9, .3], ['sack2', -9.2, 6.9, .8, .9], ['sack2', 7.1, 8.6, 2, .85],
+  ['anchor', -10.6, 15, .4], ['driftwood', -19.4, 15.4, .5], ['driftwood', 8.4, 15.1, -.4, .9], ['driftwood', 22.7, 12, 1.2], ['driftwood', -24.2, 3, 1.4, 1.1], ['driftwood', 24.9, -3.4, .3, .8], ['sack2', -19.2, -.9, .3], ['sack2', -9.2, 6.9, .8, .9], ['sack2', 7.1, 8.6, 2, .85],
   ...reeds(),
 ].filter((i) => i[0] !== 'swing');
 // 随机撒的：[零件, 数量, 大小范围, 离路, 离海岸范围, 彼此间距]
@@ -82,7 +82,7 @@ export const scatter = [
   ['clover', 130, [.8, 1.7], .06, [1.05, 15], .5], ['tulip', 46, [.8, 1.15], .15, [1.2, 14], .4], ['mushroom', 14, [.8, 1.2], .5, [2, 14], .6], ['rockB', 34, [.6, 1.4], .3, [-.1, 1.2], .8], ['rockA', 9, [.6, 1], .8, [-.6, .3], 2], ['shell', 12, [.7, 1.1], .6, [.3, .9], 1],
 ];
 // 不挡路的小物；其余默认按外形挡
-export const SOFT = new Set(['clover', 'tulip', 'reed', 'driftwood', 'flowerY', 'flowerP', 'flowerW', 'mushroom', 'shell', 'starfish', 'lily', 'cushion', 'picnic', 'towel', 'stone', 'pier', 'bridgeS', 'bridgeW']);
+export const SOFT = new Set(['clover', 'tulip', 'reed', 'driftwood', 'flowerY', 'flowerP', 'flowerW', 'mushroom', 'shell', 'starfish', 'lily', 'cushion', 'poufA', 'poufB', 'picnic', 'towel', 'stone', 'pier', 'bridgeS', 'bridgeW']);
 export const ROUND = { treeA: .32, treeB: .3, treeC: .3, blossom: .3, palm: .28, bigtree: 1.75, treehouse: .75, lamp: .18, parasol: .12, signpost: .15, mailbox: .2, bush: .35, balloon: .55, cafe: .95, castle: .5, wizard: 1.62, hall: 1.85, lighthouse: 1.15, windmill: 1.1, well: .55, fountain: 1.0, campfire: .6, telescope: .35, barrel: .26, rockB: .2, rockA: .5 };
 export const POSTS = { lights: [-2, 2], bunting: [-2, 2], laundry: [-1.3, 1.3] };
 export const spawn = [-6.5, 15.4];

@@ -1,8 +1,8 @@
 // 能不能走、怎么走：把摆放清单变成格子，A* 找路，再拉直。
 import * as L from './layout.js';
 import { kit } from '../core/kit.js';
-import { height, landAt } from './ground.js';
-import { clamp } from '../core/spring.js';
+import { height, landAt, paveAt } from './ground.js';
+import { clamp, smooth } from '../core/spring.js';
 const R = 4, W = L.SIZE.w * R, H = L.SIZE.h * R, HW = L.SIZE.w / 2, HH = L.SIZE.h / 2;
 const grid = new Uint8Array(W * H), decks = [];
 const cell = (x, z) => [clamp(Math.floor((x + HW) * R), 0, W - 1), clamp(Math.floor((z + HH) * R), 0, H - 1)];
@@ -32,7 +32,7 @@ export function buildWalk(items) {
 }
 function local(D, dx, dz) { return [dx * D.c - dz * D.n, dx * D.n + dz * D.c]; }
 export function floorY(x, z) {
-  let y = height(x, z);
+  let y = height(x, z) + .05 * smooth(.02, -.12, paveAt(x, z));   // 踩在石板上
   for (const D of decks) { const [u, v] = local(D, x - D.x, z - D.z); if (D.n === 'pier') { if (Math.abs(u) < .8 && v > -.7 && v < 5.6) y = Math.max(y, .14 + (D.y || 0)); } else if (Math.abs(u) < D.hx && Math.abs(v) < D.hz + .25) { const t = clamp(u / (D.hx * 2 / 1.05) + .5); y = Math.max(y, (D.y || 0) + D.arc * Math.sin(t * Math.PI) + .07); } }
   return y;
 }

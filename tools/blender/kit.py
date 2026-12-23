@@ -299,7 +299,7 @@ def hall(p):
     p.sheet(dome, 40, 10, 'slate2', thick=.05, tx='roof')
     for j in range(8):   # 鱼鳞瓦，越往上越小
         v0, v1 = j / 8, (j + 1) / 8; R = Vector(dome(0, (v0 + v1) / 2)).xy.length; n = max(8, int(2 * PI * R / .30)); shingle(p, dome, n, 1, ('slate', 'slate2', 'slate3'), .045, v0=v0, v1=v1, seed=j, moss=0, u0=(j % 2) * .5 / n, u1=min(1, 1 + (j % 2) * .5 / n) if not j % 2 else 1)
-    for i in range(8): a = i * PI / 4 + PI / 8; p.rail([Vector((R * math.cos(a), R * math.sin(a), 2.44 + z)) for R, z in ((1.70, .02), (1.68, .32), (1.49, .79), (1.12, 1.17), (.66, 1.41), (.24, 1.50))], .10, .08, 'marble', up=(math.cos(a), math.sin(a), .3), edge=.5)
+    for i in range(8): a = i * PI / 4 + PI / 8; p.rail([Vector((R * math.cos(a), R * math.sin(a), 2.44 + z)) for R, z in ((1.76, .02), (1.75, .33), (1.56, .83), (1.18, 1.23), (.70, 1.48), (.24, 1.56))], .11, .12, 'marble', up=(math.cos(a), math.sin(a), .3), edge=.5)
     p.lathe([(0, 0), (.34, 0), (.36, .08), (.26, .14), (.20, .24), (.24, .28), (0, .30)], 'marble', n=18, c=(0, 0, 3.86)); p.ball((0, 0, 4.36), .23, 'gold', sub=3); plate(p, 0, .03, 4.72, .19, 'spade', 'gold', .06)
     # 门廊：山花上的黑桃
     p.box((0, -1.78, 2.18), (1.90, .52, .18), 'marble', r=.035); p.sheet(lambda u, v: (lambda a: (a * .90, -1.96, 2.27 + v * .56 * (1 - abs(a))))((u - .5) * 2), 12, 2, 'cream', thick=.10); [p.beam((s * 1.0, -1.90, 2.27), (0, -1.90, 2.90), .13, .34, 'marble', r=.03, tx='stone') for s in (-1, 1)]; plate(p, 0, -2.01, 2.47, .15, 'spade', 'gold', .05); p.ball((0, -1.95, 3.0), .08, 'gold', sub=2)
@@ -380,7 +380,7 @@ def cottageA(p): cottage(p, 'cream', ('tang', 'tang2', 'tang3'), 'blue2', 'slate
 @part
 def cottageB(p): cottage(p, hexc('cfe3ea'), ('slate', 'slate2', 'slate3'), 'coral', 'coral', ['white', 'sky', 'white'], 2); p.ivy(lambda u, v: ((-.96 + u * .3, -.82, .2 + v * 1.0), (0, -1, .1)), 26, seed=5, keep=lambda u, v: v < 1 - u * .7)
 @part
-def cottageC(p): cottage(p, hexc('f5cfc8'), ('pine3', 'pine', 'lime'), 'purple2', 'white', ['pink', 'white', 'coral'], 3)
+def cottageC(p): cottage(p, hexc('f5cfc8'), ('pine3', 'pine', 'pine3'), 'purple2', 'white', ['pink', 'white', 'coral'], 3)
 @part
 def treehouse(p):
     g = random.Random(5); p.tube([(0, 0, -.05), (.05, 0, .5), (.04, 0, .9), (-.05, 0, 1.6), (.1, .1, 2.6)], .44, 'wood2', n=14, r2=.28, tx='bark', long=2, var=.15)
@@ -413,9 +413,9 @@ def mushroom_(p, x, y, z, s, col='red'):
 def falls(p):
     """瀑布山：一层层凿出来的岩石，顶上长草，石缝里冒花。"""
     g = random.Random(12)
-    for i, (x, y, z, r, sx, sy, sz) in enumerate(((0, .75, .9, 1.55, 1.15, .8, 1.15), (-1.45, .35, .5, 1.15, 1, .8, 1.1), (1.55, .5, .45, 1.1, 1, .8, 1.05), (-.65, 1.35, 1.6, 1.2, 1.05, .8, 1.2), (.85, 1.3, 1.25, 1.1, 1.05, .8, 1.1), (-2.45, .55, .2, .82, 1, .9, .9), (2.4, .55, .15, .8, 1, .9, .85), (-.98, -.30, .28, .55, .8, .7, 1.1), (1.0, -.25, .24, .52, .8, .7, 1.1), (-.72, .35, 1.75, .62, .8, .7, .9), (.78, .38, 1.6, .55, .8, .7, .9))): p.boulder((x, y, z), r, ('stone2', 'stone', 'grey', 'stone')[i % 4], (sx, sy, sz), 20, 3 if r < .7 else 4, seed=i * 3 + 2)
+    for i, (x, y, z, r, sx, sy, sz) in enumerate(((0, .75, .9, 1.55, 1.15, .8, 1.15), (-1.45, .35, .5, 1.15, 1, .8, 1.1), (1.55, .5, .45, 1.1, 1, .8, 1.05), (-.65, 1.35, 1.6, 1.2, 1.05, .8, 1.2), (.85, 1.3, 1.25, 1.1, 1.05, .8, 1.1), (-2.45, .55, .2, .82, 1, .9, .9), (2.4, .55, .15, .8, 1, .9, .85), (-.98, -.30, .28, .55, .8, .7, 1.1), (1.0, -.25, .24, .52, .8, .7, 1.1), (-.72, .35, 1.75, .62, .8, .7, .9), (.78, .38, 1.6, .55, .8, .7, .9))): p.boulder((x, y, z), r, ('stone2', 'stone', 'grey', 'stone')[i % 4], (sx, sy, sz), 20, 3 if r < .7 else 4, seed=i * 3 + 2, tx='plaster')
     for x, y, z, r in ((-.65, 1.35, 2.82, .92), (.85, 1.3, 2.28, .85), (-1.45, .38, 1.56, .82), (1.55, .52, 1.42, .78), (-2.45, .55, .84, .58), (2.4, .55, .74, .56)):
-        p.ball((x, y, z - .10), r, 'green2', sub=3, sq=(1.05, .78, .24), bump=.25, tx='moss'); [p.leaf((x + r * q * math.cos(a), y + r * .75 * q * math.sin(a), z + .06 - .12 * q * q), (math.cos(a) * .8, math.sin(a) * .8, .2 - q), (math.cos(a) * .4, math.sin(a) * .4, 1), .19, .10, C['green2'], C['green3'], .05) for a, q in ((g.uniform(0, 6.3), g.uniform(.3, 1.02)) for _ in range(int(60 * r)))]
+        p.ball((x, y, z - .20), r * .92, 'green2', sub=3, sq=(1.0, .76, .36), bump=.30, tx='moss'); [p.leaf((x + r * q * math.cos(a), y + r * .75 * q * math.sin(a), z + .10 - .22 * q * q), (math.cos(a) * .8, math.sin(a) * .8, .2 - q), (math.cos(a) * .4, math.sin(a) * .4, 1), .19, .10, C['green2'], C['green3'], .05) for a, q in ((g.uniform(0, 6.3), g.uniform(.3, .96)) for _ in range(int(60 * r)))]
     [p.leaves([(x, y, z, r), (x + r, y - .05, z - .04, r * .7)], 'deep', size=.12, flowers=c, dens=.7, seed=i) for i, (x, y, z, r, c) in enumerate(((-1.7, -.10, 1.58, .22, ['pink', 'white']), (1.9, .05, 1.44, .20, ['yellow', 'white']), (.95, .85, 2.38, .22, ['white']), (-.95, 1.0, 2.92, .24, ['pink'])))]
     for i in range(16): a = g.uniform(2.9, 6.5); q = g.uniform(1.9, 2.7); p.boulder((q * math.cos(a), .2 + q * .55 * math.sin(a), .06), g.uniform(.18, .42), g.choice(('stone', 'stone2', 'stone3')), (1, .9, .75), 11, 2, seed=i + 40)
     p.ivy(lambda u, v: ((-1.25 + u * .5, -.35 - .1 * u, .2 + v * 1.2), (-.2, -1, .2)), 40, seed=8, keep=lambda u, v: v > .3); p.meta = dict(fall=[0, -.95, 2.05, .9], box=[-3.413, 3.537, -2.851, 1.452])
@@ -424,6 +424,8 @@ def cinema(p):
     g = random.Random(2); [p.box((x, -.02, .34), (.255, 1.30, .07), g.choice(('wood3', 'honey')), r=.018, tx='wood', long=1, tone=.12) for x in np.arange(-1.5, 1.6, .268)]; [p.box((-1.45 + i * .414, -.64, .17), (.40, .05, .30), 'wood' if i % 2 else 'wood3', r=.018, tx='wood', long=2, tone=.1) for i in range(8)]; p.box((0, 0, .15), (3.1, 1.2, .28), 'wood2', r=.02)
     for sx in (-1, 1): p.beam((sx * 1.5, .35, .3), (sx * 1.5, .35, 2.95), .16, r=.035); star(p, sx * 1.5, .32, 3.10, .17); p.beam((sx * 1.5, .35, .9), (sx * 1.5, .85, .35), .09); p.box((sx * 1.28, -.30, .56), (.32, .28, .40), 'wood2', r=.025); p.cyl((sx * 1.28, -.45, .56), .11, .03, 'iron', rot=(PI / 2, 0, 0), n=14, bev=.008); p.cyl((sx * 1.28, -.47, .56), .05, .03, 'dark', rot=(PI / 2, 0, 0), n=10, bev=.01)
     p.beam((-1.62, .35, 2.76), (1.62, .35, 2.76), .14, r=.03); p.sheet(lambda u, v: ((u - .5) * 2.62, .29 + .035 * math.sin(u * 9 + v * 2), .72 + v * 1.92 + .03 * math.cos(u * PI * 2) * (1 - v)), 16, 8, 'white', thick=.03, grad=.02, var=.03, tx='cloth', glow=.18); [p.torus((-1.31 + i * .291, .29, 2.70), .035, .010, 'gold', n=8, m=4, rot=(0, PI / 2, 0)) for i in range(10)]; p.beam((-1.45, .27, .70), (1.45, .27, .70), .06, col='wood3')
+    sc = lambda u, v, y=.262: ((u - .5) * 2.4, y + .035 * math.sin(u * 9 + v * 2), .80 + v * 1.70)   # 正在放的画面：海上落日和一条小帆船
+    p.sheet(sc, 12, 6, hexc('ffd9a0'), thick=.006, grad=.5, glow=.30, tx='none', var=.02); p.sheet(lambda u, v: sc(u, v * (.36 + .03 * math.sin(u * 12)), .254), 16, 2, hexc('4aa3c0'), thick=.006, grad=.3, glow=.30, tx='none'); plate(p, .42, .245, 1.52, .26, [(math.cos(a), math.sin(a)) for a in np.linspace(0, 2 * PI, 20, endpoint=False)], hexc('ff8a5c'), .006, glow=.45, tx='none'); plate(p, -.42, .235, 1.42, 1, [(-.03, 0), (.30, .06), (-.03, .60)], 'white', .006, glow=.35, tx='none'); plate(p, -.42, .235, 1.42, 1, [(-.07, .04), (-.28, .08), (-.07, .48)], 'coral', .006, glow=.35, tx='none'); plate(p, -.42, .23, 1.36, 1, [(-.36, .04), (-.24, -.10), (.24, -.10), (.38, .04)], 'wood2', .006, glow=.31, tx='none')
     for i in range(12): p.sheet(lambda u, v, i=i: (-1.45 + i * .264 + (u - .5) * .21 * (1 - v), .20 - .02 * math.sin(v * 3 + i), 2.70 - v * .25 - .16 * math.sin(i / 11 * PI)), 2, 3, ('coral', 'straw', 'teal', 'blue', 'white')[i % 5], thick=.015, grad=0, tx='cloth', sway=.12)
     p.leaves([(-1.78, -.35, .16, .22), (-1.70, -.62, .12, .16)], 'green', size=.12, flowers=['yellow', 'white'], seed=3); pot(p, 1.72, -.55, 0, .14, ['coral', 'white'], seed=3)
 @part
@@ -432,7 +434,7 @@ def balloon(p):
     for k in range(12):
         q = lambda u, v: (lambda R, z, a: (R * (1 + .045 * math.sin(u * PI)) * math.cos(a), R * (1 + .045 * math.sin(u * PI)) * math.sin(a), 2.0 + z))(float(np.interp(v, np.linspace(0, 1, 10), [r for r, _ in prof])), float(np.interp(v, np.linspace(0, 1, 10), [z for _, z in prof])), (k + u) * PI / 6)
         p.sheet(q, 4, 12, cols[k % 4], thick=.03, grad=.22, tx='cloth', sway=.05); p.rail([Vector(q(0, v)) for v in np.linspace(0, 1, 11)], .035, .03, 'straw2', up=(math.cos(k * PI / 6), math.sin(k * PI / 6), 0), tx='cloth', sway=.05)
-    band = lambda u, v: (lambda a: (1.545 * (1 - .06 * v) * math.cos(a), 1.545 * (1 - .06 * v) * math.sin(a), 4.02 + v * .36))(u * 2 * PI); p.sheet(band, 40, 2, 'teal', thick=.02, tx='cloth', sway=.05); [star(p, 1.60 * math.cos(a), 1.60 * math.sin(a), 4.20, .13) for a in (-PI / 2, -PI / 2 + .75, -PI / 2 - .75)]
+    band = lambda u, v: (lambda a: ((1.605 + .035 * abs(math.sin(a * 6)) - .05 * v) * math.cos(a), (1.605 + .035 * abs(math.sin(a * 6)) - .05 * v) * math.sin(a), 4.06 + v * .30))(u * 2 * PI); p.sheet(band, 60, 2, 'teal', thick=.02, tx='cloth', sway=.05); [star(p, 1.70 * math.cos(a), 1.70 * math.sin(a), 4.20, .13) for a in (-PI / 2, -PI / 2 + .75, -PI / 2 - .75)]
     p.torus((0, 0, 2.02), .31, .03, 'wood', n=16, m=5); p.cyl((0, 0, .08), .42, .56, 'honey', r2=.50, n=16, bev=.05, tx='cloth', edge=.4)
     for i in range(5): p.torus((0, 0, .14 + i * .11), .432 + i * .018, .022, 'wood3' if i % 2 else 'honey', n=18, m=5, tx='cloth')
     p.torus((0, 0, .66), .50, .055, 'wood', n=18, m=7, tx='wood'); [p.tube([(.48 * math.cos(a), .48 * math.sin(a), .66), (.33 * math.cos(a), .33 * math.sin(a), 2.05)], .013, 'straw3', n=4, tx='cloth') for a in np.arange(8) * PI / 4]; p.cyl((0, 0, 1.42), .12, .12, 'iron', n=10); [p.tube([(.12 * math.cos(a), .12 * math.sin(a), 1.45), (.40 * math.cos(a), .40 * math.sin(a), 1.10)], .01, 'iron', n=4) for a in np.arange(4) * PI / 2]
@@ -579,7 +581,7 @@ def mailbox(p): p.beam((0, 0, -.03), (0, .01, .62), .10); p.beam((0, .0, .40), (
 def well(p):
     g = random.Random(3)
     for k in range(3): n = 11; [p.box((.47 * math.cos(a), .47 * math.sin(a), .09 + k * .165), (.17, 2 * PI * .47 / n - .014, .158), g.choice(STONES), r=.04, rot=(0, 0, a), tone=.1) for a in (np.arange(n) + .5 * (k % 2)) / n * 2 * PI]
-    n = 10; [p.box((.47 * math.cos(a), .47 * math.sin(a), .545), (.24, 2 * PI * .49 / n - .012, .08), 'stone3', r=.028, rot=(0, 0, a), tone=.07) for a in np.arange(n) / n * 2 * PI]; p.cyl((0, 0, .30), .39, .02, 'water', n=16, bev=0, tx='none', glow=.1)
+    n = 10; [p.box((.47 * math.cos(a), .47 * math.sin(a), .545), (.24, 2 * PI * .49 / n - .012, .08), 'stone3', r=.028, rot=(0, 0, a), tone=.07) for a in np.arange(n) / n * 2 * PI]; pool(p, .39, .32)
     [p.beam((s * .47, 0, .5), (s * .47, 0, 1.44), .09) for s in (-1, 1)]; f = lambda u, v: ((u - .5) * 1.30, (v - .5) * 1.10, 1.76 - .40 * abs(2 * v - 1) ** 1.15 + .05 * (2 * u - 1) ** 2); p.sheet(f, 5, 8, 'wood2', thick=.05, tx='wood'); [shingle(p, f, 6, 3, ('coral', 'rose', 'rose3'), .045, v0=v, v1=v + .5, seed=k, over=1.35) for k, v in enumerate((0, .5))]; caps(p, [(x, 0, 1.83 + .05 * (x / .65) ** 2) for x in np.linspace(-.65, .65, 6)], .055, ('rose', 'coral')); [p.beam((s * .47, 0, 1.38), (s * .47, -.34, 1.42), .05) for s in (-1, 1)]
     p.cyl((0, 0, 1.12), .06, .92, 'wood3', rot=(0, PI / 2, 0), n=10, bev=0, tx='wood'); [p.torus((-.10 + k * .035, 0, 1.12), .068, .016, 'straw3', n=10, m=4, rot=(0, PI / 2, 0), tx='cloth') for k in range(6)]; p.tube([(.56, 0, 1.12), (.62, 0, 1.12), (.62, 0, .96), (.72, 0, .96)], .018, 'iron', n=5); p.tube([(0, -.06, 1.1), (0, -.05, .84)], .012, 'straw3', n=4, tx='cloth'); p.lathe([(0, 0), (.09, 0), (.12, .18), (.10, .18), (0, .05)], 'wood3', n=12, c=(0, -.05, .60)); p.torus((0, -.05, .74), .116, .010, 'iron', n=12, m=4); p.torus((0, -.05, .78), .11, .010, 'iron', n=12, m=4, rot=(PI / 2, 0, 0), arc=.5)
     p.leaves([(-.52, -.22, .06, .13), (.50, -.26, .05, .11)], 'ivy', size=.10, flowers=['white', 'pink'], fsize=.045, seed=3); p.ivy(lambda u, v: (lambda a: ((.57 * math.cos(a), .57 * math.sin(a), .05 + v * .5), (math.cos(a), math.sin(a), .1)))(-2.9 + u * .9), 22, seed=6)
@@ -658,12 +660,21 @@ def veg(p):
         else: p.tube([(x, 0, .1), (x, 0, .54)], .011, 'wood3', n=4); p.leaves([(x, 0, .27, .10), (x, 0, .42, .085)], 'green', size=.09, dens=.5, core=False, seed=i); [fruit(p, x + .085 * math.cos(a), -.03 + .07 * math.sin(a), .22 + .08 * j, 'tomato', .042, g) for j, a in enumerate((3.8, 5.0, 4.4))]
 @part
 def pumpkin(p): [p.ball((.115 * math.cos(a), .115 * math.sin(a), .16), .15, 'orange', sub=2, sq=(1, .82, 1.0), rot=(0, 0, a), tx='none', grad=.4) for a in np.arange(8) * PI / 4]; p.tube([(0, 0, .27), (.015, 0, .34), (.05, 0, .40)], .032, 'wood3', n=6, r2=.022, tx='bark'); [p.leaf((-.04, .02, .30), (math.cos(a), math.sin(a), .1), (0, 0, 1), .20, .17, C['green2'], C['green3']) for a in (2.6, 4.0)]; p.tube([(.05, .1, .28), (.22, .16, .12), (.34, .06, .02), (.44, .14, .02)], .011, 'green2', n=4, tx='none'); p.leaf((.42, .12, .03), (.6, .5, .3), (0, 0, 1), .19, .17, C['green2'], C['green3'])
+def pool(p, r, z, n=20):
+    """池子里的水面：中间浅、边上深。"""
+    a = [k / n * 2 * PI for k in range(n)]; p.raw([(0, 0, z)] + [(r * q * math.cos(t), r * q * math.sin(t), z) for q in (.7, 1) for t in a], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [t for i in range(n) for t in ((1 + i, 1 + n + i, 1 + n + (i + 1) % n), (1 + i, 1 + n + (i + 1) % n, 1 + (i + 1) % n))], [hexc('9beef0')] + [hexc('6adbe6')] * n + [hexc('2fa9c2')] * n, [(0, 0, 1)] * (2 * n + 1), glow=.12)
+@part
+def poufA(p): pouf(p, 'coral', 'cream')
+@part
+def poufB(p): pouf(p, 'teal', 'straw3')
+def pouf(p, a, b):
+    f = lambda u, v: (lambda t, r, z: (r * (1 + .03 * math.cos(t * 8)) * math.cos(t), r * (1 + .03 * math.cos(t * 8)) * math.sin(t), z))(u * 2 * PI, float(np.interp(v, [0, .25, .5, .8, 1], [.02, .20, .31, .33, .27])), float(np.interp(v, [0, .25, .5, .8, 1], [.24, .235, .19, .09, .01]))); p.sheet(f, 32, 6, a, thick=.02, stripes=(b, 8), tx='cloth'); p.ball((0, 0, .245), .04, 'gold', sub=1, sq=(1, 1, .6))
 @part
 def fountain(p):
     g = random.Random(3); n = 16
     for k in range(2): [p.box((.96 * math.cos(a), .96 * math.sin(a), .09 + k * .165), (.20, 2 * PI * .96 / n - .014, .158), g.choice(('marble', 'marble2', 'stone3')), r=.035, rot=(0, 0, a), tone=.06) for a in (np.arange(n) + .5 * k) / n * 2 * PI]
-    p.lathe([(.80, -.01), (1.10, 0), (1.12, .05), (1.06, .09), (.86, .09), (.80, .05)], 'marble', n=32, c=(0, 0, .33), edge=.5); p.cyl((0, 0, .0), .90, .12, 'marble2', n=24, bev=0); p.cyl((0, 0, .29), .87, .02, 'water', n=26, bev=0, glow=.2)
-    p.lathe([(0, 0), (.24, 0), (.24, .08), (.12, .16), (.10, .34), (.15, .40), (.14, .44), (.30, .54), (.50, .66), (.55, .74), (.50, .77), (.44, .73), (0, .70)], 'marble', n=24, c=(0, 0, .12), edge=.5); p.cyl((0, 0, .835), .45, .02, 'water', n=20, bev=0, glow=.2); p.lathe([(0, 0), (.08, 0), (.06, .14), (.14, .22), (.20, .28), (.17, .30), (0, .27)], 'marble', n=16, c=(0, 0, .84), edge=.5); p.ball((0, 0, 1.17), .07, 'marble', sub=2, tx='stone')
+    p.lathe([(.80, -.01), (1.10, 0), (1.12, .05), (1.06, .09), (.86, .09), (.80, .05)], 'marble', n=32, c=(0, 0, .33), edge=.5); p.cyl((0, 0, .0), .90, .12, 'marble2', n=24, bev=0); pool(p, .87, .31)
+    p.lathe([(0, 0), (.24, 0), (.24, .08), (.12, .16), (.10, .34), (.15, .40), (.14, .44), (.30, .54), (.50, .66), (.55, .74), (.50, .77), (.44, .73), (0, .70)], 'marble', n=24, c=(0, 0, .12), edge=.5); pool(p, .45, .85); p.lathe([(0, 0), (.08, 0), (.06, .14), (.14, .22), (.20, .28), (.17, .30), (0, .27)], 'marble', n=16, c=(0, 0, .84), edge=.5); p.ball((0, 0, 1.17), .07, 'marble', sub=2, tx='stone')
     [p.torus((0, 0, z), r, .012, 'white', n=22, m=4, glow=.2) for z, r in ((.302, .52), (.302, .68), (.848, .30))]; p.leaves([(1.06, -.52, .06, .14), (-1.05, -.55, .06, .15), (-1.12, .2, .05, .11)], 'deep', size=.10, flowers=['pink', 'white', 'lav'], fsize=.05, seed=5); p.meta = dict(jet=[0, 0, 1.2])
 @part
 def driftwood(p): p.tube([(-.5, 0, .06), (-.15, .05, .11), (.2, -.02, .09), (.55, .06, .13)], .085, 'cream2', r2=.045, n=8, tx='bark', long=0); p.tube([(.05, .02, .12), (.2, .14, .24), (.26, .22, .36)], .038, 'cream2', r2=.015, n=6, tx='bark'); p.tube([(-.25, .03, .10), (-.34, -.12, .20)], .035, 'cream2', r2=.014, n=6, tx='bark')
@@ -674,7 +685,7 @@ def sack2(p): sack(p, 0, 0, 0, .17); sack(p, .30, .06, 0, .15); sack(p, .14, -.2
 @part
 def cloud(p):
     g = random.Random(4)
-    for x, y, z, r in ((0, 0, 0, 1.2), (-1.4, .1, -.22, .92), (1.45, 0, -.2, .95), (.65, .3, .45, .88), (-.6, -.2, .38, .85), (2.4, .1, -.42, .56), (-2.3, 0, -.42, .56), (.2, -.65, -.12, .72), (-.9, -.55, -.25, .60), (1.0, -.6, -.28, .60), (0, .1, .75, .66), (1.75, .5, .05, .6), (-1.8, .4, .02, .55)): p.ball((x, y, z), r, 'white', sub=3, bump=.16, f=2.6, grad=.10, var=.02, sq=(1, 1, .82))
+    for x, y, z, r in ((0, 0, 0, 1.2), (-1.4, .1, -.22, .92), (1.45, 0, -.2, .95), (.65, .3, .45, .88), (-.6, -.2, .38, .85), (2.4, .1, -.42, .56), (-2.3, 0, -.42, .56), (.2, -.65, -.12, .72), (-.9, -.55, -.25, .60), (1.0, -.6, -.28, .60), (0, .1, .75, .66), (1.75, .5, .05, .6), (-1.8, .4, .02, .55)): p.ball((x, y, z), r, 'white', sub=3, bump=.05, f=2.0, grad=.06, var=.0, sq=(1, 1, .85))
 # ============ 会动的小家伙 ============
 @part
 def gull(p): p.ball((0, 0, 0), .15, 'white', sub=2, sq=(.8, 1.7, .75), tx='none'); p.ball((0, -.24, .08), .095, 'white', sub=2, tx='none'); p.cyl((0, -.36, .07), .028, .10, 'orange', r2=.008, rot=(PI / 2, 0, 0), n=6, bev=0, tx='none'); [p.ball((s * .055, -.30, .11), .017, 'black', sub=1) for s in (-1, 1)]; p.sheet(lambda u, v: ((u - .5) * .16 * (1 + v), .22 + v * .16, .02), 3, 2, 'white', thick=.02, tx='none')
