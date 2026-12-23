@@ -11,7 +11,7 @@ export class Figure {
     this.who = who; const m = MOUTH[who], e = EYES[who]; this.u = { uT: { value: null }, uE1: { value: e[0] }, uE2: { value: e[1] }, uM: { value: px(m[0], m[1], m[2], 0) }, uLid: { value: 1 }, uGaze: { value: new Vector2() }, uSmile: { value: 0 }, uBrow: { value: 0 }, uTurn: { value: 0 }, uB: { value: 0 }, uDim: { value: 1 }, uGrey: { value: 0 }, uA: { value: 0 } };
     this.m = new Mesh(geo, new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FS })); this.m.renderOrder = 2;
     this.s = { lean: new Spring(0, 6), turn: new Spring(0, 5), gx: new Spring(0, 11), gy: new Spring(0, 11), smile: new Spring(0, 7), brow: new Spring(0, 8), y: new Spring(0, 5), dim: new Spring(1, 6), grey: new Spring(0, 4), hop: new Spring(0, 12), tilt: new Spring(0, 6) }; this.seed = Math.random() * 40; this.next = 1 + Math.random() * 3; this.lid = 1; this.shut = 0; this.x = 0; this.z = 0; this.k = 1;
-    tex(`p-${who}.webp`).then((t) => { this.u.uT.value = t; this.show = true; }).catch(() => {});
+    tex(`p-${who}.webp`, { aniso: 1 }).then((t) => { this.u.uT.value = t; this.show = true; }).catch(() => {});
   }
   // 看向桌上某个横坐标；null 看着你
   look(x, y = 0) { this.want = x == null ? null : clamp((x - this.x) * .5, -1, 1); this.s.gx.t = this.want ?? 0; this.s.gy.t = y; this.s.turn.t = (this.want ?? 0) * .8; }
