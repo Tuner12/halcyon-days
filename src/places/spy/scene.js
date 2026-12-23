@@ -25,7 +25,7 @@ export class SpyScene extends Room {
   tight() { return stage.h < 480; }
   rowsOf(n) { return this.narrow() ? (n <= 3 ? 1 : n <= 6 ? 2 : 3) : n <= 5 ? 1 : 2; }
   framing(w, h) { // 桌沿压在屏幕的哪个高度，由排数定；镜头反推
-    const nar = this.narrow(), low = h < 480, r = this.rowsOf(this.n || 1), e = nar ? [.50, .55, .605][r - 1] : low ? [.66, .72][r - 1] : [.61, .69][r - 1], half = nar ? 1.8 : 3.05;
+    const nar = this.narrow(), low = h < 480, r = this.rowsOf(this.n || 1), e = nar ? [.55, .57, .605][r - 1] : low ? [.66, .72][r - 1] : [.61, .69][r - 1], half = nar ? 1.8 : 3.05;
     this.base.set(0, nar ? 3.0 : 2.3, nar ? 6.6 : 5.5); this.cam.fov = low ? 31 : clamp(2 * Math.atan(half / 7 / this.cam.aspect) * 180 / Math.PI, 33, 62);
     const a = Math.atan(this.base.y / (this.base.z + 1.6)) - Math.atan((2 * e - 1) * Math.tan(this.cam.fov * Math.PI / 360)); this.aim.set(0, this.base.y - Math.tan(a) * 6.2, this.base.z - 6.2);
   }
@@ -37,9 +37,9 @@ export class SpyScene extends Room {
     const w = stage.w, h = stage.h, n = this.n; if (!n) return; this.cam.aspect = w / h; this.framing(w, h); this.cam.updateProjectionMatrix(); this.fitBg();
     const c = this.home = this.cam.clone(); c.position.copy(this.base); c.lookAt(this.aim); c.updateMatrixWorld();
     const nar = this.narrow(), low = this.tight(), r = this.rowsOf(n), edge = nar ? 44 : low ? 74 : clamp(w * .1, 96, 190), x0 = low ? 150 : edge, span = w - edge - x0, u0 = this.unit(0, -1.55);
-    const step = n > 1 ? Math.min(span / (n - 1), (r === 1 ? 1.95 : 1.5) * u0 * (nar ? .8 : 1)) : 0, pitch = step * r, top = nar ? 74 : low ? 70 : 84, say = nar ? 46 : low ? 26 : 50, eY = P.set(0, 0, -1.55).project(c) && (1 - P.y) / 2 * h;
+    const step = n > 1 ? Math.min(span / (n - 1), (r === 1 ? 1.85 : 1.5) * u0 * (nar ? .8 : 1)) : 0, pitch = step * r, top = nar ? 74 : low ? 70 : 84, say = nar ? 46 : low ? 26 : 50, eY = P.set(0, 0, -1.55).project(c) && (1 - P.y) / 2 * h;
     // 一排人多高：别顶到屏幕上沿，也别挤到邻座
-    let fh = Math.min(2.2 * u0, n > 1 ? pitch * (r === 1 ? 1.2 : nar ? 1.3 : 1.06) : 9e9), up = r === 1 ? 0 : nar ? fh * .44 + 54 : fh * (low ? .30 : .36); const over = eY - (r - 1) * up - fh * .98 - say - top; if (over < 0) { const k = 1 + over / (fh * (.98 + (r - 1) * (nar ? .44 : low ? .30 : .36))); fh *= k; up = nar && r > 1 ? fh * .44 + 54 : r === 1 ? 0 : up * k; } this.fh = fh; this.up = up; this.crowd = clamp(fh / 330, .3, 1); this.chest = low && r > 1; this.sayW = Math.max(nar ? 98 : low ? 100 : 116, Math.min(230, r === 1 ? pitch * .92 : nar ? pitch * .9 : low ? pitch * .74 : pitch * .56));
+    let fh = Math.min(2.2 * u0 * (nar ? .92 : low ? 1 : .88), n > 1 ? pitch * (r === 1 ? (nar ? 1.42 : 1.2) : nar ? 1.3 : 1.06) : 9e9), up = r === 1 ? 0 : nar ? fh * .44 + 54 : fh * (low ? .30 : .36); const over = eY - (r - 1) * up - fh * .98 - say - top; if (over < 0) { const k = 1 + over / (fh * (.98 + (r - 1) * (nar ? .44 : low ? .30 : .36))); fh *= k; up = nar && r > 1 ? fh * .44 + 54 : r === 1 ? 0 : up * k; } this.fh = fh; this.up = up; this.crowd = clamp(fh / 330, .3, 1); this.chest = low && r > 1; this.sayW = Math.max(nar ? 98 : low ? 100 : 116, Math.min(280, r === 1 ? pitch * .92 : nar ? pitch * .9 : low ? pitch * .74 : pitch * .56));
     this.figs.forEach((f, i) => {
       if (!f) return; const row = r === 1 ? 0 : r === 2 ? (i + 1) % 2 : [2, 0, 1][i % 3]; f.row = row; const px = f.sx = x0 + span / 2 + (i - (n - 1) / 2) * step, py = eY - row * up;
       let z = [-1.55, -2.3, -3][row]; if (!row) for (let k = 0; k < 3; k++) { const x = this.un(px, py, z).x; z = CZ - Math.sqrt(Math.max(.4, R * R - x * x)) + .30; if (low) z = Math.min(z, -1.05); } const p = this.un(px, py, z); f.x = p.x; f.z = z; f.y0 = row ? p.y : 0; f.k = fh / this.unit(f.y0, z) / 2.2; f.ord = 2 - row * .4; f.m.renderOrder = f.ord; if (!f.leaving) f.s.y.t = f.y0 - (f.gone ? .12 * f.k : 0);
@@ -53,7 +53,7 @@ export class SpyScene extends Room {
     const xs = this.figs.filter((f) => f && !f.row).map((f) => f.sx).sort((a, b) => a - b), gaps = xs.slice(1).map((x, i) => (x + xs[i]) / 2); if (gaps.length < 2) gaps.push(...(xs.length ? [xs[0] - fh * .62, xs[xs.length - 1] + fh * .62] : [])); gaps.sort((a, b) => a - b); const G = gaps.length, slot = [gaps[0], gaps[G > 2 ? G >> 1 : 1], gaps[G > 2 ? G - 1 : -1], gaps[G > 3 ? 1 : -1]], roomy = clamp((xs.length > 1 ? xs[1] - xs[0] : w * .4) / (nar ? 190 : 330), .5, 1), ty = eY + (nar ? 34 : low ? 26 : 62);
     this.props.forEach((m, i) => {
       if (nar) { const [x, y] = [[.20, .715], [.79, .725], [.415, .675], [.60, .665]][i]; m.visible = m.sh.visible = true; return put(m, x * w, y * h + (r - 3) * 14, .62); }
-      m.visible = m.sh.visible = slot[i] !== undefined && slot[i] > -20 && slot[i] < w + 20; if (m.visible) put(m, slot[i], ty + (i % 2 ? 8 : 0) + Math.abs(slot[i] / w - .5) * (low ? 30 : 90), (low ? 1.05 : .95) * roomy); }); const pa = nar ? [.50, .77] : low ? [.90, .93] : [.885, .86]; put(this.pad, pa[0] * w, pa[1] * h, nar ? .56 : low ? .8 : .84); this.pad.y0 = this.pad.position.y;
+      m.visible = m.sh.visible = slot[i] !== undefined && slot[i] > -20 && slot[i] < w + 20; if (m.visible) put(m, slot[i], ty + (i % 2 ? 8 : 0) + Math.abs(slot[i] / w - .5) * (low ? 30 : 90), (low ? 1.05 : .95) * roomy); }); const pa = nar ? [.50, .77] : low ? [.90, .93] : [.885, .965]; put(this.pad, pa[0] * w, pa[1] * h, nar ? .56 : low ? .8 : .84); this.pad.y0 = this.pad.position.y;
   }
   resize(w, h) { this.cam.aspect = w / h; this.framing(w, h); this.cam.updateProjectionMatrix(); this.arrange(); this.fitBg(); }
   // 长得一样的人：后来的那个照镜子，再戴顶纸帽
