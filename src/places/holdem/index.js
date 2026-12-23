@@ -78,7 +78,7 @@ export async function enter(ctx) {
   async function onAct(v, e) {
     const i = e.who, f = P.figOf(i), p = v.players[i]; if (i === v.me && e.put <= 0) rz.close(); P.eyes(i);
     if (e.what === '弃牌') {
-      act(i, '弃牌'); sfx.slide(.2); const cs = f ? f.cards.splice(0) : S.hand.splice(0); cs.forEach((c, j) => { c.up = c.low = null; const n = S.mucked.length; S.mucked.push(c); c.to(S.muckAt(n), .5 * sp, { delay: j * .05, arc: .2, spin: 1.2 }).then(() => { if (!f) c.face(null); }); if (!f) turnDown(c); }); fade(f); if (i === v.me) hint(v); await w(.28);
+      act(i, '弃牌'); sfx.slide(.2); const cs = f ? f.cards.splice(0) : S.hand.splice(0); cs.forEach((c, j) => { c.up = c.low = null; const n = S.mucked.length; S.mucked.push(c); c.to(S.muckAt(n), .5 * sp, { delay: j * .05, arc: .2 }).then(() => { if (!f) c.face(null); }); if (!f) turnDown(c); }); fade(f); if (i === v.me) hint(v); await w(.28);
     } else if (!e.put) { act(i, '过牌'); if (f) { f.s.hop.v = -3; f.s.lean.t = .5; } sfx.knock(); await w(.34); }
     else {
       act(i, e.what); const up = e.what !== '跟注', all = e.what === '全下'; if (f) { f.s.lean.t = 1.3; f.s.hop.v = up ? 5 : 2; f.mood(all ? 'smug' : up ? 'smug' : 'calm'); }
@@ -115,23 +115,22 @@ export async function enter(ctx) {
     let t = null; if (!r.uncontested) { const h = r.hands[best.winners[0]], five = new Set(h.cards); // 赢的五张抬起来，其余暗下去
       S.board5.forEach((c, j) => { const on = five.has(v.board[j]); c.lit(on ? .9 : 0); c.dim(on ? 1 : .55); if (on) c.to(S.boardAt(j, 1), .4, { arc: 0, ease: ease.outBack }); });
       for (const i of r.shown) { const p = v.players[i], f = P.figOf(i), w0 = win.includes(i), five2 = new Set(r.hands[i].cards); (f ? f.cards : S.hand).forEach((c, j) => { const on = w0 && five2.has(p.hole[j]) && best.winners.includes(i); c.lit(on ? .9 : 0); c.dim(w0 ? 1 : .55); if (on) f ? c.to(S.showAt(slot(i), j, 1), .4, { arc: 0, ease: ease.outBack }) : c.up && (c.up.t = 1); }); }
-      t = show(title(rankOf(v.players[best.winners[0]].hole, v.board), 'won small holdem-rank')); { const o = S.potO(), [x, y] = S.screen(o.x, 0, o.z); t.style.left = `${x}px`; t.style.top = `${y - stage.h * (S.narrow() ? 0 : .03)}px`; } (win.includes(me) ? sfx.win : sfx.knock).call(sfx); await hold(.8);
+      t = show(title(rankOf(v.players[best.winners[0]].hole, v.board), 'won small holdem-rank')); potEl.v = 0; { const o = S.potO(), [x, y] = S.screen(o.x, 0, o.z); t.style.left = `${x}px`; t.style.top = `${y - stage.h * (S.narrow() ? 0 : .03)}px`; } sfx.knock(); await hold(.8);
     }
     S.figs.forEach((f, s) => { if (!f) return; const i = P.idx(s), p = v.players[i]; if (win.includes(i)) { f.mood('glad'); f.look(null); f.s.lean.t = 1; f.s.hop.v = 7; f.s.dim.t = 1; } else if (p.inHand && !p.folded) { f.mood(p.total > v.bb * 8 ? 'shock' : 'down'); f.s.lean.t = -.7; } });
-    if (r.uncontested && win.includes(me)) sfx.win();
     for (const pt of pots) { const share = Math.floor(pt.amount / pt.winners.length); let odd = pt.amount - share * pt.winners.length; for (const i of pt.winners) { const x = share + (odd-- > 0 ? 1 : 0); gain[i] = (gain[i] || 0) + x; } }
     const who = Object.keys(gain).map(Number); sfx.rake(S.pot.list.length); let rest = S.pot.value; potEl.v = 0;
     await Promise.all(who.map((i, k) => { const last = k === who.length - 1, x = last ? rest : Math.min(rest, gain[i]); rest -= x; money(i, led[i] + gain[i]); if (win.includes(i)) plus(i, gain[i]); return CH.move(S.pot, S.stacks[i], x, { all: last, dur: .62 * sp, gap: .014, arc: .10 }).then(() => CH.even(S.stacks[i], led[i], .34)); }));
     v.players.forEach((p, i) => { if (led[i] !== p.chips) { money(i, p.chips); CH.even(S.stacks[i], p.chips); } }); await hold(r.uncontested ? .5 : 1.2); if (t) hide(t, 320); for (const f of S.figs) if (f) f.shown = false;
   }
   // 这一手赢了多少
-  function plus(i, x) { const f = P.figOf(i), n = S.narrow(), e = el('div', 'holdem mark gain', el('b', '', '+' + fmt(x))), [x0, y0] = f ? S.screen(f.x, 1.5 * f.k, f.z + .3) : (() => { const a = S.stackAt(-1, 0, [{ d: 0 }]); return S.screen(a.x + .36, .32, a.z); })(); e.style.transform = `translate(${x0}px,${y0 - (n ? 8 : 0)}px)`; root.append(e); e.offsetWidth; e.classList.add('on'); hold(1.7).then(() => { e.classList.remove('on'); setTimeout(() => e.remove(), 300); }); }
+  function plus(i, x) { const f = P.figOf(i), n = S.narrow(), e = el('div', 'holdem mark gain', el('b', '', '+' + fmt(x))), [x0, y0] = f ? S.screen(f.x, 1.5 * f.k, f.z + .3) : (() => { const a = n ? S.betAt(-1, 0) : S.stackAt(-1, 0, [{ d: 0 }]); return S.screen(a.x + (n ? -.1 : .36), n ? 0 : .32, a.z + (n ? .3 : 0)); })(); e.style.transform = `translate(${x0}px,${y0 - (n ? 8 : 0)}px)`; root.append(e); e.offsetWidth; e.classList.add('on'); hold(1.7).then(() => { e.classList.remove('on'); setTimeout(() => e.remove(), 300); }); }
   // 收桌：牌都回到庄家手里
-  async function sweep() { const cs = [...S.cards]; if (!cs.length) return; const to = S.deckAt(S.puckAt ?? 0); S.hand = []; cs.forEach((c, k) => { c.up = c.low = null; c.lit(0); c.dim(1); if (c.f && k < 9) turnDown(c); c.to({ ...to, k: .5 }, .36, { delay: k * .012, arc: .12, spin: .8 }); }); sfx.slide(.3); await wait(.36 + cs.length * .012); }
+  async function sweep() { const cs = [...S.cards]; if (!cs.length) return; const to = S.deckAt(S.puckAt ?? 0); S.hand = []; cs.forEach((c, k) => { c.up = c.low = null; c.lit(0); c.dim(1); if (c.f && k < 9) turnDown(c); c.to({ ...to, k: .5 }, .36, { delay: k * .012, arc: .12 }); }); sfx.slide(.3); await wait(.36 + cs.length * .012); }
 
   const tag = (p, i, v, t) => { t.num ||= el('span', 'num', ''); t.act ||= el('em'); if (v.phase === 'lobby') { t.classList.remove('fold', 'hot'); return [t.nm]; } if (led[i] == null) led[i] = p.chips; if (!t.num.textContent) t.num.textContent = fmt(led[i]); t.classList.toggle('fold', word[i] === '弃牌'); return [p.bot ? null : t.nm, t.num, t.act]; };
   P = runPlace(ctx, {
-    S, spec: { ...spec, fill: S.narrow() ? 5 : 6 }, rules: RULES, tag, cls: 'holdem', music: 'tavern', start: '发牌',
+    S, spec: { ...spec, fill: S.narrow() ? 5 : 6 }, rules: RULES, tag, cls: 'holdem', start: '发牌',
     mine: (p, i, v, t) => { t.num ||= el('span', 'num', ''); t.act ||= el('em'); t.rank ||= el('u'); if (led[i] == null) led[i] = p.chips; if (!t.num.textContent) t.num.textContent = fmt(led[i]); return [t.num, t.act, t.rank]; },
     events: { hand: onHand, act: onAct, rebuy: async (v, e) => { sfx.rake(8); money(e.who, v.players[e.who].chips); const s = S.stacks[e.who]; if (s) await CH.even(s, v.players[e.who].chips, .5); }, sit: async () => {} }, snap,
     lobby(v) { piles(v); CH.clear(S.pot); potEl.v = 0; S.puckAt = null; CH.lay(S.puck); v.players.forEach((p, i) => { led[i] = p.chips; word[i] = ''; CH.set(S.bets[i], 0); if (S.stacks[i].value !== p.chips) CH.set(S.stacks[i], p.chips); else CH.lay(S.stacks[i]); }); },

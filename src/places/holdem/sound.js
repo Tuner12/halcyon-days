@@ -20,5 +20,5 @@ export const sfx = {
   deal() { const x = ac(); if (x) hiss(x, x.currentTime, 'bandpass', 2600, .8, .06, .012, .07); }, flip() { const x = ac(); if (!x) return; const t = x.currentTime; hiss(x, t, 'bandpass', 1900, .8, .10, .01, .05); hiss(x, t + .09, 'highpass', 3000, .7, .06, .002, .03); },
   turn() { const x = ac(); if (!x) return; const t = x.currentTime; ping(x, t, 659, .05, .22); ping(x, t + .09, 880, .06, .32); },
   allin() { const x = ac(); if (!x) return; const t = x.currentTime; ping(x, t, 98, .22, .5); ping(x, t, 147, .12, .5); this.rake(14); },
-  win() { const x = ac(); if (!x) return; const t = x.currentTime; [523, 659, 784, 1047].forEach((f, i) => { ping(x, t + i * .085, f, .07, .42); ping(x, t + i * .085, f * 2, .02, .25); }); }, tick() { const x = ac(); if (x) ping(x, x.currentTime, 1200, .05, .03); },
+  tick() { const x = ac(); if (x) ping(x, x.currentTime, 1200, .05, .03); },
 };
