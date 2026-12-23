@@ -18,7 +18,7 @@ export class TableScene extends Room {
   // —— 牌的位置 ——
   fan(i, j, n) { return () => { const f = this.figs[i]; if (!f) return flat(0, -3, 0); const s = this.narrow() ? .56 : .66, a = (j - (n - 1) / 2) * .17; return { p: V(f.x + Math.sin(a) * .62 * s * 1.6 , f.m.position.y + .34 * s / .6 + Math.cos(a) * .06 - Math.abs(a) * .06, f.z + .14 + f.s.lean.x * .24 + j * .006), q: new Quaternion().setFromEuler(new Euler(-.12, Math.PI, a)), k: s, air: true }; }; }
   deckAt(i) { return { ...flat(this.narrow() ? -1.0 : -1.4, .008 + i * .0035, this.narrow() ? 1.05 : .55, .12 + hash(i) * .03), k: this.narrow() ? .7 : .84 }; }
-  targetAt() { const n = this.narrow(); return { p: V(n ? -.12 : this.n === 2 ? 0 : -.5, n ? .33 : .3, n ? 1.5 : stage.h < 480 ? .3 : .34), q: new Quaternion().setFromEuler(new Euler(-.62, 0, 0)), k: n ? .86 : .7 }; }
+  targetAt() { const n = this.narrow(); return { p: V(n ? -.12 : this.n === 2 ? 0 : -.5, n ? .33 : .3, n ? 1.72 : stage.h < 480 ? .3 : .34), q: new Quaternion().setFromEuler(new Euler(-.62, 0, 0)), k: n ? .86 : .7 }; }
   asideAt() { const n = this.narrow(); return { p: V(n ? 0 : -1.75, n ? .32 : .3, n ? 2.3 : .9), q: new Quaternion().setFromEuler(new Euler(-.7, 0, n ? 0 : .1)), k: n ? .7 : .7 }; }
   pileAt(i, k = 0) { const n = this.narrow(); return flat((n ? .72 : this.n === 2 ? .95 : .52) + (hash(i * 3.3) - .5) * .26, .008 + i * .004, (n ? 1.12 : .6) + (hash(i * 7.1) - .5) * .16, (hash(i * 5.7) - .5) * 1.1, false, n ? .8 : .86); }
   revealAt(j, n) { const w = this.narrow() ? .62 : .74; return { p: V((j - (n - 1) / 2) * w, .62, this.narrow() ? .75 : 1.0), q: new Quaternion().setFromEuler(new Euler(-.42, 0, -(j - (n - 1) / 2) * .03)), k: this.narrow() ? .92 : 1.05, air: true }; }
