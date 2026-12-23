@@ -6,6 +6,8 @@ case "$1 $2" in *lender*) SLOTS="blender"; MAX=1800 ;; *) SLOTS="1 2" ;; esac
 GOT=""; [ $NEED = 2 ] && SLOTS="perf 1 2" NEED=3   # 先拿 perf 牌，免得两个量帧数的各占一个名额互相等
 free() { for g in $GOT; do rm -rf $D/$g; done; }; trap free EXIT; trap 'exit 130' INT TERM
 while :; do for i in $SLOTS; do L=$D/$i
+  # 有人排着要量帧数：普通测试先别进场
+  if [ $NEED = 1 ] && [ $i != blender ]; then P=$(cat $D/perf/pid 2>/dev/null); [ -n "$P" ] && kill -0 $P 2>/dev/null && continue; fi
   case " $GOT " in *" $i "*) continue ;; esac
   if mkdir $L 2>/dev/null; then echo $$ > $L/pid; GOT="$GOT $i"
     if [ $(echo $GOT | wc -w) -ge $NEED ]; then $NICE "$@" & P=$!; ( sleep $MAX; kill $P 2>/dev/null ) & W=$!; wait $P; R=$?; pkill -P $W 2>/dev/null; kill $W 2>/dev/null; exit $R; fi
