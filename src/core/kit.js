@@ -36,6 +36,15 @@ export const mesh = (name, mat) => { const m = new Mesh(geo(name), mat); m.name 
 // items: [{ n, x, y, z, r, s }] → 一个几何体
 const Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3();
 export const place = (o) => new Matrix4().compose(P.set(o.x, o.y || 0, o.z), Q.setFromEuler(E.set(0, o.r || 0, 0)), S.setScalar(o.s || 1));
+// 远看用的简化索引：同一小格、朝向和颜色相近的点并成一个，碎边自然塌掉；顶点不动，只多一份索引
+function coarse(p, s) {
+  const key = Math.round(s * 40) || 1; p.far ||= new Map(); if (p.far.has(key)) return p.far.get(key); const cell = FAR / (key / 40), rep = new Uint32Array(p.v), M = new Map(), best = new Float32Array(p.v), P = p.pos, N = p.nor, T = p.col;
+  for (let i = 0; i < p.v; i++) { const x = P[i * 3] / cell, y = P[i * 3 + 1] / cell, z = P[i * 3 + 2] / cell, X = Math.round(x), Y = Math.round(y), Z = Math.round(z), a = N[i * 4], b = N[i * 4 + 1], c = N[i * 4 + 2], A = Math.abs(a), B = Math.abs(b), C = Math.abs(c), f = A >= B && A >= C ? (a > 0 ? 0 : 1) : B >= C ? (b > 0 ? 2 : 3) : c > 0 ? 4 : 5, k = (((X + 512) * 1024 + Y + 512) * 1024 + Z + 512) * 384 + ((T[i * 4] - T[i * 4 + 1] + 256) >> 6) * 48 + ((T[i * 4 + 1] - T[i * 4 + 2] + 256) >> 6) * 6 + f, d = (x - X) ** 2 + (y - Y) ** 2 + (z - Z) ** 2, r = M.get(k); if (r === undefined) { M.set(k, i); best[i] = d; } else if (d < best[r]) { M.set(k, i); best[i] = d; } keys[i] = k; }
+  for (let i = 0; i < p.v; i++) rep[i] = M.get(keys[i]); const out = []; for (let i = 0; i < p.i; i += 3) { const a = rep[p.idx[i]], b = rep[p.idx[i + 1]], c = rep[p.idx[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } p.far.set(key, out); return out;
+}
+const FAR = .055, keys = new Float64Array(65536);
+export function mergeFar(items) { let v = 0; const out = []; for (const o of items) { const p = kit.get(o.n), q = coarse(p, o.s || 1); for (let i = 0; i < q.length; i++) out.push(q[i] + v); v += p.v; } return new BufferAttribute(v > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1); }
+export const lighten = (name, cell) => { const g = geo(name); g.setIndex(new BufferAttribute(new Uint16Array(coarse(kit.get(name), FAR / cell)), 1)); };   // 从来只远看的零件，直接换成简化的
 export function merge(items) {
   let nv = 0, ni = 0; for (const o of items) { const p = kit.get(o.n); nv += p.v; ni += p.i; }
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), sway = new Float32Array(nv), uvm = new Int16Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);

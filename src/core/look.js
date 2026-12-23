@@ -1,5 +1,5 @@
 // 全站共用的质感：暖主光、冷暗部、材质纹理和凹凸、随风摆、地平线微弯、夜里窗灯。所有 3D 物体都走这里。
-import { ShaderChunk, MeshLambertMaterial, Color, Vector2, Vector3, DataTexture, DataArrayTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter } from 'three';
+import { ShaderChunk, MeshLambertMaterial, Color, Vector2, Vector3, Matrix4, DataTexture, DataArrayTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { assetUrl } from './assets.js';
 
 // 一张可平铺的噪声图：R 云状起伏  G 石块边缘  B 细颗粒  A 石块编号
@@ -22,7 +22,7 @@ export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uFocus: { value: new Vector3() }, uBend: { value: 0.0022 }, uNoise: { value: null }, uMat: { value: flat },
   uMap: { value: none }, uMapRect: { value: new Vector2(1, 1) },   // 地面数据图：陆地距离、路距离、土、灯光
   uFog: { value: new Color(0x9fe3ee) }, uFogRange: { value: new Vector2(60, 160) }, uRim: { value: new Color(0xfff2cf) },
-  uShade: { value: null },   // 小岛的影子深度图：硬件比较，四次采样就够软
+  uShade: { value: null }, uShadeMat: { value: new Matrix4() }, uSunC: { value: new Color() }, uSkyC: { value: new Color() }, uGrdC: { value: new Color() },   // 小岛的影子深度图：硬件比较，四次采样就够软
   uIsle: { value: 0 }, uSun: { value: new Vector3(-.42, .65, .63) }, uHero: { value: new Vector3(0, -99, 0) },   // 只有画小岛时 uIsle = 1：云影、冷暖分离才打开，屋里不受影响
 };
 export function initLook() { U.uNoise.value ||= noiseTexture(); }
@@ -43,7 +43,7 @@ vec3 hdBend(vec3 p){ vec2 d = p.xz - uFocus.xz; p.y -= uBend * (d.y*d.y + d.x*d.
 export const FRAG = /* glsl */`
 uniform float uTime, uNight, uIsle; uniform sampler2D uNoise, uMap; uniform mediump sampler2DArray uMat; uniform vec2 uMapRect, uFogRange; uniform vec3 uFog, uRim, uSun, uHero; varying vec3 vW;
 vec4 hdMap(vec2 p){ return texture2D(uMap, p / uMapRect + .5); }
-vec3 hdLamp(vec2 p, float y){ return vec3(1., .60, .24) * hdMap(p).a * uNight * smoothstep(4.5, .0, y); }
+vec3 hdLamp(vec2 p, float y){ if (uNight < .004) return vec3(0.); return vec3(1., .60, .24) * hdMap(p).a * uNight * smoothstep(4.5, .0, y); }
 float hdCloud(vec2 p){ return 1. - .34 * uIsle * (1. - uNight) * smoothstep(.50, .64, texture2D(uNoise, p * .0125 + uTime * vec2(-.0042, .0014)).r); }
 vec3 hdFog(vec3 c){ float d = length(vW - cameraPosition); return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d)); }`;
 // 每种材质：[每米重复几次, 深浅, 凹凸, 高光]，序号和 lib.py 的 LAYER 一致；1 木 4 瓦 7 树皮顺着纹理走，其余按朝向投影
@@ -73,7 +73,7 @@ export function cartoon(opts = {}) {
     Object.assign(s.uniforms, U, opts.uniforms || {});
     const tint = opts.tint !== false;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERT}\n${tint ? 'attribute vec4 tint; attribute float sway; attribute vec4 uvm; varying vec4 vTint; varying vec3 vUvm, vO, vON;' : ''}\n${opts.vertexHead || ''}`)
+      .replace('#include <common>', `#include <common>\n${VERT}\nuniform float uNight, uIsle; uniform sampler2D uNoise; varying float vCloud;\n${tint ? 'attribute vec4 tint; attribute float sway; attribute vec4 uvm; varying vec4 vTint; varying vec3 vUvm, vO, vON;' : ''}\n${opts.vertexHead || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${tint ? 'vTint = vec4(pow(tint.rgb, vec3(2.2)), tint.a); vUvm = vec3(uvm.xy / 256., uvm.z); vO = position; vON = normal;' : ''}\n${opts.vertex || ''}`)
       .replace('#include <project_vertex>', /* glsl */`
         vec4 hdP = vec4(transformed, 1.);
@@ -84,16 +84,17 @@ export function cartoon(opts = {}) {
         ${tint ? `float hdS = sway * .11; float hdT = uTime * 1.5 + hdW.x * .5 + hdW.z * .35;
         hdW.x += hdS * (sin(hdT) * .6 + sin(hdT * 2.3 + hdW.z) * .25) * (.4 + transformed.y * .2); hdW.z += hdS * cos(hdT * .8) * .3;` : ''}
         ${opts.wind || ''}
+        vCloud = uIsle * (1. - uNight) < .004 ? 1. : 1. - .34 * uIsle * (1. - uNight) * smoothstep(.50, .64, textureLod(uNoise, hdW.xz * .0125 + uTime * vec2(-.0042, .0014), 0.).r);   // 云影很大块，逐顶点就够
         vW = hdW; vec4 mvPosition = viewMatrix * vec4(hdBend(hdW), 1.); gl_Position = projectionMatrix * mvPosition;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${FRAG}\n${tint ? 'varying vec4 vTint; varying vec3 vUvm, vO, vON;' + SURF : 'float hdGloss = 0.;'}\nvec3 hdNudge = vec3(0.);\n${opts.fragmentHead || ''}`)
+      .replace('#include <common>', `#include <common>\n${FRAG}\nvarying float vCloud;\n${tint ? 'varying vec4 vTint; varying vec3 vUvm, vO, vON;' + SURF : 'float hdGloss = 0.;'}\nvec3 hdNudge = vec3(0.);\n${opts.fragmentHead || ''}`)
       .replace('#include <color_fragment>', /* glsl */`
         float hdGlow = 0.; vec3 hdWN = vec3(0., 1., 0.); ${tint ? 'diffuseColor.rgb *= vTint.rgb; hdGlow = vTint.a;' : ''}
         #ifdef USE_INSTANCING_COLOR
           diffuseColor.rgb *= vColor;
         #endif
         ${opts.fade ? `{ vec3 hd = uHero - cameraPosition; float t = dot(vW - cameraPosition, hd) / dot(hd, hd), g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (t < .965 && smoothstep(.45, 1.25, length(vW - cameraPosition - hd * t)) * .92 + .08 < g) discard; }` : ''}
-        ${opts.grain === false ? '' : 'diffuseColor.rgb *= .97 + .06 * texture2D(uNoise, vW.xz * .9 + vW.y * vec2(.7, 1.1)).b;'}
+        ${opts.grain === false ? '' : (tint ? 'if (uIsle < .5) ' : '') + 'diffuseColor.rgb *= .97 + .06 * texture2D(uNoise, vW.xz * .9 + vW.y * vec2(.7, 1.1)).b;'}
         ${opts.color || ''}`)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADE}`).replace('#include <lights_fragment_begin>', LIGHTS)
       .replace('#include <normal_fragment_begin>', opts.leaf ? 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
@@ -104,9 +105,9 @@ export function cartoon(opts = {}) {
         totalEmissiveRadiance += diffuseColor.rgb * hdGlow * mix(.18, 1.15, uNight);
         totalEmissiveRadiance += diffuseColor.rgb * hdLamp(vW.xz, vW.y) * (.55 + .45 * abs(hdN.y));`)
       .replace('#include <opaque_fragment>', /* glsl */`
-        { vec3 dD = reflectedLight.directDiffuse * hdCloud(vW.xz), iD = reflectedLight.indirectDiffuse; float lit = clamp(dot(dD, vec3(.333)) / (dot(diffuseColor.rgb, vec3(.24)) + .002), 0., 1.);
+        { vec3 dD = reflectedLight.directDiffuse * vCloud, iD = reflectedLight.indirectDiffuse; float lit = clamp(dot(dD, vec3(.333)) / (dot(diffuseColor.rgb, vec3(.24)) + .002), 0., 1.);
           ${opts.leaf ? 'dD += diffuseColor.rgb * vec3(.95, 1., .35) * max(dot(-hdN, uSun), 0.) * .22 * (1. - uNight);' : ''}
-          vec3 hs = normalize(uSun + hdV); float sp = hdGloss * pow(max(dot(hdN, hs), 0.), mix(18., 42., step(.5, hdGloss))) * (.15 + .85 * lit) * (1. - .75 * uNight);
+          vec3 hs = normalize(uSun + hdV); float sp = hdGloss <= 0. ? 0. : hdGloss * pow(max(dot(hdN, hs), 0.), mix(18., 42., step(.5, hdGloss))) * (.15 + .85 * lit) * (1. - .75 * uNight);
           iD *= mix(vec3(1.), mix(vec3(.80, .92, 1.20), vec3(1.05, 1., .94), lit), uIsle * (1. - .5 * uNight)); outgoingLight = dD + iD + totalEmissiveRadiance + sp * mix(vec3(1., .95, .85), diffuseColor.rgb * 3., step(.5, hdGloss)) * uIsle; }
         outgoingLight = hdFog(outgoingLight);\n#include <opaque_fragment>`);
   };

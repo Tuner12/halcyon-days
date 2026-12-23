@@ -14,7 +14,8 @@ export const stage = {
     r.outputColorSpace = SRGBColorSpace; r.toneMapping = NoToneMapping; r.autoClear = false;
     r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
     r.setClearColor(0x19b9c4, 1);
-    this.resize(); addEventListener('resize', () => this.resize());
+    r.debug.checkShaderErrors = /[?&]check/.test(location.search);   // 平时不逐个查编译结果，查一次就要等显卡
+    this.steps(); this.resize(); addEventListener('resize', () => { this.steps(); this.resize(); });
     let last = performance.now();
     const loop = (now) => {
       requestAnimationFrame(loop);
@@ -25,14 +26,19 @@ export const stage = {
     // 切到后台时画面不画，但补间照走：房主切出去，桌上别人不会卡住
     let back = null; document.addEventListener('visibilitychange', () => { last = performance.now(); clearInterval(back); if (document.hidden) { let b = performance.now(); back = setInterval(() => { const n = performance.now(), d = (n - b) / 1000; b = n; for (const t of [...this.tweens]) t.step(d); }, 250); } });
   },
-  maxDpr() { return [1, 1.5, 2][quality.level]; },
+  // 清晰度阶梯：先只降分辨率，再减叶子和草。[倍率, 画质档]
+  steps() {
+    const d = devicePixelRatio || 1, up = [2, 1.75, 1.5, 1.25].filter((x) => x <= d && (!touch || x > 1.3)), top = up.length ? up : [Math.min(d, 1)], low = top[top.length - 1];
+    this.ladder = [...top.map((x) => [x, 2]), [low, 1], [Math.max(Math.min(low, 1), touch ? Math.min(d, 1.2) : 0), 0]]; if (quality.mode === 'auto') this.go(Math.min(this.step ?? +(sessionStorage.getItem('hd-step') || 0), this.ladder.length - 1), true); else this.step = quality.level ? 0 : this.ladder.length - 1;
+  },
+  go(i, now) { this.step = i; this.frames = []; this.calm = this.time + .3; try { sessionStorage.setItem('hd-step', i); } catch {} const was = quality.level; quality.level = this.ladder[i][1]; if (now) return; this.due = () => { this.resize(); if (was !== quality.level) for (const x of this.scenes) x.quality?.(quality.level); }; },
   resize() {
-    this.w = innerWidth; this.h = innerHeight; this.dpr = Math.min(devicePixelRatio || 1, this.maxDpr());
+    this.w = innerWidth; this.h = innerHeight; this.dpr = this.ladder[this.step][0];
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.w, this.h, false);
     for (const s of this.scenes) s.resize?.(this.w, this.h);
   },
   frame(dt, raw) {
-    this.time += dt;
+    this.due?.(); this.due = null; this.time += dt;   // 换分辨率会清空画布，放在画之前就不闪
     for (const t of [...this.tweens]) t.step(dt);
     for (const s of this.scenes) if (s.visible !== false) s.update?.(dt, this.time);
     const r = this.renderer; r.clear();
@@ -40,15 +46,15 @@ export const stage = {
     if (iris.k > 0) iris.draw(r);
     this.watch(raw);
   },
-  // 连续偏慢就自动降一档清晰度，不反复跳
+  // 二十几帧看一次：慢了就降分辨率（慢得多就跳两级）；降到底也没变快，说明不是显卡的事，还原并歇着；一直很稳再试着升回去
   watch(raw) {
-    if (document.hidden || raw > .25) return;
-    this.frames.push(raw); if (this.frames.length < 60) return;
-    const s = this.frames.sort((a, b) => a - b), mid = s.reduce((a, b) => a + b) / 60; this.fps = 1 / mid; this.frames = [];
-    if (quality.mode === 'auto' && mid > 1 / 45 && quality.level > 0) {
-      this.slow = (this.slow || 0) + 1;
-      if (this.slow >= 2) { this.slow = 0; quality.level -= 1; this.resize(); for (const x of this.scenes) x.quality?.(quality.level); }
-    } else this.slow = 0;
+    if (document.hidden || raw > .25) { this.frames = []; return; } if (this.time < (this.calm || 0)) return;
+    this.frames.push(raw); if (this.frames.length < 24) return; const n = 24, avg = this.frames.reduce((a, b) => a + b) / n, late = this.frames.filter((x) => x > 1 / 48).length; this.fps = 1 / avg; this.frames = [];
+    if (quality.mode !== 'auto' || this.time < (this.rest || 0)) return;
+    if (avg > 1 / 54 && late > 4) {
+      this.good = 0; this.first ||= [this.step, avg]; const end = this.ladder.length - 1; if (this.step < end) return this.go(Math.min(end, this.step + (avg > 1 / 34 ? 2 : 1)));
+      if (avg > this.first[1] * .92 && this.first[0] < end) { this.rest = this.time + 45; this.go(this.first[0]); } this.first = null;
+    } else { this.first = null; if (this.step && ++this.good > 24 && (this.tries || 0) < 2) { this.good = 0; this.tries = (this.tries || 0) + 1; this.go(this.step - 1); } }
   },
   add(s) { this.scenes.add(s); s.resize?.(this.w, this.h); },
   remove(s) { this.scenes.delete(s); },
