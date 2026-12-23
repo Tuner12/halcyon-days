@@ -10,7 +10,7 @@ try {
   await Promise.all([A.goto(`${base}?night=0&as=阿青&town=${code}`, 100), B.goto(`${base}?night=0&as=小满&town=${code}`, 100)]);
   ok('岛上互相看见', await until(A, '!__hd.busy&&__hd.T.peers.size===1', 15000) && await until(B, '!__hd.busy&&__hd.T.peers.size===1')); await A.shot(OUT + '/duo-isle.jpg');
   await A.js(`__hd.walkIn('tavern')`); ok('阿青走进酒馆', await until(A, `${V}?.phase==='lobby'`, 15000), await A.js(names));
-  ok('小满看到屋里有人', await until(B, `__hd.T.inside('tavern').length===1&&__hd.T.hostOf('tavern')?.name`)); await B.js(`__hd.walkIn('tavern')`);
+  ok('小满看到屋里有人', await until(B, `__hd.T.inside('tavern').length===1&&__hd.T.hostOf('tavern')?.name`)); const url = await A.js('__hd.link()'); ok('屋里复制的链接带着这间屋', url.includes('at=tavern'), url); await B.goto(`${url}&night=0&as=小满`, 100);
   ok('同一桌', await until(B, `${V}?.players?.filter(p=>!p.bot).length===2`, 15000), await B.js(names)); await until(A, `${V}?.players?.filter(p=>!p.bot).length===2`);
   await until(A, `[...document.querySelectorAll('.acts .btn.in')].some(b=>b.textContent==='开牌'&&(b.click(),1))`); ok('开局', await until(B, `${V}?.phase==='play'`)); await sleep(2600); await Promise.all([A.js(auto), B.js(auto)]);
   ok('两边都在推进', await until(B, `${V}?.ev?.k>=4`, 15000)); await Promise.all([A.shot(OUT + '/duo-a.jpg'), B.shot(OUT + '/duo-b.jpg')]);
@@ -20,6 +20,9 @@ try {
   await A.js('__hd.leave()'); ok('房主走了，小满接着开', await until(B, `__hd.current.table.host===true`), await B.js(names)); ok('阿青回到岛上', await until(A, '!__hd.here&&!__hd.busy'));
   await A.js(`__hd.walkIn('tavern')`); ok('阿青再进来接手村民的牌', await until(A, `${V}?.players?.filter(p=>!p.bot).length===2&&!__hd.current.table.host`, 15000), await A.js(names));
   const err = [...await A.js('__e'), ...await B.js('__e')]; ok('没有报错', !err.length, err.join(' | ').slice(0, 900));
-  await B.js(`__hd.T.callAll('holdem');__hd.leave('holdem')`); ok('一起去隔壁打德州', await until(A, `location.pathname.includes('holdem')`, 22000) && await until(B, `location.pathname.includes('holdem')`, 9000), await A.js('location.search') ); await sleep(3500); await Promise.all([A.shot(OUT + '/duo-h1.jpg'), B.shot(OUT + '/duo-h2.jpg')]);
+  await B.js(`__hd.T.callAll('holdem');__hd.leave('holdem')`); const at = `__hd.here==='holdem'&&!__hd.busy&&${V}?.players?.filter(p=>!p.bot).length===2`; ok('一起去隔壁打德州，还是同一桌', await until(A, at, 25000) && await until(B, at, 9000), await A.js(names)); await Promise.all([A.shot(OUT + '/duo-h1.jpg'), B.shot(OUT + '/duo-h2.jpg')]);
+  // 两个人同一瞬间进同一间屋，最后也要在一桌
+  await Promise.all([A.js('__hd.leave()'), B.js('__hd.leave()')]); await until(A, '!__hd.here&&!__hd.busy'); await until(B, '!__hd.here&&!__hd.busy'); await Promise.all([A.js(`__hd.enter('spell')`), B.js(`__hd.enter('spell')`)]);
+  const two = `${V}?.players?.filter(p=>!p.bot).length===2`; ok('同时进门也在一桌', await until(A, two, 20000) && await until(B, two, 9000), await A.js(names) + ' / ' + await B.js(names)); const e2 = [...await A.js('__e'), ...await B.js('__e')]; ok('最后也没有报错', !e2.length, e2.join(' | ').slice(0, 600));
 } catch (e) { ok('脚本', false, e.stack); }
 console.log(bad ? `${bad} 项没过` : '全部通过'); await A.close(); process.exit(bad ? 1 : 0);

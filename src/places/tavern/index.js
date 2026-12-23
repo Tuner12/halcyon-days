@@ -67,7 +67,7 @@ export async function enter(ctx) {
   async function snap(v) { revive(v); if (v.phase === 'play' || v.phase === 'reveal' || v.phase === 'shot') { await deal(v, true); pileCards(v); if (v.phase === 'reveal') { P.quiet(true); S.drop.set(1); await gunUp(v); } } S.figs.forEach((f, s) => { if (f && !v.players[P.idx(s)].alive) { f.out = true; f.s.y.set(-3); f.lit.set(0); } }); }
   function settle(v) { S.figs.forEach((f, s) => { if (!f || f.out) return; const on = v.phase === 'play' && P.idx(s) === v.turn; f.s.lean.t = on ? 1 : 0; f.s.dim.t = v.phase === 'play' && !on && v.turn !== v.me ? .9 : 1; if (on) { f.look(0, -.5); f.mood('think'); } else if (v.phase === 'play') f.mood('calm'); }); }
   P = runPlace(ctx, {
-    S, spec, rules: RULES, tag, mine: tag, snap, settle, music: 'tavern',
+    S, spec, rules: RULES, tag, mine: tag, snap, settle,
     hand: { max: engine.MAX_PLAY, ready: () => bPlay.isConnected && !bPlay.disabled, play: send, changed: (p) => { bPlay.disabled = !p.size; } },
     events: { deal: async (v) => { revive(v); P.paint(); await deal(v); }, play: onPlay, call: onCall, spin: onSpin, pull: onPull },
     seated(v) { S.figs.forEach((f, s) => { const p = v.players[P.idx(s)]; if (f && !f.cards.length && p.count && v.phase === 'play') for (let j = 0; j < p.count; j++) { const c = S.card(-1); c.set(S.fan(s, j, p.count)); f.cards.push(c); } }); },
