@@ -1,4 +1,5 @@
 // 小岛场景：把清单搭起来，管镜头、昼夜、小人。它不认识任何一个游戏，只认识“地点”。
+import { wake } from '../core/sound.js';
 import { Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Mesh, Group, Vector3, Color, Raycaster, Vector2, PlaneGeometry, ShaderMaterial, AdditiveBlending, WebGLRenderTarget, DepthTexture, InstancedMesh, MeshDepthMaterial, RGBADepthPacking, UnsignedIntType, LessEqualCompare, LinearFilter } from 'three';
 import * as L from './layout.js';
 import { loadKit, kit, merge, mergeFar, lighten, mesh, geo } from '../core/kit.js';
@@ -44,7 +45,7 @@ async function preheat() {
 export class Island {
   constructor() { this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, .5, 420); this.walkers = new Set(); this.fx = []; this.doors = {}; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.zoom = new Spring(1, 7); this.ray = new Raycaster(); this.nightWant = null; this.night = new Spring(0, 1.2); }
   async load(onStep) {
-    initLook(); const warm = preheat(); await Promise.all([loadKit(), loadMat()]); growAll(); onStep?.(.5);
+    initLook(); const warm = preheat(), data = Promise.all([loadKit(), loadMat()]); wake(); await data; growAll(); onStep?.(.5);
     const fixed = [...L.buildings, ...L.items.map(([n, x, z, r = 0, s = 1]) => ({ n, x, z, r, s }))];
     const lamps = []; for (const o of fixed) { if (o.n === 'lamp') lamps.push([o.x, o.z, 2.5, 1]); if (o.n === 'campfire') lamps.push([o.x, o.z, 3.4, 1.3]); if (o.n === 'lights') lamps.push([o.x, o.z, 2.8, .7]); if (o.n === 'bigtree') lamps.push([o.x, o.z, 4, .8]); if (o.id) lamps.push([o.x + Math.sin(o.r) * 1.9, o.z + Math.cos(o.r) * 1.9, 2.4, .8]); if (o.n.startsWith('cottage')) lamps.push([o.x, o.z + 1.2, 1.7, .6]); }
     buildGround(lamps);
