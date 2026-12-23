@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<!-- 旧页面只留给没有 WebGL 的浏览器；其他人直接去新岛上的同一间屋 -->
+<script>{let g;try{g=document.createElement('canvas').getContext('webgl2')}catch{}const r=new URLSearchParams(location.search).get('room');g?location.replace('../../?'+(r?'room='+encodeURIComponent(r):'at=spy')):0}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>谁是卧底 · Halcyon Days</title>
 <meta name="description" content="3–10 人，每人一个词，卧底的词和大家的只差一点。">

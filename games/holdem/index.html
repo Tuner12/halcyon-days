@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<!-- 旧页面只留给没有 WebGL 的浏览器；其他人直接去新岛上的同一间屋 -->
+<script>{let g;try{g=document.createElement('canvas').getContext('webgl2')}catch{}const r=new URLSearchParams(location.search).get('room');g?location.replace('../../?'+(r?'room='+encodeURIComponent(r):'at=holdem')):0}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>德州扑克 · Halcyon Days</title>
 <meta name="description" content="2–9 人无限注德州，可以加机器人。">

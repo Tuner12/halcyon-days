@@ -257,7 +257,7 @@
   <form class="hjoin" id="join">
     <input id="code" maxlength="5" placeholder="房间号" autocomplete="off" aria-label="房间号">
     <button>加入</button>
-    <div class="pick" id="pick"><b>哪一桌？</b><button type="button" data-g="yaoshan"><img src="assets/hp/icon-64.png" alt="">盲咒</button><button type="button" data-g="holdem"><img src="assets/council/icon-64.png" alt="">德州扑克</button><button type="button" data-g="tavern"><img src="assets/tavern/logo-64.webp" alt="">大话酒馆</button><button type="button" data-g="bazaar"><img src="assets/bazaar/logo-64.webp" alt="">德国心脏病</button><button type="button" data-g="undercover"><img src="assets/undercover/logo-64.webp" alt="">谁是卧底</button></div>
+    <div class="pick" id="pick"><b>哪一桌？</b><button type="button" data-g="holdem"><img src="assets/council/icon-64.png" alt="">德州扑克</button><button type="button" data-g="tavern"><img src="assets/tavern/logo-64.webp" alt="">大话酒馆</button><button type="button" data-g="bazaar"><img src="assets/bazaar/logo-64.webp" alt="">德国心脏病</button><button type="button" data-g="undercover"><img src="assets/undercover/logo-64.webp" alt="">谁是卧底</button></div>
   </form>
   <button class="mus" id="mus" type="button" aria-label="背景音乐" title="背景音乐"><svg viewBox="0 0 32 32"><path d="M12 22.5V8.5l12-3v13"/><circle cx="9" cy="22.5" r="3.4"/><circle cx="21" cy="18.5" r="3.4"/><path class="x" d="M6 6l20 20"/></svg></button>
   <button class="acct guest" id="acct" type="button"><span class="face"></span><span class="nm">登录</span></button>
@@ -275,7 +275,6 @@
 <script>
   // 地图上的地点：x/y/w/h 是建筑在画面里占的范围（百分比），sx/sy 是招牌在这个范围里的位置
   const SPOTS = [
-    { id: 'yaoshan', sign: 'stone', name: '盲咒', sub: '法师塔', href: 'games/yaoshan/', door: 'tower', x: 4, y: 0, w: 15, h: 30, sx: 66, sy: 112 },
     { id: 'holdem', sign: 'shield', name: '德州扑克', sub: '议事厅', href: 'games/holdem/', door: 'council', x: 44, y: 3, w: 20, h: 23, sx: 50, sy: 122 },
     { id: 'tavern', sign: 'barrel', name: '大话酒馆', sub: '酒馆', href: 'games/tavern/', door: 'tavern', x: 69, y: 37, w: 31, h: 38, sx: 60, sy: 22 },
     { id: 'bazaar', sign: 'bell', name: '德国心脏病', sub: '集市', href: 'games/bazaar/', door: 'bazaar', x: 80, y: 4, w: 19, h: 26, sx: 50, sy: 116 },
@@ -369,7 +368,6 @@
     if (code.length < 4) { input.focus(); input.classList.remove('bad'); void input.offsetWidth; input.classList.add('bad'); return; }
     const hit = recent.find((r) => r.room === code);
     if (hit) return enter(hit.game, code);
-    if (code.length === 5 && code[0] === 'Y') return enter('yaoshan', code);
     if (code.length === 5 && code[0] === 'H') return enter('holdem', code);
     if (code.length === 5 && code[0] === 'T') return enter('tavern', code);
     if (code.length === 5 && code[0] === 'B') return enter('bazaar', code);

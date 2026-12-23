@@ -5,7 +5,7 @@
 <h1 align="center">Halcyon Days</h1>
 
 <p align="center">
-  Five multiplayer party games for a small group of friends, played in the browser.<br>
+  A small island you share with your friends. Walk into a house, sit down, play a game.<br>
   It is a static site on GitHub Pages; players connect through public MQTT relays.
 </p>
 
@@ -17,148 +17,81 @@
   <img alt="Static site" src="https://img.shields.io/badge/hosting-GitHub%20Pages-3a2616?style=flat-square">
   <img alt="No backend" src="https://img.shields.io/badge/backend-none-3a2616?style=flat-square">
   <img alt="Multiplayer" src="https://img.shields.io/badge/netcode-MQTT%20over%20WebSocket-3a2616?style=flat-square">
-  <img alt="Vanilla JS" src="https://img.shields.io/badge/stack-vanilla%20JS%20%C2%B7%20ES%20modules-3a2616?style=flat-square">
-  <img alt="Players" src="https://img.shields.io/badge/players-2%E2%80%939-3a2616?style=flat-square">
+  <img alt="Vanilla JS" src="https://img.shields.io/badge/stack-three.js%20%C2%B7%20esbuild-3a2616?style=flat-square">
+  <img alt="Players" src="https://img.shields.io/badge/players-2%E2%80%9310-3a2616?style=flat-square">
 </p>
 
 <p align="center">
-  <img src="docs/readme/town.jpg" alt="The town map: every building is a game" width="100%">
+  <img src="docs/readme/town.jpg" alt="The island: every house is a game" width="100%">
 </p>
 
 ---
 
-## The town
+## The island
 
-The front page is a painted map of a town, and each building on it opens one game. Clicking a building zooms in on it and plays a door-opening transition into that game's lobby. On a phone the map scrolls sideways.
+Opening the site drops you on the pier of a small island. Everyone who opens the same address is on the same island: you see each other walk around, with names overhead. Walk up to somebody to wave, send a heart, dance, raise a mug, sit down or say something.
 
-To play, open a table and send the five-letter room code to your friends. Empty seats can be filled with bots. The room-code box in the top bar works for every game: the first letter of the code says which game the room belongs to.
+Five houses hold five games. Walk through a door and you are at the table. Villagers keep the empty chairs warm and get up when a friend comes in. When a table is full, the next person opens a second one. The envelope copies a link; copied inside a house, it brings a friend straight to your table.
 
-A table stays together across games. The host can switch the whole table to another game from the top bar, and everyone at the table follows into the new game with the same four-letter table number. Anyone opening an old link later is sent to whatever game the table is playing now.
-
-<p align="center">
-  <img src="docs/readme/gates.jpg" alt="The four entrances" width="100%">
-</p>
+Move by tapping the ground, dragging anywhere like a joystick, or with the arrow keys. Scroll or pinch all the way out to see the whole island.
 
 ## The games
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/play-yaoshan.jpg" alt="Blind Spell">
-      <h3>Blind Spell · 盲咒</h3>
-      <sup><b>2–4 players</b> · room codes <code>Y····</code> · <code>games/yaoshan/</code></sup>
-      <p>Everyone can see your rune stones except you. On your turn call out a spell from 1 to 8 and hope one of your hidden stones matches it, and work out your own hand from what the others give away. There are talents to pick at the start, streak bonuses, and a rank for each player.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/play-holdem.jpg" alt="Texas hold'em">
-      <h3>Texas hold'em · 德州扑克</h3>
-      <sup><b>2–9 players</b> · room codes <code>H····</code> · <code>games/holdem/</code></sup>
-      <p>No-limit hold'em at a round table. It handles side pots, returns uncalled bets, and has turn timers, pre-actions, rebuys and bots. When two players are left they are seated opposite each other.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/play-tavern.jpg" alt="Tall Tales">
-      <h3>Tall Tales · 大话酒馆</h3>
-      <sup><b>2–4 players</b> · room codes <code>T····</code> · <code>games/tavern/</code></sup>
-      <p>A bluffing game over tavern cards: play one to three face down and swear they match the round's card, or flip the last player's cards and call them a liar. Whoever was wrong spins a six-chamber revolver. The last player left wins.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/play-bazaar.jpg" alt="Heart Attack">
-      <h3>Heart Attack · 德国心脏病</h3>
-      <sup><b>2–6 players</b> · room codes <code>B····</code> · <code>games/bazaar/</code></sup>
-      <p>Players flip market cards in turn: fish, bread, cabbages, yarn. When any good shows exactly five, slam the bell. A correct ring takes the cards on the table; a wrong one pays a card to every other player. Reaction time is measured on each player's own device, so a slow connection doesn't decide who rang first.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/play-undercover.jpg" alt="Odd One Out">
-      <h3>Odd One Out · 谁是卧底</h3>
-      <sup><b>3–10 players</b> · room codes <code>U····</code> · <code>games/undercover/</code></sup>
-      <p>Everyone gets a word, but one or more players hold a different word that is very close to it: dumplings and wontons, soy milk and milk. Take turns describing your word, then vote someone out. Before each game the host picks a category, from food to campus life to internet slang.</p>
-    </td>
-    <td width="50%" valign="top"></td>
-  </tr>
-</table>
+| | |
+|---|---|
+| <img src="docs/readme/play-tavern.jpg" alt="Tall Tales"><br>**大话酒馆** · 2–4 players · A bluffing game with six aces, six kings, six queens and two jokers. Play cards face down and claim they match, or call the last player a liar. Whoever was wrong pulls the trigger. | <img src="docs/readme/play-holdem.jpg" alt="Texas hold'em"><br>**德州扑克** · 2–9 players · No-limit hold'em with side pots. Push your chips forward to raise. |
+| <img src="docs/readme/play-bell.jpg" alt="Halli Galli"><br>**德国心脏病** · 2–6 players · Flip fruit cards in turn and hit the bell when exactly five of a kind are showing. Reaction time is measured on each player's own device. | <img src="docs/readme/play-spell.jpg" alt="Abraca...what?"><br>**出包魔法师** · 2–5 players · Everyone can see your spell stones except you. Name a spell and hope you are holding it. |
+| <img src="docs/readme/play-spy.jpg" alt="Odd One Out"><br>**谁是卧底** · 3–10 players · Everyone gets a word, but somebody's is slightly different. Describe yours, then vote. | |
 
 ## How it works
 
 There is no game server. Each table is refereed by the **host's browser**, and every other player talks to it through public MQTT brokers over WebSocket.
 
-```text
-            ┌──────────────── public MQTT relays (3, in parallel) ────────────────┐
- player ──► │  broker A   broker B   broker C   → messages de-duplicated by id    │ ──► host browser
- player ◄── │                                                                     │ ◄── runs engine.js,
-            └─────────────────────────────────────────────────────────────────────┘     bots, timers;
-                                                                                         broadcasts views
-```
-
-- **The host referees.** The host runs the rules engine, the bots and the turn timers, and sends each seat only what that seat is allowed to see. The table state is saved in the host's browser, so a host who refreshes the page picks up where they left off.
-- **Three relays.** Every message is sent through three public brokers and de-duplicated on arrival, so the game keeps going if one of them drops messages.
-- **Reaction timing.** In Heart Attack each client times its own reaction from the moment the card appears on its screen. The host waits for a short window sized to each remote player's recent round-trip time, then awards the bell to the fastest reaction.
-- **Local accounts.** The name, portrait and rank you choose are stored in this browser: the password is a salted SHA-256 hash in `localStorage`. Several people can keep accounts on one device. Nothing leaves the browser.
-- **Loading.** The first screen's art is preloaded, fonts are self-hosted subsets containing only the characters the site uses, and a service worker caches each file by content hash, so a new release only downloads the files that changed.
-- **Music.** Web Audio crossfades between a lobby track, an in-game track and a tenser track once someone is close to winning, and ends on a short win or loss cue.
+- **The host referees.** The host runs the rules engine and the villagers, and sends each seat only what that seat may see. If the host refreshes, the table picks up where it was; if the host leaves, the table passes to the next player.
+- **Three relays.** Every message goes through three public brokers and is de-duplicated on arrival, so one of them can drop out.
+- **One address, one island.** Positions are sent as "I am walking to …", not frame by frame. Anyone with the address can walk in, so treat it as a public place.
+- **Drawing.** three.js with one shared cartoon material. The island is built from a parts library exported by Blender scripts. Resolution drops by itself on slow machines before anything else does.
+- **Loading.** About 3 MB to stand on the island; each house loads when you walk in. A service worker caches files by content hash.
+- **Music.** Original pieces, rendered by a small Python synthesiser in `tools/music/`. Every place has its own, and they cross-fade as you walk.
 
 ## Project layout
 
 ```text
-index.html            the town map (game locations are in SPOTS)
-games/
-  yaoshan/            Blind Spell       engine.js · app.js · vfx.js · sound.js · props.js
-  holdem/             Texas hold'em     engine.js · host.js · bots.js · app.js
-  tavern/             Tall Tales        engine.js · app.js · vfx.js
-  bazaar/             Heart Attack      engine.js · app.js · vfx.js · sound.js
-  undercover/         Odd One Out       engine.js · app.js · words.js · vfx.js · sound.js
-shared/
-  net.js              MQTT transport: three relays, message de-duplication
-  party.js            keeps a table together when the host switches games
-  room.js             generic host-referee room: heartbeats, reconnects, saved state
-  gate.js · door.js   scene entrances and the door-opening transition
-  account.js          local accounts (salted hashes in localStorage)
-  avatar.js           the 16 hand-painted portraits
-  music.js            phase-aware background music
-  fx.js               table props players can throw at each other
-assets/               art, fonts, music (served)
-tools/                dev server, simulators, headless-Chrome checks, release scripts
-sw.js                 offline cache keyed by content fingerprints
+src/core      frame loop, springs, materials, sound, music
+src/island    layout, terrain, path finding, villagers, camera and controls, people
+src/net       relay connection, who is on the island, one table
+src/cards     playing cards, flying cards, the people round a table
+src/ui        buttons, name tags, dialogs
+src/places    one folder per house; one line in index.js puts it on the island
+games/*/engine.js   rules only, no drawing
+tools/        dev server, simulators, headless-Chrome tests, Blender scripts, music
+old.html, games/*/index.html   the previous site, kept for browsers without WebGL
 ```
+
+To add an activity: write the rules, write `src/places/<name>/index.js`, and add one line to `src/places/index.js`. Walking, gathering a table, villagers and reconnecting come for free.
 
 ## Running it locally
 
 ```bash
+npm install
+node build.mjs
 python3 tools/serve.py 8781
 ```
 
-Then open <http://localhost:8781/>. To play several seats from one browser, give each tab its own identity:
+Open <http://localhost:8781/?town=TEST&as=Alice> and, in another tab, <http://localhost:8781/?town=TEST&as=Bob>. `town` picks a separate island, so tests stay off the shared one.
 
-```text
-http://localhost:8781/games/tavern/?room=T1234&as=Alice
-http://localhost:8781/games/tavern/?room=T1234&as=Bob
-```
-
-### Checks
-
-| Command | What it does |
+| Check | What it does |
 |---|---|
-| `node tools/sim-yaoshan.mjs` | Thousands of random games against the rules engine (also `sim-holdem`, `sim-tavern`, `sim-bazaar`, `sim-undercover`). Should finish with zero errors. |
-| `node tools/smoke.mjs <out> [url] [w] [h] [games]` | Headless Chrome walks entrance → lobby → first move for each game and screenshots every step. Try `390 844` for phone size. |
-| `node tools/text-audit.mjs [url] [game\|all] <out>` | Flags any text rendered below 12px or falling back to a system font. |
-| `node tools/music-flow.mjs [url]` | Plays a full Blind Spell game and logs which track was playing at each moment. |
-| `node tools/perf-cold.mjs <url>` | Throttled cold-cache timing from click to door open. |
+| `node tools/sim-tavern.mjs` | Random games against the rules engine (also `sim-holdem`, `sim-bazaar`, `sim-yaoshan`, `sim-undercover`) |
+| `node tools/test-duo.mjs` | Two players: same table, refresh, host leaves, move house together |
+| `node tools/test-social.mjs` | Two players on the island: names, waving, talking, sitting |
+| `node tools/test-walk.mjs 390 844 walk` | Real touch and mouse input (`walk`, `map`, `door`, `pass`) |
+| `node tools/test-load.mjs` | Load time, frame rate, reduced motion, no WebGL |
 
-### Releasing
-
-```bash
-zsh tools/bump.sh      # stamps fresh ?v= versions on every css/js reference and rebuilds the sw.js manifest
-git commit -am "…" && git push
-```
-
-GitHub Pages picks it up in about a minute. If you add new Chinese characters to any page, regenerate the font subsets first with `tools/fonts.py`.
+Before a release run `node build.mjs` and `python3 tools/sw-manifest.py`.
 
 ## Credits
 
-- **Art.** Town, rooms, cards, portraits and props were generated with Codex image generation and then cut, tuned and compressed by hand (sources in the git-ignored `art-src/`).
-- **Music.** RandomMind and Spring Spring via [OpenGameArt](https://opengameart.org), CC0.
+- **Art.** The island, the houses and four of the rooms are modelled and rendered with the Blender scripts in `tools/blender/`. The villagers' portraits, the tavern room and some icons began as generated images and were cut and tuned by hand.
 - **Fonts.** Uncial Antiqua, Kreon, Noto Serif SC and LXGW WenKai, all under the SIL Open Font License, self-hosted as subsets.
-- **Blind Spell** is an unofficial, non-commercial fan tribute in the spirit of the Wizarding World. It is not affiliated with or endorsed by Warner Bros. or J.K. Rowling. The portraits are original faces.
+- The games are unofficial fan versions made for playing with friends. All artwork is original.

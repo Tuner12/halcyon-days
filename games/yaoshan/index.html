@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<!-- 旧页面只留给没有 WebGL 的浏览器；其他人直接去新岛上的同一间屋 -->
+<script>{let g;try{g=document.createElement('canvas').getContext('webgl2')}catch{}const r=new URLSearchParams(location.search).get('room');g?location.replace('../../?'+(r?'room='+encodeURIComponent(r):'at=spell')):location.replace('../../old.html')}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>盲咒 · Halcyon Days</title>
 <meta name="description" content="2–4 人。别人看得见你的符石，你自己看不见。">
