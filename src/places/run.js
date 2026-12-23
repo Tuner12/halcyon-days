@@ -20,7 +20,7 @@ export const BOTS = [['老汤', 'tom'], ['玛姬', 'maggie'], ['约恩', 'jorn']
 
 export function runPlace(ctx, o) {
   const { S, spec } = o, E = spec.engine, minP = E.MIN_P || 2; let queue = [], running = false, dead = false, won = null, claim = null, lastK = -1, lastGame = -1, sig = '', lockAt = 0;
-  startMusic(o.music || 'tavern'); const T = new Table({ bots: BOTS, ...spec }, ctx.town);
+  startMusic(o.music || 'tavern'); const T = new (spec.Table || Table)({ bots: BOTS, ...spec }, ctx.town);   // spec.Table：节奏不是一人一手的（抢铃），换自己的子类
   const P = {
     S, T, ctx, view: null, el, img, fly, mid, show, hide, toast, button, title, wait, tween,
     slotOf: (i) => (i - P.view.me - 1 + P.view.players.length) % P.view.players.length, idx: (s) => (P.view.me + 1 + s) % P.view.players.length, figOf: (i) => (i === P.view.me ? null : S.figs[P.slotOf(i)]),
@@ -62,7 +62,7 @@ export function runPlace(ctx, o) {
   P.repick = () => { S.hand.forEach((c) => { if (!c.up) return; c.up.t = picked.has(c.id) ? 1 : 0; c.lit(picked.has(c.id) ? 1 : 0); }); H?.changed?.(picked, P); };
   const pick = (id, on) => { if (on === picked.has(id)) return; if (!on) picked.delete(id); else { if (picked.size >= H.max) picked.delete([...picked][0]); picked.add(id); } snd.pick(); P.repick(); };
   const onDown = (e) => { if (e.button || !P.view) return; if (H) { const j = S.hitHand(e.clientX, e.clientY); if (j >= 0) { const id = S.hand[j].id; grab = { id, x: e.clientX, y: e.clientY, was: picked.has(id) }; cv.setPointerCapture(e.pointerId); pick(id, true); return; } }
-    if (P.view.phase === 'lobby' && T.host) { const s = S.hitFig(e.clientX, e.clientY); if (s >= 0) { const p = P.view.players[P.idx(s)]; if (p?.bot && P.view.players.length > minP) T.dropBot(P.idx(s)); } } else o.tap?.(e.clientX, e.clientY, P); };
+    if (P.view.phase === 'lobby' && T.host) { const s = S.hitFig(e.clientX, e.clientY); if (s >= 0) { const p = P.view.players[P.idx(s)]; if (p?.bot && P.view.players.length > minP) T.dropBot(P.idx(s)); return; } } o.tap?.(e.clientX, e.clientY, P); };
   const onUp = (e) => { const g = grab; grab = null; o.up?.(e.clientX, e.clientY, P); if (!g) return; for (const q of S.pull) q.t = 0; if (g.far && g.y - e.clientY > stage.h * .1 && e.type === 'pointerup' && H.ready(P)) return H.play([...picked], P); if (!g.far && g.was) pick(g.id, false); };
   const onMove = (e) => { if (grab) { const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (grab.far ||= Math.hypot(dx, dy) > 12) { S.pull[0].t = dx / stage.h; S.pull[1].t = -Math.min(dy, 0) / stage.h; } return; } S.par[0].t = e.clientX / stage.w - .5; S.par[1].t = .5 - e.clientY / stage.h; if (e.pointerType !== 'mouse') return; let on = !!o.hover?.(e.clientX, e.clientY, P); if (H) { const j = S.hitHand(e.clientX, e.clientY); S.hand.forEach((c, k) => { if (c.hov) c.hov.t = k === j ? 1 : 0; }); on ||= j >= 0; } cv.style.cursor = on ? 'pointer' : 'default'; };
   const onKey = (e) => { if (e.target.tagName === 'INPUT' || o.key?.(e, P)) return; const n = +e.key; if (H && n >= 1 && n <= S.hand.length) { const id = S.hand[n - 1].id; pick(id, !picked.has(id)); } if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') [...acts.children].filter((x) => !x.disabled).pop()?.click(); };

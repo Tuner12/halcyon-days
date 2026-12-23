@@ -22,7 +22,7 @@ def material(name, glow):
     if 'Subsurface Weight' in b.inputs: b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (.12, .07, .05)
     if bump: bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = .03; L.new(nz.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
     L.new(mul.outputs[0], b.inputs['Emission Color']); ml = N.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = glow; L.new(em.outputs['Fac'], ml.inputs[0]); L.new(ml.outputs[0], b.inputs['Emission Strength']); return m
-def shoot(parts, out, cam=(0, -6, 2.4), look=(0, 0, 1.2), fov=40, size=(1585, 992), sun=((-4, -5, 7), 3.2, 'ffe6bd', .12), lamps=(), sky=('bfe3f2', 'f6dfc0'), sky_power=.55, glow=2.0, samples=96, transparent=False, smooth=True, dof=None, exposure=0):
+def shoot(parts, out, cam=(0, -6, 2.4), look=(0, 0, 1.2), fov=40, size=(1585, 992), sun=((-4, -5, 7), 3.2, 'ffe6bd', .12), lamps=(), sky=('bfe3f2', 'f6dfc0'), sky_power=.55, glow=2.0, samples=96, transparent=False, smooth=True, dof=None, exposure=0, hook=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; mats = {}
     for p in parts:
         kinds = getattr(p, 'M', ['soft'] * len(p.F)); used = sorted(set(kinds)); me = bpy.data.meshes.new(p.name); me.from_pydata([v[:] for v in p.V], [], p.F); me.update(); c = me.attributes.new('Col', 'FLOAT_COLOR', 'POINT'); c.data.foreach_set('color', np.c_[np.array(p.K, 'f4'), np.ones(len(p.V), 'f4')].ravel()); g = me.attributes.new('Glow', 'FLOAT', 'POINT'); g.data.foreach_set('value', np.array(p.E, 'f4'))
@@ -30,6 +30,7 @@ def shoot(parts, out, cam=(0, -6, 2.4), look=(0, 0, 1.2), fov=40, size=(1585, 99
         me.polygons.foreach_set('material_index', [used.index(k) for k in kinds]); me.polygons.foreach_set('use_smooth', [smooth] * len(p.F)); o = bpy.data.objects.new(p.name, me); sc.collection.objects.link(o)
         if smooth: 
             with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]): bpy.ops.object.shade_smooth_by_angle(angle=math.radians(42))
+    if hook: hook(sc)   # 各屋想加自己的细节（额外属性、灯、修改器）就在这里动手
     def light(kind, loc, power, col, size): d = bpy.data.lights.new('l', kind); d.energy = power; d.color = hexc(col); (setattr(d, 'angle', size) if kind == 'SUN' else setattr(d, 'shadow_soft_size', size)); o = bpy.data.objects.new('l', d); o.location = loc; sc.collection.objects.link(o); return o
     if sun: o = light('SUN', *sun); o.rotation_euler = (Vector(look) - Vector(sun[0])).to_track_quat('-Z', 'Y').to_euler()
     for l in lamps: light('POINT', *l)

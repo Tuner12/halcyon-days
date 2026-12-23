@@ -28,7 +28,7 @@ export class Table {
   // 来了新朋友：没开局就让一位村民起身；开了局就接手村民手里的牌
   seat(id, m) {
     const S = this.st, E = this.spec.engine, d = { name: String(m.name || '').slice(0, 10), av: String(m.av || ''), stars: 0 }; if (S.players.some((p) => p.id === id)) { E.act(S, id, { type: 'join', ...d }); return true; }
-    if (S.phase === 'lobby') { if (S.players.length >= E.MAX_P) { const b = S.players.findIndex((p) => p.bot); if (b < 0) return false; E.act(S, me.id, { type: 'kick', id: S.players[b].id }); } return !E.act(S, id, { type: 'join', ...d }); }
+    if (S.phase === 'lobby') { const b = S.players.findIndex((p) => p.bot); if (S.players.length >= E.MAX_P && b < 0) return false; if (b >= 0 && S.players.length >= (this.spec.fill || E.MAX_P)) E.act(S, me.id, { type: 'kick', id: S.players[b].id }); return !E.act(S, id, { type: 'join', ...d }); }
     const b = S.players.find((p) => p.bot && p.alive !== false) || S.players.find((p) => p.bot); if (!b) return false; Object.assign(b, { id, bot: false, online: true, ...d }); return true;
   }
   fromGuest(id, m) {
