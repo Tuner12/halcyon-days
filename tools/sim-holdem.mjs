@@ -2,6 +2,8 @@
 // 检查：筹码总量守恒、边池分配（独立算一遍对账）、视图不泄露别人底牌、每手都能打完、机器人决策不极端。
 import * as E from '../games/holdem/engine.js?v=20261130153552';
 import { decide, BOT_NAMES } from '../games/holdem/bots.js?v=20261130153552';
+import { spec } from '../src/places/holdem/rules.js';
+import { score } from '../src/places/holdem/bots.js';
 
 const HANDS = +process.argv[2] || 600;
 const errors = [];
@@ -195,5 +197,18 @@ const allinRate = (stats.botActs.allin || 0) / acts, foldRate = (stats.botActs.f
 if (allinRate > 0.12) fail(`机器人全下太多：${(allinRate * 100).toFixed(1)}%`);
 if (foldRate > 0.7) fail(`机器人弃牌太多：${(foldRate * 100).toFixed(1)}%`);
 if (!stats.sidepots) fail('没有跑到边池');
+// —— 岛上那张桌子：六位村民各按脾气打，座位排紧、自动补码；快速算牌和引擎对账 ——
+{
+  const D = [...'23456789TJQKA'].flatMap((r) => [...'shdc'].map((s) => r + s)), code = (c) => '23456789TJQKA'.indexOf(c[0]) * 4 + 'shdc'.indexOf(c[1]), draw = () => { const d = [...D]; return Array.from({ length: 7 }, () => d.splice(Math.floor(rnd() * d.length), 1)[0]); };
+  for (let i = 0; i < 3000; i++) { const a = draw(), b = draw(); if (Math.sign(E.cmp(E.best(a).score, E.best(b).score)) !== Math.sign(score(a.map(code)) - score(b.map(code)))) fail(`算牌不一致 ${a.join(' ')} / ${b.join(' ')}`); }
+  const G = spec.engine, who = ['tom', 'maggie', 'jorn', 'bard', 'karl', 'knight'], tally = Object.fromEntries(who.map((w) => [w, { hands: 0, in: 0, up: 0, net: 0 }])); let k = 0, n = 0, flop = 0;
+  const t = G.newGame('SIM', 'bot_0'); for (const w of who) G.act(t, `bot_${k++}`, { type: 'join', name: w, av: w }); if (G.act(t, 'x', { type: 'join', name: '多', av: 'monk' }) !== '座位满了') fail('第七个人也坐下了');
+  for (let h = 0; h < Math.max(120, HANDS / 3); h++) {
+    if (G.act(t, 'bot_0', { type: 'start' })) { fail('村民这桌开不了局'); break; } let guard = 0, lastK = t.ev.k; if (t.ev.type !== 'hand') fail('开局没有 hand 事件'); const before = t.players.map((p) => p.chips + p.total), vp = new Set();
+    while (t.phase === 'hand' && ++guard < 300) { const i = t.turn, p = t.players[i], a = G.botMove(G.viewFor(t, p.id)), paid = p.chips; if (t.street === 0 && !/fold|check/.test(a.type)) vp.add(i); if (/raise|allin/.test(a.type)) tally[p.av].up++; const r = G.act(t, p.id, a); if (r) { fail(`村民 ${p.name} 出了不合法的动作 ${JSON.stringify(a)}：${r}`); break; } if (t.ev.type !== 'act' || t.ev.who !== i || t.ev.k <= lastK) fail('动作事件不对'); lastK = t.ev.k; if (t.phase === 'hand' && paid - p.chips !== t.ev.put - (t.ev.back?.who === i ? t.ev.back.x : 0)) fail('事件里的数和账对不上'); }
+    if (t.phase !== 'done') { fail('村民这桌卡住了'); break; } n++; if (t.board.length) flop++; t.players.forEach((p, i) => { const q = tally[p.av]; q.hands++; if (vp.has(i)) q.in++; q.net += p.chips - before[i]; }); if (t.players.reduce((s, p) => s + p.chips - p.buyin, 0)) fail('村民这桌账不平');
+  }
+  console.log(`村民桌 ${n} 手，${(flop / n * 100).toFixed(0)}% 看到翻牌；入池率 / 每手加注：` + who.map((w) => `${w} ${(tally[w].in / tally[w].hands * 100).toFixed(0)}% ${(tally[w].up / tally[w].hands).toFixed(2)}`).join('，'));
+}
 if (errors.length) { console.log(`\n${errors.length} 个错误：`); errors.forEach((e) => console.log(' - ' + e)); process.exit(1); }
 console.log('零错误');

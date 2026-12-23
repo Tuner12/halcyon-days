@@ -93,7 +93,7 @@ export function newGame(room, hostId) {
     room, hostId, phase: 'lobby', stack: 1000, sb: 10, bb: 20, timer: 30,
     players: Array(SEATS).fill(null), button: -1, deck: [], board: [], street: 0,
     turn: -1, currentBet: 0, minRaise: 0, handNo: 0, runout: false, actSeq: 0,
-    result: null, log: [], seq: 0,
+    result: null, log: [], seq: 0, ev: null, evk: 0,
   };
 }
 const seats = (st) => st.players.filter(Boolean);
@@ -102,6 +102,8 @@ const log = (st, text, kind = '') => {
   st.log.push({ text, kind, k: ++st.seq });
   if (st.log.length > 150) st.log.splice(0, st.log.length - 150);
 };
+// 最近一步发生了什么，给前端演动画用：hand 开局 / act 有人行动 / rebuy 补码 / sit 暂离。back = 当场退回的那截
+const evt = (st, type, extra = {}) => { st.ev = { k: st.evk = (st.evk || 0) + 1, type, ...extra }; };
 const live = (p) => !!p && p.inHand && !p.folded;
 const canAct = (p) => live(p) && !p.allin;
 function nextFrom(st, i, ok) {
@@ -148,6 +150,7 @@ function startHand(st) {
   st.currentBet = st.bb; st.minRaise = st.bb;
   st.phase = 'hand';
   log(st, `第 ${st.handNo} 手 · 庄位 ${st.players[st.button].name} · 盲注 ${st.sb}/${st.bb}`, 'sys');
+  evt(st, 'hand');
   st.turn = bbI;
   advance(st);
   return null;
@@ -163,6 +166,7 @@ function returnUncalled(st) {
   const p = ps.find((q) => q.bet === bets[0]);
   p.bet -= x; p.total -= x; p.chips += x;
   if (p.chips > 0) p.allin = false;
+  if (st.ev) st.ev.back = { who: st.players.indexOf(p), x };
   log(st, `退回 ${x} 给 ${p.name}`, 'sys');
 }
 
@@ -292,7 +296,7 @@ export function act(st, pid, a) {
   const me = st.players[i];
   switch (a.type) {
     case 'join': {
-      const av = /^\d{6}$/.test(a.av || '') ? a.av : '';
+      const av = /^(\d{6}|[a-z]{2,12})$/.test(a.av || '') ? a.av : ''; // 数字是旧头像，字母是岛上居民
       if (me) { me.name = (a.name || me.name).slice(0, 10); if (av) me.av = av; return null; }
       const s = freeSeat(st, a.seat ?? -1);
       if (s < 0) return '座位满了';
@@ -341,6 +345,7 @@ export function act(st, pid, a) {
     case 'sitout': {
       if (!me) return null;
       me.sitout = !!a.on; me.timeouts = 0;
+      evt(st, 'sit', { who: i });
       log(st, `${me.name} ${me.sitout ? '暂离' : '回来了'}`, 'sys');
       return null;
     }
@@ -379,6 +384,7 @@ export function act(st, pid, a) {
       if (st.phase === 'hand' && me.inHand) return '这手结束后再补';
       const add = st.stack - me.chips;
       me.chips += add; me.buyin += add;
+      evt(st, 'rebuy', { who: i, put: add });
       log(st, `${me.name} 补码到 ${st.stack}`, 'sys');
       return null;
     }
@@ -396,7 +402,7 @@ export function act(st, pid, a) {
       if (st.phase !== 'hand') return '现在不能操作';
       if (i !== st.turn) return '还没轮到你';
       if (!a.auto) me.timeouts = 0;
-      const toCall = st.currentBet - me.bet;
+      const toCall = st.currentBet - me.bet, before = me.chips;
       const tail = a.auto ? '（超时）' : '';
       if (a.type === 'fold') {
         me.folded = true; me.last = '弃牌';
@@ -432,6 +438,7 @@ export function act(st, pid, a) {
         log(st, `${me.name} ${me.allin ? '全下' : word} ${to}`);
       }
       me.acted = true;
+      evt(st, 'act', { who: i, what: me.last, put: before - me.chips, auto: !!a.auto });
       advance(st);
       return null;
     }
@@ -457,7 +464,7 @@ export function viewFor(st, pid) {
       online: p.online !== false, sitout: !!p.sitout, host: p.id === st.hostId,
       hole: p.inHand && p.hole.length ? (reveal(j) ? p.hole : null) : [],
     })),
-    result: st.result, log: st.log.slice(-80),
+    result: st.result, ev: st.ev ? { ...st.ev } : null, log: st.log.slice(-80),
   };
 }
 
