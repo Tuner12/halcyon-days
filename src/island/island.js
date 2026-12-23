@@ -8,6 +8,7 @@ import { buildGround, inkMap, groundMesh, groundMat, seaMesh, seaMat, height, la
 import { paveStones } from './pave.js';
 import { growAll, Crowd, VARY, rng, frustumOf, grassPatches, leafMat, leafVeil, tuftMat } from './flora.js';
 import { life } from './life.js';
+import { Walker } from './walker.js';
 import { buildWalk, floorY, walkable, nearest } from './walk.js';
 import { Spring, AngleSpring, clamp, lerp, smooth, ease } from '../core/spring.js';
 import { stage, tween, quality, reduced } from '../core/stage.js';
@@ -40,15 +41,18 @@ const CROWN = { bigtree: 'bigcrown', treehouse: 'housecrown' };   // 这两棵�
 async function preheat() {
   const s = new Scene(), sun = new DirectionalLight(), g = new PlaneGeometry(1, 1), T = new DepthTexture(1, 1, UnsignedIntType), r = stage.renderer; sun.castShadow = true; s.add(sun, new HemisphereLight()); T.compareFunction = LessEqualCompare; const cam = new PerspectiveCamera();
   const inst = (m) => { const q = new InstancedMesh(g, m, 1); q.setColorAt(0, C1); return q; }; s.add(new Mesh(g, solidMat()), new Mesh(g, veilMat()), inst(leafMat()), inst(leafVeil()), new Mesh(g, groundMat()), new Mesh(g, seaMat()), new Mesh(g, tuftMat()), new Mesh(g, cloudMat())); const a = r.compileAsync(s, cam);
-  const d = new Scene(), rt = new WebGLRenderTarget(1, 1), D = () => new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: 2 }); d.add(sun.clone(), new HemisphereLight(), new Mesh(g, D()), new InstancedMesh(g, D(), 1)); r.setRenderTarget(rt); const b = r.compileAsync(d, cam); r.setRenderTarget(null); await Promise.all([a, b]); rt.dispose();
+  const d = new Scene(), rt = new WebGLRenderTarget(1, 1), D = (side) => new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side }); d.add(sun.clone(), new HemisphereLight(), new Mesh(g, D(1)), new Mesh(g, D(2)), inst(D(2))); r.setRenderTarget(rt); const b = r.compileAsync(d, cam); r.setRenderTarget(null); await Promise.all([a, b]); rt.dispose();
 }
 export class Island {
   constructor() { this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, .5, 420); this.walkers = new Set(); this.fx = []; this.doors = {}; this.view(); this.ray = new Raycaster(); this.nightWant = null; this.night = new Spring(0, 1.2); }
   async load(onStep) {
-    initLook(); const warm = preheat(), data = Promise.all([loadKit(), loadMat()]); wake(); await data; growAll(); onStep?.(.5);
+    initLook(); const warm = preheat(), data = Promise.all([loadKit(), loadMat()]); wake();
+    // 等下载的空档：长树、捏地形，都不需要零件
+    growAll();
     const fixed = [...L.buildings, ...L.items.map(([n, x, z, r = 0, s = 1]) => ({ n, x, z, r, s }))];
     const lamps = []; for (const o of fixed) { if (o.n === 'lamp') lamps.push([o.x, o.z, 2.5, 1]); if (o.n === 'campfire') lamps.push([o.x, o.z, 3.4, 1.3]); if (o.n === 'lights') lamps.push([o.x, o.z, 2.8, .7]); if (o.n === 'bigtree') lamps.push([o.x, o.z, 4, .8]); if (o.id) lamps.push([o.x + Math.sin(o.r) * 1.9, o.z + Math.cos(o.r) * 1.9, 2.4, .8]); if (o.n.startsWith('cottage')) lamps.push([o.x, o.z + 1.2, 1.7, .6]); }
     buildGround(lamps);
+    await data; onStep?.(.5);
     const all = [...fixed, ...scatterAll(fixed)], at = (o, x, z) => [o.x + (x * Math.cos(o.r || 0) + z * Math.sin(o.r || 0)) * (o.s || 1), o.z + (-x * Math.sin(o.r || 0) + z * Math.cos(o.r || 0)) * (o.s || 1)], wets = [];
     for (const o of all) { const d = landAt(o.x, o.z), wet = d < 0; o.y = o.n === 'lily' ? WATER + .02 : o.n === 'boat' && wet ? WATER + .02 : o.n.startsWith('bridge') ? -.03 : o.n === 'pier' ? .02 : height(o.x, o.z) - (o.id ? .04 : .01);
       if (o.n === 'pier') for (const z of [-.2, 1.7, 3.6, 5.2]) for (const x of [-.85, .85]) wets.push([...at(o, x, z), .17]); if (d < .4 && o.n.startsWith('rock')) wets.push([o.x, o.z, (o.n === 'rockA' ? .5 : .2) * (o.s || 1)]); if (o.n === 'boat' && wet) for (const x of [-.6, -.2, .2, .6]) wets.push([...at(o, x, 0), .40 - Math.abs(x) * .25]); }
@@ -67,7 +71,8 @@ export class Island {
     this.sky = new HemisphereLight(0xcfeeff, 0xd8c79a, 1.85); this.scene.add(this.sun, this.sun.target, this.sky);
     for (const b of L.buildings) { const d = kit.get(b.n).door, c = Math.cos(b.r), n = Math.sin(b.r), k = b.s || 1, hx = d[0] - d[3] / 2, hz = -d[1] + .012, m = mesh(b.n + '.door', mat); m.position.set(b.x + (hx * c + hz * n) * k, b.y + d[2] * k, b.z + (-hx * n + hz * c) * k); m.rotation.y = b.r; m.scale.setScalar(k); this.scene.add(m); this.doors[b.id] = { m, r: b.r, a: new Spring(0, 9) }; }
     this.fx.push((dt) => { for (const k in this.doors) { const d = this.doors[k]; d.m.rotation.y = d.r - d.a.step(dt); } });
-    this.moving(all); this.quality(quality.level); this.light(0); await Promise.all([warm, stage.renderer.compileAsync(this.scene, this.cam)]).catch(() => {}); this.prime(); onStep?.(1);
+    this.moving(all); this.quality(quality.level); this.light(0); const man = new Walker('tom', 0, 0); this.scene.add(man.root);   // 小人的影子也一起编好
+    await Promise.all([warm, stage.renderer.compileAsync(this.scene, this.cam)]).catch(() => {}); this.prime(); this.scene.remove(man.root); onStep?.(1);
   }
   // 幕布还没拉开，先把所有几何、两套索引、贴图、影子都送进显卡：画在一个像素里，走到哪儿都不会再顿
   prime() {
