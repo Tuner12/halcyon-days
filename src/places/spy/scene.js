@@ -65,7 +65,7 @@ export class SpyScene extends Room {
   headAt(f) { const k = f.m.scale.y * 2.2, [x, y] = this.screen(f.m.position.x + (FACE[f.who][0] - .5) * (f.flip ? -1 : 1) * k, f.m.position.y + (1 - HEAD[f.who][1]) * k, f.m.position.z); return [x, y]; }
   // 说话泡从哪儿冒出来；横着的手机上前排改放胸前，后排的脸才露得出来
   sayAt(f, head) { if (!this.chest || f.row || head) return [...this.headAt(f), false]; const [x, y, r] = this.face(f); return [x, y + r * 1.02, true]; }
-  tagAt(f) { const [x, y] = this.screen(f.x, f.s.y.x, f.z); return [x, y + (f.row ? (this.narrow() ? 21 : this.tight() ? 17 : 26) : this.narrow() ? 24 : this.tight() ? 20 : 34)]; }
+  tagAt(f) { const [x, y0] = this.screen(f.x, f.s.y.x, f.z), y = y0 + (f.row ? (this.narrow() ? 21 : this.tight() ? 17 : 26) : this.narrow() ? 24 : this.tight() ? 20 : 34); return [this.hitWord(x, y, .47) ? -999 : x, y]; }
   hitFig(px, py) { let best = -1, d = 1; this.figs.forEach((f, i) => { if (!f || f.leaving) return; const [x, y, r, b] = this.face(f), rx = Math.max(24, r * 1.2), dy = py - y, ry = dy > 0 ? Math.max(rx, (b - y) * (f.row ? .62 : .95)) : rx * 1.25, q = Math.hypot((px - x) / rx, dy / ry); if (q < d) { d = q; best = i; } }); return best; }
   hitProp(m, px, py) { const [x, y] = this.screen(m.position.x, m.position.y + m.scale.y / 2, m.position.z), w = Math.abs(m.scale.x) * this.unit(.3, m.position.z) / 2; return Math.abs(px - x) < Math.max(24, w * 1.1) && Math.abs(py - y) < Math.max(26, w * 1.1); }
   // —— 贴着镜头的东西：我的词牌、我的小旗 ——
@@ -77,7 +77,7 @@ export class SpyScene extends Room {
   wordAt() { return () => {
     const b = this.cardBox(), nar = this.narrow(), low = this.tight(), k = this.peek.x, s = this.mine.show.x, a = clamp(k, 0, 1.2), g = a * this.grow.x, z = HZ - .25 * Math.min(1, g + s), big = lerp(1, nar ? 1.5 : low ? 1.55 : 1.42, g) * lerp(1, nar ? 1.35 : 1.25, s), X = lerp(b.x, nar ? stage.w * .5 : b.x, s) + g * (big - 1) * b.w * (nar ? .55 : .1) * (1 - s), Y = b.y - (a - g) * b.h * .05 - g * b.h * (nar ? .46 : low ? .30 : .32) - s * b.h * (nar ? .45 : low ? .1 : .16);
     const th = lerp(HALF, 0, a), h = b.h * big * this.px(z); E.set(-.10 + .06 * a, th, (1 - a) * .06 - .02); return { p: this.lens(X, Y, z), q: this.cam.quaternion.clone().multiply(Q.setFromEuler(E)), k: h / CH, air: true, bow: .05 + .05 * Math.sin(Math.min(1, a) * Math.PI) }; }; }
-  hitWord(px, py) { const c = this.word; if (!c) return false; const [x, y] = this.screen(c.pos.x, c.pos.y, c.pos.z), h = c.k * CH / this.px(HZ) * 1.02, w = h * CW / CH; return Math.abs(px - x) < w * .58 && Math.abs(py - y) < h * .56; }
+  hitWord(px, py, m = .56) { const c = this.word; if (!c) return false; const [x, y] = this.screen(c.pos.x, c.pos.y, c.pos.z), h = c.k * CH / this.px(HZ) * 1.02, w = h * CW / CH; return Math.abs(px - x) < w * .58 && Math.abs(py - y) < h * m; }
   // 别人胸前的牌（身份、结算时的词）
   chestAt(f, big = 1) { return () => { const k = f.m.scale.y * 2.2, h = k * (this.narrow() ? .50 : .44) * big; return { p: P.set(f.m.position.x, f.m.position.y + k * .02 + h / 2, f.m.position.z + .05).clone(), q: this.cam.quaternion.clone(), k: h / CH, air: true }; }; }
   // —— 小旗 ——

@@ -36,7 +36,16 @@ export async function enter(ctx) {
   function recall(v, r) { hush(); v.players.forEach((p, i) => { const h = lineOf(p, r); if (h && (p.alive || p.outRound >= r)) speech(i, h.text).classList.add('old'); }); for (const t of says.values()) t.classList.add('old'); }
   function placeLines() {
     root.style.setProperty('--sw', S.sayW + 'px'); root.classList.toggle('few', S.crowd > .9); root.classList.toggle('dealt', !!S.word); const nar = S.narrow(), low = S.tight();
-    for (const [i, t] of says) { const f = P.figOf(i); let x, y, low1 = false; t.classList.toggle('mine', !f); if (f) [x, y, low1] = S.sayAt(f, t.classList.contains('why')); else { const b = S.cardBox(); x = b.x + b.w * .5 + 16; y = b.y - (nar ? b.h * .3 : 0); } t.classList.toggle('under', !!low1); const b = t.firstChild, w = b.offsetWidth / 2 * (f ? 1 : 0), h = b.offsetHeight * 1.12, x2 = clamp(x, w + 8, stage.w - w - 8); t.style.setProperty('--tail', `${clamp(x - x2, -w + 20, w - 20)}px`); t.style.transform = `translate(${x2.toFixed(1)}px,${(low1 ? y + 7 : Math.max(h + 10, y - (nar || low ? 5 : 9))).toFixed(1)}px)`; }
+    const rows = new Map();
+    for (const [i, t] of says) {
+      const f = P.figOf(i); let x, y, low1 = false; t.classList.toggle('mine', !f);
+      if (f) [x, y, low1] = S.sayAt(f, t.classList.contains('why')); else { const b = S.cardBox(); x = b.x + b.w * .5 + 16; y = b.y - (nar ? b.h * .3 : 0); }
+      t.classList.toggle('under', !!low1); const b = t.firstChild, k = t.classList.contains('old') ? .5 : .55, w = f ? b.offsetWidth * k : 0, h = b.offsetHeight * 1.12;
+      Object.assign(t, { x, w, x2: clamp(x, w + 6, stage.w - w - 6), y: low1 ? y + 7 : Math.max(h + 10, y - (nar || low ? 5 : 9)) }); if (f) rows.set(f.row, [...(rows.get(f.row) || []), t]);
+    }
+    // 同一排挨得太近就互相让一让，谁的话也不盖住谁
+    for (const L of rows.values()) { L.sort((p, q) => p.x - q.x); for (let i = 1; i < L.length; i++) L[i].x2 = Math.max(L[i].x2, L[i - 1].x2 + L[i - 1].w + L[i].w + 3); let r = stage.w - 4; for (let i = L.length; i--;) { L[i].x2 = Math.min(L[i].x2, r - L[i].w); r = L[i].x2 - L[i].w - 3; } }
+    for (const t of says.values()) { const d = t.x2 - t.x; t.dx = t.dx === undefined ? d : t.dx + (d - t.dx) * .2; const X = t.x + t.dx; t.style.setProperty('--tail', `${clamp(-t.dx, -t.w + 20, t.w - 20)}px`); t.style.transform = `translate(${X.toFixed(1)}px,${t.y.toFixed(1)}px)`; }
     const b = S.cardBox(); root.style.setProperty('--cx', `${b.x}px`); root.style.setProperty('--x', `${nar ? b.x + b.w / 2 + 12 : low ? b.x + b.w / 2 + 20 : b.x + b.w / 2 + 34}px`);
   }
   const follow = { update: placeLines, render() {}, visible: true };
@@ -123,7 +132,7 @@ export async function enter(ctx) {
     S.setPadText(v.cfg.cat === RANDOM ? '随便' : CATS.find((c) => c.id === v.cfg.cat)?.name || '随便'); const fits = engine.blankFits({ ...v.cfg, spies: v.cfg.spies }, v.players.length); if (S.word) { S.rid(S.word); S.word = null; }
     if (!S.blank && fits) { const c = S.blank = S.card('blank'); c.m.renderOrder = 2.75; c.set({ ...blankAt()(), k: .01 }); c.m.material.uniforms.uF.value = wordTex(''); c.to(blankAt(), .4, { arc: .2 }); } if (S.blank) { S.blank.dim(v.cfg.blank ? 1 : .5); S.blankOn = v.cfg.blank; S.blank.to(blankAt(), .3, { arc: .1 }); if (!fits) { const c = S.blank; S.blank = null; S.rid(c); } }
   }
-  const blankAt = () => () => { const k = S.pad.k * .56, [x, y] = S.narrow() ? [.74, .775] : S.tight() ? [.79, .97] : [.775, .915]; return { p: S.onTable(x * stage.w, y * stage.h).clone().setY(CH * k * .5 + (S.blankOn ? .08 : 0)), q: S.cam.quaternion.clone(), k, air: true }; };
+  const blankAt = () => () => { const k = S.pad.k * (S.narrow() ? .95 : .56), [x, y] = S.narrow() ? [.78, .80] : S.tight() ? [.79, .97] : [.775, .915]; return { p: S.onTable(x * stage.w, y * stage.h).clone().setY(CH * k * .5 + (S.blankOn ? .08 : 0)), q: S.cam.quaternion.clone(), k, air: true }; };
   const cats = () => { const b = board(el('div', 'cats', ...[[RANDOM, '随便'], ...CATS.map((c) => [c.id, c.name])].map(([id, n]) => { const x = button(n, () => { b.close(); P.T.act({ type: 'cfg', cat: id }); }, P.view.cfg.cat === id ? 'yellow' : 'wood'); return x; }))); };
 
   // —— 手指 ——
