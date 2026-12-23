@@ -73,6 +73,8 @@ export const items = [
   ['palm', -20.4, 14.7, .4], ['palm', -11.2, 14.5, 2.4], ['palm', 9.9, 13, .9], ['palm', 21.6, 9.8, 2], ['palm', 1.6, 17.2, .2], ['palm', 22.2, 3.2, 3], ['palm', -13.8, 14, 0, .9], ['palm', 13.1, 13.6, 2.6, 1.1], ['palm', -22.5, 8.4, 1],
   // 海边和路口的零碎：锚、漂来的木头、粮袋
   ['anchor', -10.6, 15, .4], ['driftwood', -19.4, 15.4, .5], ['driftwood', 8.4, 15.1, -.4, .9], ['driftwood', 22.7, 12, 1.2], ['driftwood', -24.2, 3, 1.4, 1.1], ['driftwood', 24.9, -3.4, .3, .8], ['sack2', -19.2, -.9, .3], ['sack2', -9.2, 6.9, .8, .9], ['sack2', 7.1, 8.6, 2, .85],
+  // 每个角落都有点什么
+  ['fountain', 5.2, 3, .4, .55], ['lamp', 6.9, 2.2], ['logseat', -2.9, 17.5, .12], ['crateB', -1.7, 17.9, .5], ['bed', 10.7, 12.3, .12], ['bench', 12.7, 11.8, 2.9], ['surf', 21, 12.9, -.5, .95], ['parasol', 22.6, 8.4, 2, .95], ['towel', 22, 9.2, -.3], ['bed', 17.4, 6.5, .5, .8], ['bed', 5.8, -11.4, .4, .9], ['bench', 6.6, -10.1, .5], ['barrel', 25.3, -6.9], ['mushroom', -10.2, -4.2, 0, 1.4], ['mushroom', -9.7, -4.6, 2], ['logseat', -11.8, -5.4, .7], ['mushroom', 16.6, -8.4, 1, 1.3], ['rockA', 19.4, -9.3, .6, .9],
   ...reeds(),
 ].filter((i) => i[0] !== 'swing');
 // 随机撒的：[零件, 数量, 大小范围, 离路, 离海岸范围, 彼此间距]
@@ -81,6 +83,8 @@ export const scatter = [
   ['bush', 60, [.7, 1.25], .35, [1, 14], .8], ['flowerY', 80, [.8, 1.3], .2, [1.2, 14], .35], ['flowerP', 70, [.8, 1.3], .2, [1.2, 14], .35], ['flowerW', 80, [.8, 1.3], .2, [1.2, 14], .35],
   ['clover', 130, [.8, 1.7], .06, [1.05, 15], .5], ['tulip', 46, [.8, 1.15], .15, [1.2, 14], .4], ['mushroom', 14, [.8, 1.2], .5, [2, 14], .6], ['rockB', 34, [.6, 1.4], .3, [-.1, 1.2], .8], ['rockA', 9, [.6, 1], .8, [-.6, .3], 2], ['shell', 12, [.7, 1.1], .6, [.3, .9], 1],
 ];
+// 小花毯：一片一片同种的花 [x, z, 半径, 数量, 花]
+export const carpets = [[-9.6, -3.2, 1.3, 16, 'flowerY'], [3.6, -.2, 1.1, 12, 'flowerW'], [12.2, 12.6, 1.4, 18, 'flowerP'], [18.4, 11.6, 1.2, 14, 'flowerY'], [5.4, -12.8, 1.5, 18, 'flowerP'], [-12.2, 3.4, 1.2, 14, 'tulip'], [17.6, -7.2, 1.3, 14, 'flowerW'], [-6.8, 13, 1.0, 12, 'tulip'], [2.6, 10.2, 1.2, 14, 'flowerW'], [-20.6, 7.6, 1.2, 14, 'flowerY'], [-15.6, -9.2, 1.1, 12, 'flowerP'], [15.4, 7.4, .9, 10, 'tulip']];
 // 不挡路的小物；其余默认按外形挡
 export const SOFT = new Set(['clover', 'tulip', 'reed', 'driftwood', 'flowerY', 'flowerP', 'flowerW', 'mushroom', 'shell', 'starfish', 'lily', 'cushion', 'poufA', 'poufB', 'picnic', 'towel', 'stone', 'pier', 'bridgeS', 'bridgeW']);
 export const ROUND = { treeA: .32, treeB: .3, treeC: .3, blossom: .3, palm: .28, bigtree: 1.75, treehouse: .75, lamp: .18, parasol: .12, signpost: .15, mailbox: .2, bush: .35, balloon: .55, cafe: .95, castle: .5, wizard: 1.62, hall: 1.85, lighthouse: 1.15, windmill: 1.1, well: .55, fountain: 1.0, campfire: .6, telescope: .35, barrel: .26, rockB: .2, rockA: .5 };

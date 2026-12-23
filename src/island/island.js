@@ -23,6 +23,7 @@ function scatterAll(fixed) {
       mine.push([x, z]); out.push({ n, x, z, r: r() * 6.28, s: s0 + (s1 - s0) * r() }); k++; if (!small) solid.push([x, z, tree ? .9 : .4]);
     }
   }
+  for (const [cx, cz, R, n, k] of L.carpets) for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), q = R * Math.sqrt((i + r()) / n), x = cx + Math.cos(a) * q * 1.25, z = cz + Math.sin(a) * q * .9; if (turfAt(x, z) > 1 && pathAt(x, z) > .1 && !solid.some(([a, b, s]) => Math.hypot(a - x, b - z) < s + .1)) out.push({ n: r() < .12 ? 'flowerW' : k, x, z, r: r() * 6.28, s: .85 + .4 * r() }); }
   return out;
 }
 // 草丛落点：越靠路边、沙边越密，像修过的草皮边；石缝里也冒几根
@@ -122,7 +123,7 @@ export class Island {
 }
 const C1 = new Color(0x8fb2ff), C2 = new Color(0x4a63b8), C3 = new Color(0x27324f), C4 = new Color(0x0f2f55), C5 = new Color(0x7fa2ff);
 export const CLOUD = { value: 1 }; let cm;
-const cloudMat = () => (cm ||= cartoon({ key: 'cloud', grain: false, rim: false, uniforms: { uCloud: CLOUD }, fragmentHead: 'uniform float uCloud;', color: 'diffuseColor.rgb = mix(vec3(.66, .79, 1.), vec3(1., .995, .98), smoothstep(-1.1, .55, vO.y)); hdGlow = .62 * (1. - uNight * .8); { float hd = length(vW - cameraPosition), ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(8., 34., hd) * uCloud * smoothstep(.0, .55, dot(normalize(vNormal), normalize(vViewPosition))) < ign) discard; }' }));
+const cloudMat = () => (cm ||= cartoon({ key: 'cloud', grain: false, rim: false, uniforms: { uCloud: CLOUD }, fragmentHead: 'uniform float uCloud;', color: 'diffuseColor.rgb = mix(vec3(.66, .79, 1.), vec3(1., .995, .98), smoothstep(-1.1, .75, vO.y + (texture2D(uNoise, vO.xz * .11).r - .5) * 1.6)); hdGlow = .62 * (1. - uNight * .8); { float hd = length(vW - cameraPosition), fz = texture2D(uNoise, vO.xy * .23 + vO.z * .17).r - .5, ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(8., 34., hd) * uCloud * smoothstep(.02, .60, dot(normalize(vNormal), normalize(vViewPosition)) + fz * .9) < ign) discard; }' }));
 export function flame(pos, s) {
   const m = new Mesh(new PlaneGeometry(1.1, 1.5).translate(0, .75, 0), new ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv; vec3 c = hdBend((modelMatrix * vec4(0., 0., 0., 1.)).xyz); float k = length(modelMatrix[0].xyz); vec4 v = viewMatrix * vec4(c, 1.); v.xy += position.xy * k; v.z += .3; vW = c; gl_Position = projectionMatrix * v; }`, fragmentShader: `#include <common>\n${FRAG}\nvarying vec2 q; void main(){ vec2 p = vec2((q.x - .5) * 2., q.y); float n = texture2D(uNoise, vec2(p.x * .12, p.y * .16 - uTime * .42)).r - .5; p.x += n * 1.1 * p.y; float w = .62 * sqrt(max(p.y + .03, 0.)) * (1. - p.y) * 1.9; float d = w - abs(p.x); if (d < 0.) discard; vec3 c = mix(vec3(1., .28, .06), vec3(1., .62, .08), smoothstep(.04, .14, d)); c = mix(c, vec3(1., .93, .55), smoothstep(.16, .30, d - p.y * .12)); gl_FragColor = vec4(c, smoothstep(0., .03, d));\n#include <colorspace_fragment>\n}` }));
   m.position.copy(pos); m.scale.setScalar(s); m.renderOrder = 3; return m;

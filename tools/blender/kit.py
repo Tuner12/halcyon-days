@@ -684,8 +684,9 @@ def anchor(p): q = Part('a'); q.torus((0, 0, .72), .075, .022, 'iron', n=12, m=5
 def sack2(p): sack(p, 0, 0, 0, .17); sack(p, .30, .06, 0, .15); sack(p, .14, -.22, 0, .13)
 @part
 def cloud(p):
-    g = random.Random(4)
-    for x, y, z, r in ((0, 0, 0, 1.2), (-1.4, .1, -.22, .92), (1.45, 0, -.2, .95), (.65, .3, .45, .88), (-.6, -.2, .38, .85), (2.4, .1, -.42, .56), (-2.3, 0, -.42, .56), (.2, -.65, -.12, .72), (-.9, -.55, -.25, .60), (1.0, -.6, -.28, .60), (0, .1, .75, .66), (1.75, .5, .05, .6), (-1.8, .4, .02, .55)): p.ball((x, y, z), r, 'white', sub=3, bump=.05, f=2.0, grad=.06, var=.0, sq=(1, 1, .85))
+    g = random.Random(4); B = [(0, 0, 0, 1.15), (-1.4, .1, -.22, .92), (1.45, 0, -.2, .95), (.65, .3, .45, .85), (-.6, -.2, .38, .82), (2.4, .1, -.42, .56), (-2.3, 0, -.42, .56), (.2, -.6, -.14, .70)]
+    for x, y, z, r in B: p.ball((x, y, z), r, 'white', sub=3, bump=.20, f=1.7, grad=.04, var=0, sq=(1, 1, .82))
+    for i in range(22): x, y, z, r = B[i % 8]; a, h = g.uniform(0, 6.3), g.uniform(-.1, .95); q = math.sqrt(max(0, 1 - h * h)); p.ball((x + r * .86 * q * math.cos(a), y + r * .86 * q * math.sin(a), z + r * .72 * h), r * g.uniform(.28, .46), 'white', sub=2, bump=.18, f=1.8, grad=.04, var=0)
 # ============ 会动的小家伙 ============
 @part
 def gull(p): p.ball((0, 0, 0), .15, 'white', sub=2, sq=(.8, 1.7, .75), tx='none'); p.ball((0, -.24, .08), .095, 'white', sub=2, tx='none'); p.cyl((0, -.36, .07), .028, .10, 'orange', r2=.008, rot=(PI / 2, 0, 0), n=6, bev=0, tx='none'); [p.ball((s * .055, -.30, .11), .017, 'black', sub=1) for s in (-1, 1)]; p.sheet(lambda u, v: ((u - .5) * .16 * (1 + v), .22 + v * .16, .02), 3, 2, 'white', thick=.02, tx='none')
