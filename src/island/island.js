@@ -82,7 +82,7 @@ export class Island {
   drop(w) { this.walkers.delete(w); this.scene.remove(w.root); }
   // —— 镜头：只有一个，连着走。zoom 是离人的远近（取对数，0 = 平常，near ~ far）；越远越俯、越往 look 靠；wide 装得下五间屋，far 装得下全岛。
   // shot 是演出用的临时机位，用 mix 过渡，随时能打断 ——
-  view() { this.shot = null; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.k0 = 0; this.over = 0; this.dist = 28; this.pose = {}; this.free = { yaw: 0 }; this.at = null; this.held = false; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.look = [new Spring(HOME[0], 5), new Spring(HOME[1], 5)]; this.zoom = new Spring(0, 7); }
+  view() { this.shot = null; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.k0 = 0; this.over = 0; this.dist = 28; this.pose = {}; this.free = { yaw: 0 }; this.at = null; this.held = this.home = false; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.look = [new Spring(HOME[0], 5), new Spring(HOME[1], 5)]; this.zoom = new Spring(0, 7); }
   lens() { const a = stage.w / stage.h, t = this.tan = Math.tan(this.cam.fov * Math.PI / 360), was = this.zoom.t / this.far; this.base = (a < .8 ? 25 : a < 1.2 ? 27 : 28.5) * (stage.h < 480 ? .8 : 1); this.near = Math.log(.55); this.far = Math.log(Math.max(88, 24.5 / (t * a)) / this.base); this.wide = Math.log(Math.max(88, 16.5 / (t * a)) / this.base); if (was > .5) this.zoom.set(was * this.far); }
   unit(D = this.dist) { return 2 * this.tan * D / stage.h; }   // 一个像素在地上有多长
   // 从镜头此刻的位置出发，去 shot（固定机位）或回到跟随；随时可以改主意
@@ -92,8 +92,8 @@ export class Island {
   blend(to, dur, e) { this.from = this.pose.dist ? { ...this.pose } : null; this.k0 = this.shotK; this.toShot = to; this.moveCam?.stop(); this.mix = 0; if (reduced()) { this.from = null; this.fade(); } const t = this.moveCam = tween(dur, (k) => { this.mix = k; if (k >= 1) this.from = null; }, { ease: e }); return t.then(() => t); }
   fade() { stage.renderer.domElement.animate([{ opacity: 0 }, { opacity: 1 }], 260); }   // 减少动态：不飞，直接换过去淡入
   // 拉远拉近到 z；at 是指着的屏幕点，俯瞰时那一点的地不动
-  zoomTo(z, w = 7, at = null) { this.zoom.w = w; this.zoom.t = clamp(z, this.near, this.far); this.at = at && [at[0] - stage.w / 2, at[1] - stage.h / 2]; }
-  whole(on) { this.zoomTo(on ? this.wide : 0, on ? 4.6 : 5.2); this.look.forEach((s, i) => { s.w = 4.6; if (on) s.t = HOME[i]; }); if (reduced()) { this.zoom.set(this.zoom.t); if (on) for (const s of this.look) s.set(s.t); this.fade(); } }
+  zoomTo(z, w = 7, at = null) { this.zoom.w = w; this.zoom.t = clamp(z, this.near, this.far); this.home = false; this.at = at && [at[0] - stage.w / 2, at[1] - stage.h / 2]; }
+  whole(on) { this.zoomTo(on ? this.wide : 0, on ? 4.6 : 5.2); this.home = on; this.look.forEach((s, i) => { s.w = 4.6; if (on) s.t = HOME[i]; }); if (reduced()) { this.zoom.set(this.zoom.t); if (on) for (const s of this.look) s.set(s.t); this.fade(); } }
   // 俯瞰时看得到哪儿：离中间最多偏多少
   edge(i, slack) { const v = this.unit() * (i ? stage.h / 2 / Math.sin(1) : stage.w / 2); return Math.max(0, (i ? 17 : 24) - v * .86) + slack; }
   pan(dx, dy) { const u = this.unit(); this.held = true; this.at = null; [-dx * u, -dy * u / Math.sin(this.pose.pitch)].forEach((d, i) => { const s = this.look[i], o = s.x - HOME[i], past = o * d > 0 ? Math.max(0, Math.abs(o) - this.edge(i, 5)) : 0; s.set(s.x + d / (1 + past)); }); }   // 过了边越拽越沉
@@ -101,7 +101,7 @@ export class Island {
   camera(dt) {
     const f = this.focus, l = this.look, Z = this.zoom, h = this.hero, P = this.pose; if (h) { f[0].t = h.x + h.vx * .32; f[1].t = h.y.x; f[2].t = h.z + h.vz * .28; } for (const s of f) s.step(dt);
     const u0 = this.unit(); Z.step(dt); const near = clamp(Z.x / this.near), out = Math.max(0, Z.x / this.far), D0 = this.dist = this.base * Math.exp(Z.x), o = this.over = smooth(.25, .68, out), du = u0 - this.unit();
-    if (o <= 0) { l[0].set(f[0].x); l[1].set(f[2].x); } else for (let i = 0; i < 2; i++) {
+    if (o <= 0) l.forEach((s, i) => { s.set(f[i * 2].x); if (this.home) s.t = HOME[i]; }); else for (let i = 0; i < 2; i++) {
       const s = l[i]; if (this.at && du) { const d = this.at[i] * du * (i ? 1.2 : 1); s.x += d; s.t += d; }
       if (!this.held && Math.abs(Z.x - Z.t) > .004) { const e = this.edge(i, 0); s.t = HOME[i] + clamp(s.t - HOME[i], -e, e); } if (!this.held) s.step(dt);
     }
