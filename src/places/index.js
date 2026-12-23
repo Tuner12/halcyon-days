@@ -9,6 +9,7 @@ export const PLACES = [
   { id: 'spy', name: '谁是卧底', prefix: 'U', load: () => import('./spy/index.js') },
 ];
 export const placeOf = (id) => PLACES.find((p) => p.id === id);
-// 岛上闲下来时，一家一家把代码先取好，走到门口不用等
+// 岛上闲下来时，一家一家把代码先下载、编译好，不执行（执行会顿一下，留到幕布后面）。打包后的文件名从 load 里认
 const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 300));
-if (!slowNet()) setTimeout(() => { let i = 0; const next = () => i < PLACES.length && idle(() => PLACES[i++].load().catch(() => {}).then(() => setTimeout(next, 700))); next(); }, 9000);
+const fetchOnly = (p) => { const m = /import\(\s*["'`]([^"'`]+)/.exec(String(p.load)); if (!m || !document.createElement('link').relList?.supports?.('modulepreload')) return; const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(m[1], import.meta.url).href; document.head.append(l); };
+if (!slowNet()) setTimeout(() => { let i = 0; const next = () => i < PLACES.length && idle(() => { fetchOnly(PLACES[i++]); setTimeout(next, 700); }); next(); }, 6000);
