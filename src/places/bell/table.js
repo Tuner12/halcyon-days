@@ -51,9 +51,9 @@ export class BellTable extends Table {
     if (lead) S.players.forEach((p, i) => { if (p.bot || p.id === me.id || !p.alive || p.online === false || c.some((x) => x.i === i)) return; due = Math.max(due, (this.sent.get(lead.ver) || this.first) + Math.max(120, this.rtt.get(p.id) || 900) + SHOW + lead.raw + 320); });
     due = Math.min(due, this.first + 2500); this.waited = due - this.first; this.think = setTimeout(() => { this.think = null; if (this.st.ring) this.do(me.id, { type: 'resolve' }); }, Math.max(0, due - now));
   }
-  // —— 客人每三秒量一次来回时间，报给房主 ——
-  tick() { super.tick(); if (!this.host && this.got && Date.now() - (this.pingAt || 0) > 3000) { this.pingAt = Date.now(); const m = [...this.pings].sort((a, b) => a - b)[this.pings.length >> 1] || 0; send(`${this.room}/up`, { t: 'ping', from: me.id, ts: this.pingAt, rtt: m }); } }
-  fromGuest(id, m) { if (m.t === 'ping' && m.ts) { send(`${this.room}/p/${id}`, { t: 'pong', ts: m.ts }); if (m.rtt > 0) this.rtt.set(id, Math.min(4000, +m.rtt)); } super.fromGuest(id, m); }
+  // —— 客人每三秒量一次来回时间，把最近五次里最慢的报给房主：网一抖，等的时间也跟着放宽 ——
+  tick() { super.tick(); if (!this.host && this.got && Date.now() - (this.pingAt || 0) > 3000) { this.pingAt = Date.now(); const m = Math.max(0, ...this.pings); send(`${this.room}/up`, { t: 'ping', from: me.id, ts: this.pingAt, rtt: m }); } }
+  fromGuest(id, m) { if (m.t === 'ping' && m.ts) { this.tell(id, { t: 'pong', ts: m.ts }); if (m.rtt > 0) this.rtt.set(id, Math.min(4000, +m.rtt)); } super.fromGuest(id, m); }
   fromHost(m) { if (m.t === 'pong') { const r = Date.now() - m.ts; if (r >= 0 && r < 15000) { this.pings.push(r); if (this.pings.length > 5) this.pings.shift(); } return; } super.fromHost(m); }
   leave() { this.drop(); super.leave(); }
 }

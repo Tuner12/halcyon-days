@@ -16,7 +16,7 @@
 @media (max-width: 600px) and (orientation: portrait) {
   .spell.won { left: 50%; top: 71vh; font-size: 44px; }
   .spell.gauge > b { flex-flow: row wrap; justify-content: center; gap: 0 3px; width: 92px; white-space: nowrap; } .spell.gauge > b > span:not(.hp, .sc) { order: 3; width: 100%; text-align: center; font-size: 19px; line-height: 1.1; } .spell.gauge .hp img { width: 41px; height: 41px; } .spell.gauge .hp em { font-size: 25px; } .spell.gauge .sc img { width: 36px; height: 36px; } .spell.gauge .sc em { font-size: 22px; }
-  .spell.gauge.self { left: 8px; bottom: calc(88px + var(--safe-b)); } .spell.gauge.self > b { width: auto; } .spell.gauge.self .hp img { width: 58px; height: 58px; } .spell.gauge.self .hp em { font-size: 34px; } .spell.gauge.self .sc { display: none; }
+  .spell.gauge.self { left: 8px; bottom: calc(46px + var(--safe-b)); } .spell.gauge.self > b { width: auto; flex-flow: column; gap: 0; } .spell.gauge.self .hp img { width: 58px; height: 58px; } .spell.gauge.self .hp em { font-size: 34px; } .spell.gauge.self .sc img { width: 42px; height: 42px; } .spell.gauge.self .sc em { font-size: 25px; }
   .spell.acts:not(.mid), .spell.acts.mid { right: auto; bottom: calc(18px + var(--safe-b)); } .spell.acts .btn { min-width: 116px; }
 }
 @media (max-height: 480px) {

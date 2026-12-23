@@ -43,7 +43,7 @@ async function preheat() {
   const d = new Scene(), rt = new WebGLRenderTarget(1, 1), D = () => new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: 2 }); d.add(sun.clone(), new HemisphereLight(), new Mesh(g, D()), new InstancedMesh(g, D(), 1)); r.setRenderTarget(rt); const b = r.compileAsync(d, cam); r.setRenderTarget(null); await Promise.all([a, b]); rt.dispose();
 }
 export class Island {
-  constructor() { this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, .5, 420); this.walkers = new Set(); this.fx = []; this.doors = {}; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.zoom = new Spring(1, 7); this.ray = new Raycaster(); this.nightWant = null; this.night = new Spring(0, 1.2); }
+  constructor() { this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, .5, 420); this.walkers = new Set(); this.fx = []; this.doors = {}; this.view(); this.ray = new Raycaster(); this.nightWant = null; this.night = new Spring(0, 1.2); }
   async load(onStep) {
     initLook(); const warm = preheat(), data = Promise.all([loadKit(), loadMat()]); wake(); await data; growAll(); onStep?.(.5);
     const fixed = [...L.buildings, ...L.items.map(([n, x, z, r = 0, s = 1]) => ({ n, x, z, r, s }))];
@@ -95,17 +95,34 @@ export class Island {
   dens() { const f = this.far; for (const c of this.crowds) c.low(this.leafK * (f ? .72 : 1)); for (const g of this.grass) g.geometry.instanceCount = Math.ceil(g.full * this.grassK * (f ? .5 : 1)); }
   add(w) { this.walkers.add(w); this.scene.add(w.root); return w; }
   drop(w) { this.walkers.delete(w); this.scene.remove(w.root); }
-  // —— 镜头：平时跟人；shot 是临时机位，用 shotK 在两者间过渡，随时能打断 ——
-  framing() { const a = stage.w / stage.h; const base = a < .8 ? 25 : a < 1.2 ? 27 : 28.5; return base * (stage.h < 480 ? .8 : 1) * this.zoom.x; }
+  // —— 镜头：只有一个，连着走。zoom 是离人的远近（取对数，0 = 平常，near ~ far）；越远越俯、越往 look 靠；wide 装得下五间屋，far 装得下全岛。
+  // shot 是演出用的临时机位，用 mix 过渡，随时能打断 ——
+  view() { this.shot = null; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.k0 = 0; this.over = 0; this.dist = 28; this.pose = {}; this.free = { yaw: 0 }; this.at = null; this.held = this.home = false; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.look = [new Spring(HOME[0], 5), new Spring(HOME[1], 5)]; this.zoom = new Spring(0, 7); }
+  lens() { const a = stage.w / stage.h, t = this.tan = Math.tan(this.cam.fov * Math.PI / 360), was = this.zoom.t / this.far; this.base = (a < .8 ? 25 : a < 1.2 ? 27 : 28.5) * (stage.h < 480 ? .8 : 1); this.near = Math.log(.55); this.far = Math.log(Math.max(88, 24.5 / (t * a)) / this.base); this.wide = Math.log(Math.max(88, 16.5 / (t * a)) / this.base); if (was > .5) this.zoom.set(was * this.far); }
+  unit(D = this.dist) { return 2 * this.tan * D / stage.h; }   // 一个像素在地上有多长
   // 从镜头此刻的位置出发，去 shot（固定机位）或回到跟随；随时可以改主意
   fly(shot, dur = 1.2, e = ease.inOut) { this.shot = { ...(this.shot || {}), ...shot }; return this.blend(1, dur, e); }
   land(dur = 1.2, e = ease.inOut) { return this.blend(0, dur, e); }
-  jump(shot) { this.moveCam?.stop(); this.shot = shot; this.toShot = 1; this.from = null; this.shotK = 1; }
-  blend(to, dur, e) { this.from = this.pose ? { ...this.pose } : null; this.toShot = to; this.moveCam?.stop(); this.mix = 0; const k0 = this.shotK; const t = this.moveCam = tween(dur, (k) => { this.mix = k; this.shotK = lerp(k0, to, k); if (k >= 1) this.from = null; }, { ease: e }); return t.then(() => t); }
+  jump(shot) { this.moveCam?.stop(); this.shot = shot; this.toShot = 1; this.from = null; this.mix = 1; }
+  blend(to, dur, e) { this.from = this.pose.dist ? { ...this.pose } : null; this.k0 = this.shotK; this.toShot = to; this.moveCam?.stop(); this.mix = 0; if (reduced()) { this.from = null; this.fade(); } const t = this.moveCam = tween(dur, (k) => { this.mix = k; if (k >= 1) this.from = null; }, { ease: e }); return t.then(() => t); }
+  fade() { stage.renderer.domElement.animate([{ opacity: 0 }, { opacity: 1 }], 260); }   // 减少动态：不飞，直接换过去淡入
+  // 拉远拉近到 z；at 是指着的屏幕点，俯瞰时那一点的地不动
+  zoomTo(z, w = 7, at = null) { this.zoom.w = w; this.zoom.t = clamp(z, this.near, this.far); this.home = false; this.at = at && [at[0] - stage.w / 2, at[1] - stage.h / 2]; }
+  whole(on) { this.zoomTo(on ? this.wide : 0, on ? 4.6 : 5.2); this.home = on; this.look.forEach((s, i) => { s.w = 4.6; if (on) s.t = HOME[i]; }); if (reduced()) { this.zoom.set(this.zoom.t); if (on) for (const s of this.look) s.set(s.t); this.fade(); } }
+  // 俯瞰时看得到哪儿：离中间最多偏多少
+  edge(i, slack) { const v = this.unit() * (i ? stage.h / 2 / Math.sin(1) : stage.w / 2); return Math.max(0, (i ? 17 : 24) - v * .86) + slack; }
+  pan(dx, dy) { const u = this.unit(); this.held = true; this.at = null; [-dx * u, -dy * u / Math.sin(this.pose.pitch)].forEach((d, i) => { const s = this.look[i], o = s.x - HOME[i], past = o * d > 0 ? Math.max(0, Math.abs(o) - this.edge(i, 5)) : 0; s.set(s.x + d / (1 + past)); }); }   // 过了边越拽越沉
+  glide(vx, vy) { const u = this.unit(); this.held = false; [-vx * u, -vy * u / Math.sin(this.pose.pitch)].forEach((v, i) => { const s = this.look[i], e = this.edge(i, 5); s.w = 4; s.v = v; s.t = HOME[i] + clamp(s.x + v / 4 - HOME[i], -e, e); }); }
   camera(dt) {
-    const f = this.focus, h = this.hero; if (h) { f[0].t = h.x + h.vx * .32; f[1].t = h.y.x; f[2].t = h.z + h.vz * .28; } for (const s of f) s.step(dt); this.zoom.step(dt);
-    const A = this.from, B = this.toShot ? this.shot : { x: f[0].x, y: f[1].x + .5, z: f[2].x - .2, dist: this.framing(), pitch: .80, yaw: 0 }, P = this.pose = {}, k = A ? this.mix : 1;
-    for (const q of ['x', 'y', 'z', 'pitch', 'yaw']) P[q] = A ? lerp(A[q], B[q], k) : B[q]; P.dist = A ? Math.exp(lerp(Math.log(A.dist), Math.log(B.dist), k)) : B.dist;
+    const f = this.focus, l = this.look, Z = this.zoom, h = this.hero, P = this.pose; if (h) { f[0].t = h.x + h.vx * .32; f[1].t = h.y.x; f[2].t = h.z + h.vz * .28; } for (const s of f) s.step(dt);
+    const u0 = this.unit(); Z.step(dt); const near = clamp(Z.x / this.near), out = Math.max(0, Z.x / this.far), D0 = this.dist = this.base * Math.exp(Z.x), o = this.over = smooth(.25, .68, out), du = u0 - this.unit();
+    if (o <= 0) l.forEach((s, i) => { s.set(f[i * 2].x); if (this.home) s.t = HOME[i]; }); else for (let i = 0; i < 2; i++) {
+      const s = l[i]; if (this.at && du) { const d = this.at[i] * du * (i ? 1.2 : 1); s.x += d; s.t += d; }
+      if (!this.held && Math.abs(Z.x - Z.t) > .004) { const e = this.edge(i, 0); s.t = HOME[i] + clamp(s.t - HOME[i], -e, e); } if (!this.held) s.step(dt);
+    }
+    const F = this.free; F.x = lerp(f[0].x, l[0].x, o); F.y = lerp(f[1].x + .5, 0, o); F.z = lerp(f[2].x - .2, l[1].x, o); F.dist = D0; F.pitch = .80 - .20 * smooth(0, 1, near) + .18 * smooth(0, 1, out);
+    const A = this.from, B = this.toShot ? this.shot : F, k = A ? this.mix : 1; this.shotK = Math.max(o, lerp(this.k0, this.toShot, this.mix));
+    for (const q of AXES) P[q] = A ? lerp(A[q], B[q], k) : B[q]; P.dist = A ? Math.exp(lerp(Math.log(A.dist), Math.log(B.dist), k)) : B.dist;
     const { x, y, z, pitch, yaw, dist: D } = P;
     U.uFocus.value.set(x, y, z); U.uBend.value = .0022 * (1 - smooth(34, 80, D)); U.uFogRange.value.set(D + 46, D + 170);
     this.cam.position.set(x + Math.sin(yaw) * Math.cos(pitch) * D, y + Math.sin(pitch) * D, z + Math.cos(yaw) * Math.cos(pitch) * D); this.cam.lookAt(x, y, z); this.camY = this.cam.position.y; const far = D > 58; stage.view(far ? 1 : 0); if (far !== this.far) { this.far = far; for (const f of this.lods) f(far); this.dens(); } this.cam.updateMatrixWorld();
@@ -115,28 +132,55 @@ export class Island {
     this.sun.color.set(0xfff0d0).lerp(C1, k); this.sun.intensity = lerp(2.6, .62, k); this.sky.color.set(0xcfeeff).lerp(C2, k); this.sky.groundColor.set(0xd8c79a).lerp(C3, k); this.sky.intensity = lerp(1.85, .95, k); U.uFog.value.set(0x8fdfe9).lerp(C4, k); U.uRim.value.set(0xfff2cf).lerp(C5, k); stage.renderer.setClearColor(U.uFog.value, 1);
     U.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity); U.uSkyC.value.copy(this.sky.color).multiplyScalar(this.sky.intensity); U.uGrdC.value.copy(this.sky.groundColor).multiplyScalar(this.sky.intensity); U.uShadeMat.value = this.sun.shadow.matrix;
   }
-  update(dt, t) { U.uTime.value = t; this.light(dt); this.logic?.(dt, t); this.camera(dt); this.see(); for (const f of this.fx) f(dt, t); }
-  resize(w, h) { this.cam.aspect = w / h; this.cam.fov = w < h ? 27 : 24; this.cam.updateProjectionMatrix(); }
+  update(dt, t) { U.uTime.value = t; this.light(dt); this.logic?.(dt, t); this.camera(dt); this.after?.(dt, t); this.see(); for (const f of this.fx) f(dt, t); }
+  resize(w, h) { this.cam.aspect = w / h; this.cam.fov = w < h ? 27 : 24; this.cam.updateProjectionMatrix(); this.lens(); }
   render(r) { U.uIsle.value = 1; r.render(this.scene, this.cam); U.uIsle.value = 0; this.shadeDue = false; }
   // 只画看得见的树；挡在镜头和小人之间的，叶子化开
   see() { const h = this.hero, f = this.shotK < .3 && h; if (h) U.uHero.value.set(h.x, h.y.x + .55 + bendY(h.x, h.z), h.z); if (!f) U.uHero.value.y -= 60; const fr = frustumOf(this.cam); for (const c of this.crowds) this.shadeDue ? c.all() : c.cull(fr, bendY, this.cam.position, f ? U.uHero.value : null); }
   // 屏幕点 → 地面；世界点 → 屏幕
+  aim(px, py) { this.ray.setFromCamera(AT.set(px / stage.w * 2 - 1, 1 - py / stage.h * 2), this.cam); return this.ray.ray; }
   pick(px, py) {
-    this.ray.setFromCamera(new Vector2(px / stage.w * 2 - 1, 1 - py / stage.h * 2), this.cam); const o = this.ray.ray.origin, d = this.ray.ray.direction; let t = 0;
-    for (let i = 0; i < 160; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, g = height(x, z) + bendY(x, z), e = y - Math.max(g, WATER); if (e < .02) return [x, z]; t += Math.max(.03, e * .7); } return null;
+    const { origin: o, direction: d } = this.aim(px, py); let t = 0;
+    for (let i = 0; i < 160; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, g = height(x, z) + bendY(x, z), e = y - Math.max(g, WATER); if (e < .02) return [x, z]; t += Math.max(.03, e * .7); }
+    t = -o.y / Math.min(d.y, -.05); return [o.x + d.x * t, o.z + d.z * t];
   }
-  hit(px, py) { // 点到哪栋房子
-    this.ray.setFromCamera(new Vector2(px / stage.w * 2 - 1, 1 - py / stage.h * 2), this.cam); let best = null, bd = 1e9;
-    for (const b of L.buildings) { const p = kit.get(b.n), s = b.s || 1, h = p.hi[1] * s, c = V3(b.x, b.y + h * .42 + bendY(b.x, b.z), b.z), r = Math.max(p.hi[0], h * .5) * s * .82, d = this.ray.ray.distanceToPoint(c); if (d < r && c.distanceTo(this.cam.position) < bd) { bd = c.distanceTo(this.cam.position); best = b.id; } } return best;
+  // 五间屋的外形：量点没点到用它，被看着的时候也是它亮
+  houses() { return this.shells ||= L.buildings.map((b) => { const m = new Mesh(geo(b.n), glowMat()), a = m.a = new Spring(0, 11); m.position.set(b.x, b.y, b.z); m.rotation.y = b.r; m.scale.setScalar(b.s || 1); m.visible = false; m.renderOrder = 2; m.name = b.id; m.solid = blocks(kit.get(b.n)); this.scene.add(m); this.fx.push((dt) => { m.material.uniforms.a.value = a.step(dt); m.visible = a.x > .01; }); return m; }); }
+  // 点到哪栋房子：对着真正的外形量；手指粗，四周多探 slack 像素
+  hit(px, py, slack = 0) {
+    let best = null, bd = 1e9;
+    for (let i = 0; i < (slack ? 5 : 1) && !best; i++) {
+      const { origin: o, direction: d } = this.aim(px + (i % 2 ? slack * (i - 2) : 0), py + (i && i % 2 === 0 ? slack * (i - 3) : 0));
+      for (const m of this.houses()) { const p = m.position, k = m.scale.x, c = Math.cos(m.rotation.y), n = Math.sin(m.rotation.y), x = (o.x - p.x) / k, y = (o.y - p.y - bendY(p.x, p.z)) / k, z = (o.z - p.z) / k, t = m.solid(x * c - z * n, y, x * n + z * c, d.x * c - d.z * n, d.y, d.x * n + d.z * c) * k; if (t < bd) { bd = t; best = m.name; } }
+    } return best;
   }
-  // 点哪儿，哪儿落一圈涟漪，走到就收
-  mark(x, z) {
-    if (!this.spotM) { this.spotM = new Mesh(new PlaneGeometry(1.5, 1.5, 6, 6).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: { ...U, a: { value: 0 }, g: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv * 2. - 1.; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: `${FRAG}\nvarying vec2 q; uniform float a, g; void main(){ float l = length(q), r = .42 * g, e = smoothstep(.09, .055, abs(l - r)); float o = smoothstep(.05, .02, abs(l - r - .30 * fract(uTime * .9))) * (1. - fract(uTime * .9)) * step(.9, g); gl_FragColor = vec4(1., .97, .86, a * (e * .95 + o * .6)); }` })); this.spotM.renderOrder = 1; this.scene.add(this.spotM); this.spotA = new Spring(0, 12); this.spotG = new Spring(0, 9);
-      this.fx.push((dt) => { const h = this.hero; if (h && !h.path.length) this.spotA.t = 0; const u = this.spotM.material.uniforms; u.a.value = this.spotA.step(dt); u.g.value = this.spotG.step(dt); this.spotM.visible = u.a.value > .01; }); }
-    this.spotM.position.set(x, floorY(x, z) + .03, z); this.spotG.set(.1).t = 1; this.spotG.v = 14; this.spotA.set(.2).t = 1;
+  // 房子知道有人在看它：亮一点，门开一条缝
+  glow(id) { if (this.lit === id) return; this.lit = id; for (const m of this.houses()) { const on = m.name === id, d = this.doors[m.name].a; m.a.t = on ? 1 : 0; if (d.t < 1) d.t = on ? .5 : 0; } }
+  // 点哪儿，哪儿落一圈涟漪，走到就收；hint 是给新来的人看的，一圈一圈往外荡
+  mark(x, z) { const r = this.spot ||= this.ring(() => !this.hero?.path.length); r.put(x, z); }
+  hint(x, z) { const r = this.lure ||= this.ring(() => false); if (x === undefined) r.A.t = 0; else r.put(x, z); }
+  ring(over) {
+    const m = new Mesh(new PlaneGeometry(1.5, 1.5, 6, 6).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: { ...U, a: { value: 0 }, g: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv * 2. - 1.; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: `${FRAG}\nvarying vec2 q; uniform float a, g; void main(){ float l = length(q), r = .42 * g, e = smoothstep(.09, .055, abs(l - r)); float o = smoothstep(.05, .02, abs(l - r - .30 * fract(uTime * .9))) * (1. - fract(uTime * .9)) * step(.9, g); gl_FragColor = vec4(1., .97, .86, a * (e * .95 + o * .6)); }` }));
+    m.renderOrder = 1; this.scene.add(m); const A = new Spring(0, 12), G = new Spring(0, 9), u = m.material.uniforms;
+    this.fx.push((dt) => { if (over()) A.t = 0; u.a.value = A.step(dt); u.g.value = G.step(dt); m.visible = A.x > .01; if (m.visible) m.scale.setScalar(Math.max(1, this.pose.dist / 42)); });
+    return { A, put(x, z) { m.position.set(x, floorY(x, z) + .03, z); G.set(.1).t = 1; G.v = 14; A.set(.2).t = 1; } };
   }
-  screen(x, y, z) { const v = V3(x, y + bendY(x, z), z).project(this.cam); return [(v.x + 1) / 2 * stage.w, (1 - v.y) / 2 * stage.h, v.z < 1]; }
+  screen(x, y, z) { const v = AT3.set(x, y + bendY(x, z), z).project(this.cam); return [(v.x + 1) / 2 * stage.w, (1 - v.y) / 2 * stage.h, v.z < 1]; }
 }
+const HOME = [1, -.5], AXES = ['x', 'y', 'z', 'pitch', 'yaw'], AT = new Vector2(), AT3 = new Vector3();
+// 把零件的表面记成一格一格的小方块，射线一格格走过去问：比逐个三角形量快上千倍
+function blocks({ pos, idx, lo, hi }) {
+  const N = 30, g = new Uint8Array(N ** 3), k = [0, 1, 2].map((i) => N / (hi[i] - lo[i] + .02)), at = (x, y, z) => { const a = (x - lo[0] + .01) * k[0] | 0, b = (y - lo[1] + .01) * k[1] | 0, c = (z - lo[2] + .01) * k[2] | 0; return a < 0 || b < 0 || c < 0 || a >= N || b >= N || c >= N ? -1 : (b * N + c) * N + a; }, w = .5 / Math.max(...k);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, L = Math.max(Math.hypot(pos[a] - pos[b], pos[a + 1] - pos[b + 1], pos[a + 2] - pos[b + 2]), Math.hypot(pos[a] - pos[c], pos[a + 1] - pos[c + 1], pos[a + 2] - pos[c + 2])), n = Math.ceil(L / w / 1.6) || 1;
+    for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const p = u / n, q = v / n, r = 1 - p - q, e = at(pos[a] * r + pos[b] * p + pos[c] * q, pos[a + 1] * r + pos[b + 1] * p + pos[c + 1] * q, pos[a + 2] * r + pos[b + 2] * p + pos[c + 2] * q); if (e >= 0) g[e] = 1; }
+  }
+  return (x, y, z, dx, dy, dz) => {
+    const slab = (o, d, i) => { const p = (lo[i] - o) / (d || 1e-9), q = (hi[i] - o) / (d || 1e-9); t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }; let t0 = 0, t1 = 1e9; slab(x, dx, 0); slab(y, dy, 1); slab(z, dz, 2);
+    for (let t = t0; t < t1; t += w) { const e = at(x + dx * t, y + dy * t, z + dz * t); if (e >= 0 && g[e]) return t; } return Infinity;
+  };
+}
+const glowMat = () => new ShaderMaterial({ uniforms: { ...U, a: { value: 0 } }, transparent: true, depthWrite: false, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: `${VERT}\nvarying vec3 n, e; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; n = normalize(mat3(modelMatrix) * normal.xyz); e = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: 'varying vec3 n, e; uniform float a; void main(){ gl_FragColor = vec4(vec3(1., .82, .48) * a * (.07 + .26 * pow(1. - max(dot(normalize(n), normalize(e)), 0.), 2.)), 1.); }' });
 const C1 = new Color(0x8fb2ff), C2 = new Color(0x4a63b8), C3 = new Color(0x27324f), C4 = new Color(0x0f2f55), C5 = new Color(0x7fa2ff);
 export const CLOUD = { value: 1 }; let cm;
 const cloudMat = () => (cm ||= cartoon({ key: 'cloud', grain: false, rim: false, uniforms: { uCloud: CLOUD }, fragmentHead: 'uniform float uCloud;', color: 'diffuseColor.rgb = mix(vec3(.66, .79, 1.), vec3(1., .995, .98), smoothstep(-1.1, .75, vO.y + (texture2D(uNoise, vO.xz * .11).r - .5) * 1.6)); hdGlow = .62 * (1. - uNight * .8); { float hd = length(vW - cameraPosition), fz = texture2D(uNoise, vO.xy * .23 + vO.z * .17).r - .5, ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(8., 34., hd) * uCloud * smoothstep(.02, .60, dot(normalize(vNormal), normalize(vViewPosition)) + fz * .9) < ign) discard; }' }));

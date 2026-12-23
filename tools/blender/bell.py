@@ -239,9 +239,10 @@ def mesh():
         else: a.K[i] = np.array(a.K[i]) * .80
     t = Part('tray'); W, D, tilt = .80, 1.02, .46; M = R3(x=tilt)   # 牌斜靠在上面，前沿一道挡板
     def slab(*x, **k): q = Part('q'); q.box(*x, **k); q.V = [M @ v for v in q.V]; t.put(q)
-    for i in range(3): slab(((i - 1) * W / 3, 0, -.035), (W / 3 - .014, D, .055), ('wood3', 'crate', 'wood3')[i], r=.016, var=.16)
-    slab((0, -D / 2 - .012, .015), (W + .09, .07, .16), 'crate2', r=.026, var=.12); slab((0, D / 2 - .02, -.03), (W + .07, .07, .10), 'crate2', r=.022, var=.12); [slab((s * (W / 2 + .012), 0, -.03), (.05, D + .02, .10), 'crate2', r=.018, var=.12) for s in (-1, 1)]
-    for s in (-1, 1): slab((s * (W / 2 - .02), -D / 2 - .05, .02), (.035, .02, .035), 'gold', r=.012); t.box((s * .30, D / 2 * math.cos(tilt) - .10, D / 4 * math.sin(tilt) - .20), (.08, .08, D / 2 * math.sin(tilt) + .10), 'wood', r=.02)
+    # 空着的时候要不抢眼：洗白的细木架，中间是空的
+    [slab((s * W * .30, -D * .235, -.03), (.075, D * .53, .05), 'drift', r=.022, var=.06) for s in (-1, 1)]; slab((0, .03, -.03), (W * .6 + .13, .085, .055), 'drift', r=.026, var=.06)
+    slab((0, -D / 2 - .012, .015), (W + .09, .07, .16), 'drift', r=.03, var=.08)
+    for s in (-1, 1): slab((s * (W / 2 - .02), -D / 2 - .05, .02), (.035, .02, .035), 'gold', r=.012); t.box((s * W * .30, .085, -.175), (.06, .06, .27), 'drift2', r=.018)
     lo = min(v.z for v in t.V); t.V = [v - Vector((0, 0, lo)) for v in t.V]; print('架子抬高', -lo)
     for p in (h, a, t): p.smooth_ao(48, .5 if p is not a else .35, ground=p is t); print(p.name, len(p.V), len(p.F))
     export([h, a, t], os.path.join(DST, 'bell.bin'))

@@ -1,10 +1,10 @@
 /* bell 自己的界面样式：选择器都以 .bell 开头，公共的在 ui/style.css */
 .bell-n > b { transform: translate(-50%, -50%) scale(.3) !important; font: 700 42px/1 Kreon, serif; color: #fff8e6; text-shadow: 0 0 2px #4a200c, 0 2px 0 #4a200c, 0 3px 6px #2a1206, 0 0 10px #2a1206cc; } .bell-n.on > b { transform: translate(-50%, -50%) !important; } .bell-n.mine > b { font-size: 60px; } .bell-n.zero > b { opacity: .45; }
-.bell-tag.gauge > b { font-size: 1.14em; } .bell-tag.gauge.turn > b { scale: 1.1; }
-.bell-n, .bell-tag { transition: opacity .16s; } .bell-hush .bell-n:not(.mine), .bell-hush .bell-tag { opacity: 0; }
+.bell-tag.gauge > b { font-size: 1.42em; } .bell-tag.gauge.turn > b { scale: 1.1; }
+.bell-n, .bell-tag { transition: opacity .16s; } .bell-n.hush, .bell-tag.hush { opacity: 0; }
 /* 横幅会压在金色的铃上，字要带深色描边才看得清 */
 .bell-on .won { color: #fff8e6; text-shadow: 0 0 3px #4a200c, 0 0 3px #4a200c, 0 3px 0 #6e3310, 0 5px 14px #2a1206, 0 0 26px #2a1206; }
-.bell-count { left: 0; top: 0; font: 700 96px/1 Kreon, serif; color: #fff6dc; text-shadow: 0 4px 0 #a4510f, 0 8px 22px #3a1604cc; pointer-events: none; } .bell-count > b { display: block; transform: translate(-50%, -50%); }
+.bell-count { left: 0; top: 0; font: 700 54px/1 Kreon, serif; color: #fff6dc; text-shadow: 0 0 3px #4a200c, 0 0 3px #4a200c, 0 3px 0 #4a200c, 0 4px 9px #2a1206; pointer-events: none; } .bell-count > b { display: block; transform: translate(-50%, -50%); }
 .bell-best { left: 50%; top: calc(62vh + clamp(52px, 8vw, 104px)); translate: -50% 12px; opacity: 0; font-size: 1.25em; color: #fff3d9; text-shadow: 0 0 3px #2a1206, 0 1px 3px #2a1206, 0 0 8px #2a1206, 0 0 16px #2a1206; white-space: nowrap; transition: opacity .3s, translate .6s var(--spring); } .bell-best.on { opacity: 1; translate: -50% 0; } .bell-best b { font: 700 1.5em/1 Kreon, serif; color: #ffe07a; margin: 0 .15em; }
-@media (max-width: 600px) and (orientation: portrait) { .bell-n > b { font-size: 32px; } .bell-n.mine > b { font-size: 52px; } .bell-tag.gauge > b { font-size: 1em; } .bell-count { font-size: 84px; } .bell-on .won { top: 41vh; } .bell-best { top: calc(41vh + 62px); } .bell-on .acts.mid { bottom: calc(29vh + var(--safe-b)); } }
-@media (max-height: 480px) { .bell-n > b { font-size: 26px; } .bell-n.mine > b { font-size: 38px; } .bell-count { font-size: 60px; } .bell-tag.gauge > b { font-size: .86em; } .bell-best { top: calc(58vh + 48px); font-size: 1em; } .bell-on .acts.mid { gap: 10px; } .bell-on .acts.mid .btn { min-width: 118px; } }
+@media (max-width: 600px) and (orientation: portrait) { .bell-n > b { font-size: 32px; } .bell-n.mine > b { font-size: 52px; } .bell-tag.gauge > b { font-size: 1.3em; } .bell-count { font-size: 38px; } .bell-on .won { top: 41vh; } .bell-best { top: calc(41vh + 62px); } .bell-on .acts.mid { bottom: calc(29vh + var(--safe-b)); } }
+@media (max-height: 480px) { .bell-n > b { font-size: 26px; } .bell-n.mine > b { font-size: 38px; } .bell-count { font-size: 28px; } .bell-tag.gauge > b { font-size: 1.16em; } .bell-best { top: calc(58vh + 48px); font-size: 1em; } .bell-on .acts.mid { gap: 10px; } .bell-on .acts.mid .btn { min-width: 118px; } }

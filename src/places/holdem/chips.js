@@ -47,10 +47,10 @@ export class Chips {
   // 一堆：at(i, 全部) → { x, y, z }；value 是账面上的钱
   pile(at, rich = false) { return { list: [], at, rich, value: 0 }; }
   clear(pile) { for (const c of [...pile.list]) this.drop(c); pile.value = 0; }
-  spot(c) { const s = c.pile.at(c.pile.list.indexOf(c), c.pile.list), h = hash(c.seed) - .5, g = hash(c.seed + 7) - .5; return { p: P.set(s.x + h * .022, s.y, s.z + g * .022).clone(), yaw: s.yaw ?? hash(c.seed + 3) * 6.28 }; }
+  spot(c) { const s = c.pile.at(c.pile.list.indexOf(c), c.pile.list), h = hash(c.seed) - .5, g = hash(c.seed + 7) - .5; return { p: P.set(s.x + h * .022, s.y, s.z + g * .022).clone(), yaw: s.yaw ?? hash(c.seed + 3) * 6.28, k: s.k ?? 1 }; }
   // 立刻摆成这个数
   set(pile, value) { this.clear(pile); pile.value = value; for (const d of change(value, pile.rich)) { const c = this.make(d, P.set(0, 0, 0), pile); pile.list.push(c); } this.lay(pile); }
-  lay(pile) { for (const c of pile.list) { c.job = null; const s = this.spot(c); c.p.copy(s.p); c.q.setFromAxisAngle(UP, s.yaw); c.k = 1; } this.dirty = true; }
+  lay(pile) { for (const c of pile.list) { c.job = null; const s = this.spot(c); c.p.copy(s.p); c.q.setFromAxisAngle(UP, s.yaw); c.k = s.k; } this.dirty = true; }
   // 换零：多退少补，动得越少越好
   even(pile, value, dur = .3) {
     pile.value = value; const want = change(value, pile.rich), have = [...pile.list], keep = [], n = [0, 0, 0, 0, 0]; for (const d of want) n[d]++;
@@ -61,8 +61,8 @@ export class Chips {
   // 让这些筹码各自去自己的位置
   go(list, { dur = .46, gap = .028, arc = .1, quiet = false, soft = false, line = false, delay = 0 } = {}) {
     if (!list.length) return Promise.resolve(); if (reduced()) { dur = Math.min(dur, .16); gap = 0; } const job = {}, all = dur + gap * (list.length - 1), E = soft ? ease.inOut : (t) => 1 - Math.pow(1 - t, 2.6);
-    const from = list.map((c) => { c.job = job; const s = this.spot(c); let y1 = s.yaw; Q.setFromAxisAngle(UP, y1); return { p: c.p.clone(), q: c.q.clone(), k: c.k, to: s.p, tq: Q.clone(), done: false }; });
-    return tween(all, (_, k) => { const T = k * all; list.forEach((c, j) => { const f = from[j]; if (c.job !== job || f.done) return; const u = clamp((T - j * gap) / dur), e = E(u); c.p.lerpVectors(f.p, f.to, e); c.p.y = f.p.y + (f.to.y - f.p.y) * (soft || line ? e : ease.inOut(u)) + Math.sin(Math.PI * Math.min(1, u * 1.05)) * arc * (u < 1 ? 1 : 0); c.q.slerpQuaternions(f.q, f.tq, e); c.k = f.k + (1 - f.k) * e; if (u >= 1) { f.done = true; if (!quiet) this.sound?.(j, list.length); } }); this.dirty = true; }, { ease: ease.linear, delay });
+    const from = list.map((c) => { c.job = job; const s = this.spot(c); let y1 = s.yaw; Q.setFromAxisAngle(UP, y1); return { p: c.p.clone(), q: c.q.clone(), k: c.k, to: s.p, tk: s.k, tq: Q.clone(), done: false }; });
+    return tween(all, (_, k) => { const T = k * all; list.forEach((c, j) => { const f = from[j]; if (c.job !== job || f.done) return; const u = clamp((T - j * gap) / dur), e = E(u); c.p.lerpVectors(f.p, f.to, e); c.p.y = f.p.y + (f.to.y - f.p.y) * (soft || line ? e : ease.inOut(u)) + Math.sin(Math.PI * Math.min(1, u * 1.05)) * arc * (u < 1 ? 1 : 0); c.q.slerpQuaternions(f.q, f.tq, e); c.k = f.k + (f.tk - f.k) * e; if (u >= 1) { f.done = true; if (!quiet) this.sound?.(j, list.length); } }); this.dirty = true; }, { ease: ease.linear, delay });
   }
   // 从一堆推到另一堆：先拿现成的，不够就换；到了以后原来那堆自己理齐
   move(a, b, x, opt = {}) {

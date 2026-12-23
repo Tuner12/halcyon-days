@@ -13,13 +13,13 @@ function paper(c, ink, tint) {
   c.strokeStyle = ink; c.lineWidth = 7; c.beginPath(); c.roundRect(20, 20, W - 40, H - 40, 20); c.stroke(); c.lineWidth = 2.5; c.globalAlpha = .55; c.beginPath(); c.roundRect(33, 33, W - 66, H - 66, 12); c.stroke(); c.globalAlpha = 1;
   c.fillStyle = ink; for (const [x, y] of [[52, 52], [W - 52, 52], [52, H - 52], [W - 52, H - 52]]) { c.beginPath(); c.moveTo(x, y - 11); c.lineTo(x + 9, y); c.lineTo(x, y + 11); c.lineTo(x - 9, y); c.fill(); }
 }
-// 词写成一两行，尽量大
-function words(c, text, x, y, w, max, col) {
-  const a = [...text], ascii = /^[\x20-\x7e]+/.test(text) && a.length > 3, L = a.length <= 3 || ascii ? [text] : [a.slice(0, Math.ceil(a.length / 2)).join(''), a.slice(Math.ceil(a.length / 2)).join('')]; let s = max; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = () => { c.font = `700 ${s}px "LXGW WenKai", "Kaiti SC", serif`; }; f(); while (Math.max(...L.map((t) => c.measureText(t).width)) > w && s > 30) { s -= 3; f(); }
+// 词写成一两行，三个字的竖着写，尽量大
+function words(c, text, x, y, w, max, col, tall) {
+  const a = [...text], ascii = /^[\x20-\x7e]+/.test(text) && a.length > 3, up = tall && a.length === 3 && !/[\x20-\x7e]/.test(text), L = up ? a : a.length <= 3 || ascii ? [text] : [a.slice(0, Math.ceil(a.length / 2)).join(''), a.slice(Math.ceil(a.length / 2)).join('')]; let s = up ? 102 : max; if (up) y -= 26; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = () => { c.font = `700 ${s}px "LXGW WenKai", "Kaiti SC", serif`; }; f(); while (Math.max(...L.map((t) => c.measureText(t).width)) > w && s > 30) { s -= 3; f(); }
   c.fillStyle = col; L.forEach((t, i) => c.fillText(t, x, y + (i - (L.length - 1) / 2) * s * 1.14));
 }
 const TEAL = '#2f7f78', RED = '#c9402f', PLUM = '#4a3b68';
-export const wordTex = (word) => keep('w' + word, () => toTex(canvas(W, H, (c) => { if (word) { paper(c, TEAL, '#f1e6cb'); words(c, word, W / 2, H / 2 + 6, W - 84, 116, '#4a2c17'); } else { paper(c, '#a99c8c', '#ece5d8'); c.setLineDash([16, 13]); c.lineWidth = 6; c.strokeStyle = '#b6aa9a'; c.beginPath(); c.roundRect(76, 128, W - 152, 176, 22); c.stroke(); c.setLineDash([]); words(c, '白板', W / 2, 374, 230, 84, '#7c6f62'); } })));
+export const wordTex = (word) => keep('w' + word, () => toTex(canvas(W, H, (c) => { if (word) { paper(c, TEAL, '#f1e6cb'); words(c, word, W / 2, H / 2 + 6, W - 84, 116, '#4a2c17', 1); } else { paper(c, '#a99c8c', '#ece5d8'); c.setLineDash([16, 13]); c.lineWidth = 6; c.strokeStyle = '#b6aa9a'; c.beginPath(); c.roundRect(76, 128, W - 152, 176, 22); c.stroke(); c.setLineDash([]); words(c, '白板', W / 2, 374, 230, 84, '#7c6f62'); } })));
 function badge(c, role) {
   if (role === 'spy') { c.drawImage(pics.mask, 34, 128, W - 68, (W - 68) * pics.mask.height / pics.mask.width); words(c, '卧底', W / 2, 352, 260, 104, RED); }
   else if (role === 'civ') { c.drawImage(pics.cup, W / 2 - 112, 122, 224, 224 * pics.cup.height / pics.cup.width); words(c, '平民', W / 2, 352, 260, 104, TEAL); }
@@ -28,7 +28,7 @@ export const roleTex = (role) => (role === 'blank' ? wordTex('') : keep('r' + ro
 // 结算：词是主角，卧底整张换成红底并压一枚面具
 export const endTex = (word, role) => keep('e' + role + word, () => toTex(canvas(W, H, (c) => {
   if (role === 'spy') { c.beginPath(); c.roundRect(0, 0, W, H, 30); c.clip(); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e0604a'); g.addColorStop(1, '#b23627'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = '#ffd9a8'; c.lineWidth = 7; c.beginPath(); c.roundRect(20, 20, W - 40, H - 40, 20); c.stroke(); c.drawImage(pics.mask, 50, 52, W - 100, (W - 100) * pics.mask.height / pics.mask.width); words(c, word, W / 2, H * .62, W - 70, 124, '#fff6e2'); }
-  else if (role === 'blank') { paper(c, '#8d8072', '#e6dfd2'); words(c, '白板', W / 2, H / 2, W - 84, 116, '#7c6f62'); } else { paper(c, TEAL, '#f1e6cb'); words(c, word, W / 2, H / 2 + 6, W - 70, 124, '#4a2c17'); }
+  else if (role === 'blank') { paper(c, '#8d8072', '#e6dfd2'); words(c, '白板', W / 2, H / 2, W - 84, 116, '#7c6f62'); } else { paper(c, TEAL, '#f1e6cb'); words(c, word, W / 2, H / 2 + 6, W - 70, 124, '#4a2c17', 1); }
 })));
 // 旗面上贴脸；坐标取自半身像里脸的位置
 export const FACE = { tom: [.50, .30, .27], maggie: [.51, .37, .24], jorn: [.50, .26, .23], bard: [.51, .37, .25], karl: [.50, .33, .22], monk: [.50, .33, .26], knight: [.50, .28, .22], scholar: [.50, .35, .25] };
