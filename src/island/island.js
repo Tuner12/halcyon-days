@@ -2,49 +2,63 @@
 import { Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Mesh, Group, Vector3, Color, Raycaster, Vector2, PlaneGeometry, ShaderMaterial, AdditiveBlending } from 'three';
 import * as L from './layout.js';
 import { loadKit, kit, merge, mesh, geo } from '../core/kit.js';
-import { U, initLook, solidMat, bendY, cartoon, VERT, FRAG } from '../core/look.js';
-import { buildGround, groundMesh, seaMesh, height, landAt, pathAt, soilAt, WATER } from './ground.js';
+import { U, initLook, loadMat, solidMat, veilMat, bendY, cartoon, VERT, FRAG } from '../core/look.js';
+import { buildGround, inkMap, groundMesh, seaMesh, height, landAt, turfAt, pathAt, paveAt, soilAt, WATER } from './ground.js';
+import { paveStones } from './pave.js';
+import { growAll, Crowd, VARY, rng, frustumOf, grassPatches } from './flora.js';
+import { life } from './life.js';
 import { buildWalk, floorY, walkable, nearest } from './walk.js';
 import { Spring, AngleSpring, clamp, lerp, smooth, ease } from '../core/spring.js';
 import { stage, tween, quality, reduced } from '../core/stage.js';
 const V3 = (x, y, z) => new Vector3(x, y, z);
-const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 function scatterAll(fixed) {
-  const r = rng(20), out = [], solid = fixed.map((o) => { const p = kit.get(o.n), s = o.s || 1; return [o.x, o.z, L.SOFT.has(o.n) ? .5 : L.ROUND[o.n] ? L.ROUND[o.n] * s + .15 : Math.max(p.hi[0], p.hi[2], -p.lo[2]) * s * .92]; });
+  const r = rng(20), out = [], solid = fixed.map((o) => { const p = kit.get(o.n), s = o.s || 1, e = p ? p.box || [p.lo[0], p.hi[0], p.lo[2], p.hi[2]] : [0, .3, -.3, .3]; return [o.x, o.z, L.SOFT.has(o.n) ? .5 : L.ROUND[o.n] ? L.ROUND[o.n] * s + .15 : Math.max(e[1], e[3], -e[2]) * s * .92]; });
   const doors = L.buildings.map((b) => [b.x + Math.sin(b.r) * 2.6, b.z + Math.cos(b.r) * 2.6, 1.9]);
   for (const [n, count, [s0, s1], away, [c0, c1], gap] of L.scatter) {
     const mine = [], small = L.SOFT.has(n);
     for (let i = 0, k = 0; k < count && i < count * 40; i++) {
-      const x = (r() - .5) * 54, z = (r() - .5) * 42, d = landAt(x, z); if (d < c0 || d > c1 || pathAt(x, z) < away || soilAt(x, z) < .4) continue;
+      const x = (r() - .5) * 54, z = (r() - .5) * 42, d = small && n !== 'shell' && n !== 'rockB' ? turfAt(x, z) - .1 : landAt(x, z); if (d < c0 || d > c1 || pathAt(x, z) < away || soilAt(x, z) < .4) continue;
       const tree = n.startsWith('tree') || n === 'blossom'; if (solid.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + (tree ? .75 : small ? .1 : .4)) || doors.some(([a, b, q]) => Math.hypot(a - x, b - z) < q * (small ? .5 : 1)) || mine.some(([a, b]) => Math.hypot(a - x, b - z) < gap)) continue;
       if (tree && z > 4 && r() < .45) continue;
       mine.push([x, z]); out.push({ n, x, z, r: r() * 6.28, s: s0 + (s1 - s0) * r() }); k++; if (!small) solid.push([x, z, tree ? .9 : .4]);
     }
   }
+  for (const [cx, cz, R, n, k] of L.carpets) for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), q = R * Math.sqrt((i + r()) / n), x = cx + Math.cos(a) * q * 1.25, z = cz + Math.sin(a) * q * .9; if (turfAt(x, z) > 1 && pathAt(x, z) > .1 && !solid.some(([a, b, s]) => Math.hypot(a - x, b - z) < s + .1)) out.push({ n: r() < .12 ? 'flowerW' : k, x, z, r: r() * 6.28, s: .85 + .4 * r() }); }
   return out;
 }
+// 草丛落点：越靠路边、沙边越密，像修过的草皮边；石缝里也冒几根
+function lawnSpots(r, all) {
+  const out = [], hard = all.filter((o) => o.id || L.ROUND[o.n] > .9).map((o) => [o.x, o.z, (L.ROUND[o.n] || 1.5) * (o.s || 1)]);
+  for (let i = 0; i < 46000; i++) { const x = (r() - .5) * 54, z = (r() - .5) * 42, d = turfAt(x, z); if (d < .86 || soilAt(x, z) < .12) continue; const p = pathAt(x, z), edge = Math.max(1 - Math.abs(p - .10) / .16, 1 - Math.abs(d - 1.0) / .16); if (p < -.04 ? paveAt(x, z) < 0 || r() > .10 : r() > (edge > 0 ? 1 : .40)) continue; if (hard.some(([a, b, q]) => Math.abs(a - x) < q && Math.abs(b - z) < q && Math.hypot(a - x, b - z) < q)) continue; out.push([x, height(x, z), z, r()]); }
+  return out;
+}
+const CROWN = { bigtree: 'bigcrown', treehouse: 'housecrown' };   // 这两棵的叶子是另外长的
 export class Island {
   constructor() { this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, .5, 420); this.walkers = new Set(); this.fx = []; this.doors = {}; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.zoom = new Spring(1, 7); this.ray = new Raycaster(); this.nightWant = null; this.night = new Spring(0, 1.2); }
   async load(onStep) {
-    initLook(); await loadKit(); onStep?.(.5);
+    initLook(); await Promise.all([loadKit(), loadMat()]); growAll(); onStep?.(.5);
     const fixed = [...L.buildings, ...L.items.map(([n, x, z, r = 0, s = 1]) => ({ n, x, z, r, s }))];
     const lamps = []; for (const o of fixed) { if (o.n === 'lamp') lamps.push([o.x, o.z, 2.5, 1]); if (o.n === 'campfire') lamps.push([o.x, o.z, 3.4, 1.3]); if (o.n === 'lights') lamps.push([o.x, o.z, 2.8, .7]); if (o.n === 'bigtree') lamps.push([o.x, o.z, 4, .8]); if (o.id) lamps.push([o.x + Math.sin(o.r) * 1.9, o.z + Math.cos(o.r) * 1.9, 2.4, .8]); if (o.n.startsWith('cottage')) lamps.push([o.x, o.z + 1.2, 1.7, .6]); }
     buildGround(lamps);
-    const all = [...fixed, ...scatterAll(fixed)];
-    for (const o of all) { const wet = landAt(o.x, o.z) < 0; o.y = o.n === 'lily' ? WATER + .02 : o.n === 'boat' && wet ? WATER + .02 : o.n.startsWith('bridge') ? -.03 : o.n === 'pier' ? .02 : height(o.x, o.z) - (o.id ? .04 : .01); }
-    this.all = all; buildWalk(all);
-    // 静物按 12 格一块合并：看不见的块整块不画
-    const mat = solidMat(), soft = new Set(['grass', 'flowerY', 'flowerP', 'flowerW', 'shell', 'starfish', 'lily', 'rockB']), chunks = new Map();
-    for (const o of all) { const k = `${Math.floor(o.x / 12)},${Math.floor(o.z / 12)},${soft.has(o.n) ? 1 : 0}`; (chunks.get(k) || chunks.set(k, []).get(k)).push(o); }
+    const all = [...fixed, ...scatterAll(fixed)], at = (o, x, z) => [o.x + (x * Math.cos(o.r || 0) + z * Math.sin(o.r || 0)) * (o.s || 1), o.z + (-x * Math.sin(o.r || 0) + z * Math.cos(o.r || 0)) * (o.s || 1)], wets = [];
+    for (const o of all) { const d = landAt(o.x, o.z), wet = d < 0; o.y = o.n === 'lily' ? WATER + .02 : o.n === 'boat' && wet ? WATER + .02 : o.n.startsWith('bridge') ? -.03 : o.n === 'pier' ? .02 : height(o.x, o.z) - (o.id ? .04 : .01);
+      if (o.n === 'pier') for (const z of [-.2, 1.7, 3.6, 5.2]) for (const x of [-.85, .85]) wets.push([...at(o, x, z), .17]); if (d < .4 && o.n.startsWith('rock')) wets.push([o.x, o.z, (o.n === 'rockA' ? .5 : .2) * (o.s || 1)]); if (o.n === 'boat' && wet) for (const x of [-.6, -.2, .2, .6]) wets.push([...at(o, x, 0), .40 - Math.abs(x) * .25]); }
+    for (const o of all) if (o.n === 'falls') for (const x of [-.45, 0, .45]) wets.push([...at(o, x, 2.05), .34]); inkMap(wets); this.all = all; buildWalk(all);
+    // 静物按 12 格一块合并：看不见的块整块不画。伞和树冠会挡人，单独一类，挡住时化开
+    const mat = solidMat(), soft = new Set(['clover', 'tulip', 'reed', 'flowerY', 'flowerP', 'flowerW', 'shell', 'starfish', 'lily', 'rockB']), veil = new Set(['cafe', 'parasol']), chunks = new Map(), crowds = new Map(), r = rng(77);
+    for (const o of all) { const v = VARY[o.n]; if (v || o.n === 'treeC' || o.n === 'hedge') { const n = v ? v[Math.floor(r() * v.length)] : o.n; (crowds.get(n) || crowds.set(n, []).get(n)).push(o); continue; } if (CROWN[o.n]) crowds.set(CROWN[o.n], [...(crowds.get(CROWN[o.n]) || []), o]); const k = `${Math.floor(o.x / 12)},${Math.floor(o.z / 12)},${soft.has(o.n) ? 1 : veil.has(o.n) ? 2 : 0}`; (chunks.get(k) || chunks.set(k, []).get(k)).push(o); }
     this.world = new Group(); this.scene.add(this.world);
-    for (const [k, list] of chunks) { const m = new Mesh(merge(list), mat); m.castShadow = k.endsWith('0'); m.receiveShadow = true; m.matrixAutoUpdate = false; m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 3; this.world.add(m); }
+    const still = (g, m, cast) => { const o = new Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; this.world.add(o); return o; };
+    for (const [k, list] of chunks) { const m = still(merge(list), k.endsWith('2') ? veilMat() : mat, !k.endsWith('1')); m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 3; }
+    const sprigs = []; for (const g of paveStones(rng(5), sprigs)) still(g, mat, false);
+    this.crowds = [...crowds].map(([n, list]) => new Crowd(n, list, this.world, () => new Color().setHSL(.5, 0, .5).setRGB(.92 + r() * .16, .94 + r() * .12, .90 + r() * .16))); this.grass = grassPatches([...lawnSpots(rng(6), all), ...sprigs], this.world); this.shadeDue = true;
     this.ground = groundMesh(); this.sea = seaMesh(); this.scene.add(this.ground, this.sea);
     // 光
     this.sun = new DirectionalLight(0xfff0d0, 2.6); this.sun.position.set(-22, 34, 33); this.sun.castShadow = true; const c = this.sun.shadow; c.camera.left = -36; c.camera.right = 36; c.camera.top = 30; c.camera.bottom = -30; c.camera.near = 1; c.camera.far = 110; const sz = quality.level === 0 ? 2048 : 4096; c.mapSize.set(sz, sz); c.radius = 3; c.bias = -.0006; c.normalBias = .05; c.autoUpdate = false; c.needsUpdate = true;
     this.sky = new HemisphereLight(0xcfeeff, 0xd8c79a, 1.85); this.scene.add(this.sun, this.sun.target, this.sky);
     for (const b of L.buildings) { const d = kit.get(b.n).door, c = Math.cos(b.r), n = Math.sin(b.r), k = b.s || 1, hx = d[0] - d[3] / 2, hz = -d[1] + .012, m = mesh(b.n + '.door', mat); m.position.set(b.x + (hx * c + hz * n) * k, b.y + d[2] * k, b.z + (-hx * n + hz * c) * k); m.rotation.y = b.r; m.scale.setScalar(k); this.scene.add(m); this.doors[b.id] = { m, r: b.r, a: new Spring(0, 9) }; }
     this.fx.push((dt) => { for (const k in this.doors) { const d = this.doors[k]; d.m.rotation.y = d.r - d.a.step(dt); } });
-    this.moving(all); onStep?.(1);
+    this.moving(all); this.quality(quality.level); onStep?.(1);
   }
   // 会动的东西：风车、瀑布、篝火、炊烟、云、温室玻璃
   moving(all) {
@@ -52,16 +66,18 @@ export class Island {
     for (const o of find('windmill')) { const b = mesh('blades', mat), g = new Group(); g.position.copy(at(o, 0, 2.55, 1.28)); g.rotation.y = o.r; g.scale.setScalar(o.s); g.add(b); this.scene.add(g); this.fx.push((dt) => { b.rotation.z -= dt * .55; }); }
     for (const o of find('greenhouse')) { const m = new Mesh(new PlaneGeometry(2.2, 1, 1, 14), cartoon({ key: 'glass', tint: false, grain: false, params: { transparent: true, opacity: .32, color: 0xc9f4ff, depthWrite: false } })), p = m.geometry.attributes.position, n = m.geometry.attributes.normal; for (let i = 0; i < p.count; i++) { const a = (p.getY(i) + .5) * Math.PI; p.setXYZ(i, p.getX(i), .3 + 1.3 * Math.sin(a) ** .8, .72 * Math.cos(a)); n.setXYZ(i, 0, Math.sin(a), Math.cos(a)); } m.position.set(o.x, o.y, o.z); m.rotation.y = o.r; m.renderOrder = 3; this.scene.add(m); }
     for (const o of find('falls')) {
-      const w = new ShaderMaterial({ uniforms: U, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: `#include <common>\n${FRAG}\nvarying vec2 q; void main(){ float a = texture2D(uNoise, vec2(q.x * .35, q.y * .22 + uTime * .33)).r, b = texture2D(uNoise, vec2(q.x * .7 + .3, q.y * .3 + uTime * .5)).r; vec3 c = mix(vec3(.16, .66, .78), vec3(.93, 1., 1.), smoothstep(.42, .62, a * .6 + b * .4)); c = mix(c, vec3(1.), smoothstep(.22, .0, q.y + (a - .5) * .25) ); float e = abs(q.x - .5) * 2.; if (e > .93 + (b - .5) * .25) discard; c *= mix(vec3(1.), vec3(.12, .2, .42), uNight); gl_FragColor = vec4(hdFog(c), 1.);\n#include <colorspace_fragment>\n}` });
+      const w = new ShaderMaterial({ uniforms: U, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: `#include <common>\n${FRAG}\nvarying vec2 q; void main(){ float x = q.x + (texture2D(uNoise, vec2(q.x * .5, q.y * .3 + uTime * .25)).r - .5) * .10, a = texture2D(uNoise, vec2(x * 1.15, q.y * .16 + uTime * .36)).r, b = texture2D(uNoise, vec2(x * 2.6 + .3, q.y * .22 + uTime * .58)).r, s = a * .5 + b * .5, e = abs(q.x - .5) * 2.;
+        if (e > .86 + (b - .5) * .55 + .10 * q.y) discard; vec3 c = mix(vec3(.05, .43, .60), vec3(.34, .80, .88), smoothstep(.34, .50, s)); c = mix(c, vec3(.96, 1., 1.), smoothstep(.50, .62, s + .10 * smoothstep(.5, 1., e))); c = mix(c, vec3(.10, .55, .68), smoothstep(.80, .98, q.y) * .55); c = mix(c, vec3(1.), smoothstep(.30, .02, q.y + (s - .5) * .5)); c *= .86 + .2 * smoothstep(1., .2, e); c *= mix(vec3(1.), vec3(.12, .2, .42), uNight); gl_FragColor = vec4(hdFog(c), 1.);\n#include <colorspace_fragment>\n}` });
       const g = new PlaneGeometry(1.25, 1, 6, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) + .5; p.setXYZ(i, p.getX(i) * (1.15 - .2 * v), v * 2.35 - .2, 2.0 - .95 * smooth(.55, 1.05, v) - .22 * (p.getX(i) * 1.6) ** 2 + .1); } const m = new Mesh(g, w); m.position.copy(at(o, 0, 0, 0)); m.rotation.y = o.r; m.scale.setScalar(o.s); this.scene.add(m);
     }
     for (const o of find('campfire')) this.scene.add(flame(at(o, 0, .22, 0), .62));
-    const puffs = []; for (const o of all) { const s = kit.get(o.n).smoke; if (s) for (let i = 0; i < 4; i++) puffs.push({ p: at(o, s[0], s[2], -s[1]), k: i / 4, m: mesh('puff', cartoonPuff()) }); }
-    puffs.forEach((q) => { q.m.renderOrder = 4; this.scene.add(q.m); }); this.fx.push((dt, t) => { for (const q of puffs) { q.k = (q.k + dt * .16) % 1; const k = q.k; q.m.position.set(q.p.x + k * k * 1.1 + Math.sin(t + k * 6) * .06, q.p.y + k * 1.9, q.p.z - k * .3); q.m.scale.setScalar(.13 + .27 * Math.sin(Math.min(1, k * 1.25) * Math.PI * .9) * (.4 + k)); q.m.visible = k < .8; } });
+    this.life = life(this, all, at);
     const r = rng(9); this.clouds = Array.from({ length: 34 }, (_, i) => { const m = mesh('cloud', cloudMat()); m.position.set((r() - .5) * 110, 31 + r() * 22, (r() - .5) * 74); m.scale.set(1.5 + r() * 1.5, 1 + r() * .7, 1.3 + r()); m.rotation.y = (r() - .5) * .9; m.renderOrder = 6; this.scene.add(m); return m; });
     this.fx.push((dt) => { for (const m of this.clouds) { m.position.x += dt * .35; if (m.position.x > 62) m.position.x -= 124; m.visible = this.camY > 26 && CLOUD.value > .01; } });
   }
   doorOf(id) { const b = L.buildings.find((q) => q.id === id), d = kit.get(b.n).door, s = b.s || 1, o = -d[1] + .75, c = Math.cos(b.r), n = Math.sin(b.r); return { x: b.x + (d[0] * c + o * n) * s, z: b.z + (-d[0] * n + o * c) * s, r: b.r, b, top: kit.get(b.n).hi[1] * s, w: d[3] * s, h: d[4] * s, dx: b.x + (d[0] * c - d[1] * n) * s, dz: b.z + (-d[0] * n - d[1] * c) * s, y: b.y + d[2] * s }; }
+  // 画质降档：叶子、草、影子都少一些，样子不变
+  quality(k) { if (k && Math.min(stage.w, stage.h) < 600) k = 1; const q = [.55, .8, 1][k]; for (const c of this.crowds) c.low(q); for (const g of this.grass) g.geometry.instanceCount = Math.ceil(g.full * [.42, .75, 1][k]); this.life?.low(k); const s = k ? 4096 : 2048, d = this.sun.shadow; if (d.mapSize.x !== s) { d.mapSize.set(s, s); d.map?.dispose(); d.map = null; this.shadeDue = true; d.needsUpdate = true; } }
   add(w) { this.walkers.add(w); this.scene.add(w.root); return w; }
   drop(w) { this.walkers.delete(w); this.scene.remove(w.root); }
   // —— 镜头：平时跟人；shot 是临时机位，用 shotK 在两者间过渡，随时能打断 ——
@@ -83,9 +99,11 @@ export class Island {
     const h = new Date().getHours() + new Date().getMinutes() / 60, n = this.nightWant ?? (h < 6 || h > 19 ? 1 : h > 17.5 ? smooth(17.5, 19, h) : h < 7 ? 1 - smooth(6, 7, h) : 0); this.night.t = n; if (this.first !== false) { this.night.set(n); this.first = false; } const k = this.night.step(dt); U.uNight.value = k;
     this.sun.color.set(0xfff0d0).lerp(C1, k); this.sun.intensity = lerp(2.6, .62, k); this.sky.color.set(0xcfeeff).lerp(C2, k); this.sky.groundColor.set(0xd8c79a).lerp(C3, k); this.sky.intensity = lerp(1.85, .95, k); U.uFog.value.set(0x8fdfe9).lerp(C4, k); U.uRim.value.set(0xfff2cf).lerp(C5, k); stage.renderer.setClearColor(U.uFog.value, 1);
   }
-  update(dt, t) { U.uTime.value = t; this.light(dt); this.logic?.(dt, t); this.camera(dt); for (const f of this.fx) f(dt, t); }
+  update(dt, t) { U.uTime.value = t; this.light(dt); this.logic?.(dt, t); this.camera(dt); this.see(); for (const f of this.fx) f(dt, t); }
   resize(w, h) { this.cam.aspect = w / h; this.cam.fov = w < h ? 27 : 24; this.cam.updateProjectionMatrix(); }
-  render(r) { r.render(this.scene, this.cam); }
+  render(r) { U.uIsle.value = 1; r.render(this.scene, this.cam); U.uIsle.value = 0; this.shadeDue = false; }
+  // 只画看得见的树；挡在镜头和小人之间的，叶子化开
+  see() { const h = this.hero, f = this.shotK < .3 && h; if (h) U.uHero.value.set(h.x, h.y.x + .55 + bendY(h.x, h.z), h.z); if (!f) U.uHero.value.y -= 60; const fr = frustumOf(this.cam); for (const c of this.crowds) this.shadeDue ? c.all() : c.cull(fr, bendY, this.cam.position, f ? U.uHero.value : null); }
   // 屏幕点 → 地面；世界点 → 屏幕
   pick(px, py) {
     this.ray.setFromCamera(new Vector2(px / stage.w * 2 - 1, 1 - py / stage.h * 2), this.cam); const o = this.ray.ray.origin, d = this.ray.ray.direction; let t = 0;
@@ -104,8 +122,8 @@ export class Island {
   screen(x, y, z) { const v = V3(x, y + bendY(x, z), z).project(this.cam); return [(v.x + 1) / 2 * stage.w, (1 - v.y) / 2 * stage.h, v.z < 1]; }
 }
 const C1 = new Color(0x8fb2ff), C2 = new Color(0x4a63b8), C3 = new Color(0x27324f), C4 = new Color(0x0f2f55), C5 = new Color(0x7fa2ff);
-export const CLOUD = { value: 1 }; let pm, cm; const cartoonPuff = () => (pm ||= cartoon({ key: 'puff', grain: false, rim: false, color: 'diffuseColor.rgb = vec3(1., .985, .96); hdGlow = .5 * (1. - uNight); diffuseColor.a *= .55;', params: { transparent: true, depthWrite: false } }));
-const cloudMat = () => (cm ||= cartoon({ key: 'cloud', grain: false, rim: false, uniforms: { uCloud: CLOUD }, fragmentHead: 'uniform float uCloud;', color: 'hdGlow = .95 * (1. - uNight); { float hd = length(vW - cameraPosition), ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(8., 34., hd) * uCloud < ign) discard; }' }));
+export const CLOUD = { value: 1 }; let cm;
+const cloudMat = () => (cm ||= cartoon({ key: 'cloud', grain: false, rim: false, uniforms: { uCloud: CLOUD }, fragmentHead: 'uniform float uCloud;', color: 'diffuseColor.rgb = mix(vec3(.66, .79, 1.), vec3(1., .995, .98), smoothstep(-1.1, .75, vO.y + (texture2D(uNoise, vO.xz * .11).r - .5) * 1.6)); hdGlow = .62 * (1. - uNight * .8); { float hd = length(vW - cameraPosition), fz = texture2D(uNoise, vO.xy * .23 + vO.z * .17).r - .5, ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(8., 34., hd) * uCloud * smoothstep(.02, .60, dot(normalize(vNormal), normalize(vViewPosition)) + fz * .9) < ign) discard; }' }));
 export function flame(pos, s) {
   const m = new Mesh(new PlaneGeometry(1.1, 1.5).translate(0, .75, 0), new ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv; vec3 c = hdBend((modelMatrix * vec4(0., 0., 0., 1.)).xyz); float k = length(modelMatrix[0].xyz); vec4 v = viewMatrix * vec4(c, 1.); v.xy += position.xy * k; v.z += .3; vW = c; gl_Position = projectionMatrix * v; }`, fragmentShader: `#include <common>\n${FRAG}\nvarying vec2 q; void main(){ vec2 p = vec2((q.x - .5) * 2., q.y); float n = texture2D(uNoise, vec2(p.x * .12, p.y * .16 - uTime * .42)).r - .5; p.x += n * 1.1 * p.y; float w = .62 * sqrt(max(p.y + .03, 0.)) * (1. - p.y) * 1.9; float d = w - abs(p.x); if (d < 0.) discard; vec3 c = mix(vec3(1., .28, .06), vec3(1., .62, .08), smoothstep(.04, .14, d)); c = mix(c, vec3(1., .93, .55), smoothstep(.16, .30, d - p.y * .12)); gl_FragColor = vec4(c, smoothstep(0., .03, d));\n#include <colorspace_fragment>\n}` }));
   m.position.copy(pos); m.scale.setScalar(s); m.renderOrder = 3; return m;

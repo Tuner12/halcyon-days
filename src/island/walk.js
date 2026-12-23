@@ -1,8 +1,8 @@
 // 能不能走、怎么走：把摆放清单变成格子，A* 找路，再拉直。
 import * as L from './layout.js';
 import { kit } from '../core/kit.js';
-import { height, landAt } from './ground.js';
-import { clamp } from '../core/spring.js';
+import { height, landAt, paveAt } from './ground.js';
+import { clamp, smooth } from '../core/spring.js';
 const R = 4, W = L.SIZE.w * R, H = L.SIZE.h * R, HW = L.SIZE.w / 2, HH = L.SIZE.h / 2;
 const grid = new Uint8Array(W * H), decks = [];
 const cell = (x, z) => [clamp(Math.floor((x + HW) * R), 0, W - 1), clamp(Math.floor((z + HH) * R), 0, H - 1)];
@@ -22,7 +22,7 @@ export function buildWalk(items) {
     if (L.POSTS[o.n]) { for (const px of L.POSTS[o.n]) { const x = o.x + Math.cos(o.r || 0) * px * s, z = o.z - Math.sin(o.r || 0) * px * s; each(x, z, .3, (k, dx, dz) => { if (Math.hypot(dx, dz) < .28) grid[k] = 0; }); } continue; }
     if (L.ROUND[o.n]) { const r = L.ROUND[o.n] * s + BODY; each(o.x, o.z, r, (k, dx, dz) => { if (Math.hypot(dx, dz) < r) grid[k] = 0; }); continue; }
     const p = kit.get(o.n), c = Math.cos(o.r || 0), n = Math.sin(o.r || 0), q = o.n === 'falls' ? .84 : ['tavern', 'bazaar', 'crooked'].includes(o.n) || o.n.startsWith('cottage') ? .88 : 1;
-    const x0 = p.lo[0] * s * q - BODY, x1 = p.hi[0] * s * q + BODY, z0 = p.lo[2] * s * q - BODY, z1 = p.hi[2] * s * (q === .88 ? .86 : q) + BODY, r = Math.max(-x0, x1, -z0, z1) * 1.45;
+    const e = p.box || [p.lo[0], p.hi[0], p.lo[2], p.hi[2]], x0 = e[0] * s * q - BODY, x1 = e[1] * s * q + BODY, z0 = e[2] * s * q - BODY, z1 = e[3] * s * (q === .88 ? .86 : q) + BODY, r = Math.max(-x0, x1, -z0, z1) * 1.45;
     each(o.x, o.z, r, (k, dx, dz) => { const u = dx * c - dz * n, v = dx * n + dz * c; if (u > x0 && u < x1 && v > z0 && v < z1) grid[k] = 0; });
   }
   // 门口、出生点一定走得通；只留和出生点相连的一片
@@ -32,7 +32,7 @@ export function buildWalk(items) {
 }
 function local(D, dx, dz) { return [dx * D.c - dz * D.n, dx * D.n + dz * D.c]; }
 export function floorY(x, z) {
-  let y = height(x, z);
+  let y = height(x, z) + .05 * smooth(.02, -.12, paveAt(x, z));   // 踩在石板上
   for (const D of decks) { const [u, v] = local(D, x - D.x, z - D.z); if (D.n === 'pier') { if (Math.abs(u) < .8 && v > -.7 && v < 5.6) y = Math.max(y, .14 + (D.y || 0)); } else if (Math.abs(u) < D.hx && Math.abs(v) < D.hz + .25) { const t = clamp(u / (D.hx * 2 / 1.05) + .5); y = Math.max(y, (D.y || 0) + D.arc * Math.sin(t * Math.PI) + .07); } }
   return y;
 }
