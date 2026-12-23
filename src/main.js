@@ -12,7 +12,7 @@ import { me, town, invited, startIn, link, setUrl, store, AS } from './core/me.j
 import * as T from './net/town.js';
 import { snd, ambience } from './core/sound.js';
 import { root, el, button, icon, bar as Bar, show, hide, toast, copy, board, slider, bubble, bump, sway } from './ui/ui.js';
-import { startMusic, musicVolume, setMusicVolume, setMusicOn, musicOn } from '../shared/music.js';
+import * as music from './core/music.js';
 import { getVolume, setVolume, soundOn, toggleSound } from '../games/tavern/sound.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('#view'), cover = $('#cover');
@@ -23,7 +23,7 @@ let isle, hero, busy = true, here = null, tags = new Map(), mapOn = false;
 async function boot() {
   try { stage.init(canvas); } catch { location.replace('old.html' + location.search); return; }
   isle = new Island(); if (params.get('night')) isle.nightWant = +params.get('night');
-  await isle.load(); stage.add(isle);
+  await isle.load(); stage.add(isle); setInterval(() => music.setNight(isle.night.t), 2000); music.setNight(isle.nightWant ?? isle.night.t);
   hero = isle.hero = isle.add(new Walker(me.who, ...spot())); hero.turn.set(.3); isle.logic = logic;
   villagers(); const comeIn = startIn && PLACES.find((p) => p.prefix === startIn && p.load) && me.name;
   isle.focus[0].set(hero.x); isle.focus[2].set(hero.z); isle.jump({ x: 2, y: 0, z: 0, dist: 190, pitch: 1.12, yaw: -.5 });
@@ -58,7 +58,7 @@ function hud() {
   for (const p of PLACES) { const n = el('i'), t = bubble(el('b', '', el('span', '', p.name, n)), 'place'); t.n = n; t.firstChild.onclick = () => { bump(t.firstChild, .86); closeMap(); walkIn(p.id); }; t.firstChild.setAttribute('role', 'button'); tags.set(p.id, t); root.append(t); }
 }
 export function settings() {
-  const v = board(slider('音乐', musicOn() ? musicVolume() : 0, (x) => { setMusicOn(x > .01); setMusicVolume(x); }), slider('音效', soundOn() ? getVolume() : 0, (x) => { if ((x > .01) !== soundOn()) toggleSound(); setVolume(x); }));
+  const v = board(slider('音乐', music.musicOn() ? music.musicVolume() : 0, (x) => { music.setMusicOn(x > .01); if (x > .01) music.setMusicVolume(x); }), slider('音效', soundOn() ? getVolume() : 0, (x) => { if ((x > .01) !== soundOn()) toggleSound(); setVolume(x); }));
   if (!here) v.firstChild.append(button('换个样子', async () => { v.close(); busy = true; hero.halt(); hero.face(.2); $('.bar').classList.remove('on'); isle.fly(portrait(), .9); await askName(); busy = false; $('.bar').classList.add('on'); }, 'wood'));
 }
 function openMap() { if (busy) return; mapOn = true; const near = PLACES.map((p) => [p.id, isle.doorOf(p.id)]).sort((a, b) => Math.hypot(a[1].x - hero.x, a[1].z - hero.z) - Math.hypot(b[1].x - hero.x, b[1].z - hero.z)); near.forEach(([id], i) => tags.get(id).style.setProperty('--d', `${.28 + i * .09}s`)); hero.halt(); const a = stage.w / stage.h; isle.fly({ x: .5, y: 0, z: -.5, dist: a > 1.5 ? 88 : a > 1 ? 98 : a > .7 ? 150 : 205, pitch: .98, yaw: 0 }, .95); snd.swoosh(); clouds(0); }
@@ -136,7 +136,7 @@ const floorKind = (w) => (w.y.x > .1 && shoreAt(w.x, w.z) < 0 ? 'wood' : pathAt(
 let current = null;
 async function enter(id, quick) {
   const p = placeOf(id); if (!p || busy && !quick) return; busy = true; store.setItem('hd-walked', '1'); want = null; keys.clear(); hold = null; const d = isle.doorOf(id), room = p.prefix + town; $('.bar')?.classList.remove('on'); $('.brand')?.classList.remove('on'); for (const n of npcs) if (Math.hypot(n.x - d.dx, n.z - d.dz) < 5.5) n.pop.t = 0;
-  const mod = p.load?.(); mod?.catch(() => {}); Object.assign(T.state, { in: id, to: [+d.x.toFixed(2), +d.z.toFixed(2)], dir: null }); T.say();
+  const mod = p.load?.(); mod?.catch(() => {}); if (p.load) music.preload(id); Object.assign(T.state, { in: id, to: [+d.x.toFixed(2), +d.z.toFixed(2)], dir: null }); T.say();
   if (!quick) { hero.halt(); hero.face(d.r + Math.PI); swing(id); isle.fly({ x: d.dx, y: d.y + d.h * .52, z: d.dz, dist: 4.4, pitch: .2, yaw: d.r }, 1.05); setTimeout(() => { hero.ghost = true; hero.path = [[d.dx - Math.sin(d.r) * .3, d.dz - Math.cos(d.r) * .3]]; }, 260); await tween(.62, () => {}); isle.fly({ dist: 1.5 }, .8, ease.inOut); await iris.go(1, .62, stage.w / 2, stage.h * .52); }
   else { iris.k = 1; root.classList.add('shut'); }
   if (p.page) { const host = T.hostOf(id); if (!host) store.setItem(`${p.page}-host-${room}`, '1'); const u = new URL(`games/${p.page}/`, location.href); u.searchParams.set('room', room); u.searchParams.set('town', town); if (AS) u.searchParams.set('as', AS); location.href = u.href; return; }
@@ -146,12 +146,12 @@ async function enter(id, quick) {
 }
 async function leave(to) {
   if (!here && !iris.k) return; const id = here, d = isle.doorOf(id); busy = true; await iris.go(1, .5, stage.w / 2, stage.h * .45); current?.destroy(); current = null; here = null; setUrl('');
-  Object.assign(T.state, { in: '', x: d.x, z: d.z, to: null, dir: null }); isle.visible = true; for (const n of npcs) n.pop.t = 1; hero.ghost = false; hero.halt(); hero.x = d.x; hero.z = d.z; hero.vx = hero.vz = 0; hero.y.set(0); hero.turn.set(d.r); isle.focus[0].set(d.x); isle.focus[2].set(d.z); isle.jump({ x: d.dx, y: d.y + d.h * .55, z: d.dz, dist: 3, pitch: .22, yaw: d.r }); swing(id); snd.door(); startMusic('town'); ambience(true);
+  Object.assign(T.state, { in: '', x: d.x, z: d.z, to: null, dir: null }); isle.visible = true; for (const n of npcs) n.pop.t = 1; hero.ghost = false; hero.halt(); hero.x = d.x; hero.z = d.z; hero.vx = hero.vz = 0; hero.y.set(0); hero.turn.set(d.r); isle.focus[0].set(d.x); isle.focus[2].set(d.z); isle.jump({ x: d.dx, y: d.y + d.h * .55, z: d.dz, dist: 3, pitch: .22, yaw: d.r }); swing(id); snd.door(); music.play('island'); ambience(true);
   T.say(true); iris.go(0, .7, stage.w / 2, stage.h * .5); $('.brand').classList.add('on'); $('.bar').classList.add('on'); await isle.land(1.15); busy = false; if (typeof to === 'string') walkIn(to);
 }
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });
 addEventListener('contextmenu', (e) => { if (e.target === canvas) e.preventDefault(); });
-addEventListener('pointerdown', () => { if (!here) { startMusic('town'); ambience(true); } }, { once: true });
-window.__hd = { stage, get isle() { return isle; }, get hero() { return hero; }, quality, L, T, enter, leave, walkIn, get busy() { return busy; }, get here() { return here; }, get current() { return current; } };
+addEventListener('pointerdown', () => { if (!here) { music.play('island'); ambience(true); } }, { once: true });
+window.__hd = { stage, music, get isle() { return isle; }, get hero() { return hero; }, quality, L, T, enter, leave, walkIn, get busy() { return busy; }, get here() { return here; }, get current() { return current; } };
 boot().catch((e) => { console.error(e); if (!isle?.ground) location.replace('old.html' + location.search); });
