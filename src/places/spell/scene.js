@@ -17,7 +17,7 @@ class Stone extends Card { constructor(n) { super(NOWHERE, 0); this.n = n; this.
 const HOPS = 3;
 
 export class SpellScene extends Room {
-  constructor() { super({ bg: 'spell-room.webp', top: 'spell-top.webp', rim: 0x8a4a20, candle: false }); this.cur = new PerspectiveCamera(); this.stones = new Set(); this.racks = []; this.owls = []; this.secret = []; this.actors = new Set(); this.away = new Spring(1, 5.5); this.jolt = 0; this.sel = 0; this.me = 0; this.bagPop = new Bounce(0, 14, .35); }
+  constructor() { super({ bg: 'spell-room.webp', top: 'spell-top.webp', rim: 0x76472a, candle: false }); this.cur = new PerspectiveCamera(); this.stones = new Set(); this.racks = []; this.owls = []; this.secret = []; this.actors = new Set(); this.away = new Spring(1, 5.5); this.jolt = 0; this.sel = 0; this.me = 0; this.bagPop = new Bounce(0, 14, .35); }
   async load() { await Promise.all([loadKit('spell.bin'), loadArt()]); await super.load(); const r = stage.renderer; for (let n = 1; n <= 8; n++) for (const o of [false, true]) r.initTexture(cardTex(n, o)); r.compile(this.scene, this.cam); }   // 先编好，第一次施法才不会顿
   build(S) {
     this.sparks = new Sparks(S); const inst = (g, m, n) => { const q = new InstancedMesh(g, m, n); q.instanceMatrix.setUsage(DynamicDrawUsage); q.frustumCulled = false; q.count = 0; S.add(q); return q; };
@@ -42,7 +42,7 @@ export class SpellScene extends Room {
     this.stairs = new Group(); this.stairs.visible = false; this.stairs.add(mesh('stairs', solidMat())); const sg = new BufferGeometry(), sp = [], su = [], si = []; for (let i = 0; i < 8; i++) { const x = i - 3.5, y = (i + 1) * .4 - .22, o = i * 4; sp.push(x - .19, y - .19, .8, x + .19, y - .19, .8, x + .19, y + .19, .8, x - .19, y + .19, .8); su.push(i / 8, 0, (i + 1) / 8, 0, (i + 1) / 8, 1, i / 8, 1); si.push(o, o + 1, o + 2, o, o + 2, o + 3); } sg.setAttribute('position', new BufferAttribute(new Float32Array(sp), 3)); sg.setAttribute('uv', new BufferAttribute(new Float32Array(su), 2)); sg.setIndex(si); this.nums = new Mesh(sg, new MeshBasicMaterial({ map: stepTex(), transparent: true })); this.stairs.add(this.nums); S.add(this.stairs); this.climb = []; this.rise = new Spring(0, 6);
   }
   // —— 镜头：人往上让，桌面多留一些 ——
-  spot(i, n) { const nar = this.narrow(), u = i - (n - 1) / 2, gap = nar ? [0, 0, 1.5, 1.16, .9][n] : [0, 0, 2.2, 1.86, 1.5][n], x = u * (gap || 0); return { x, z: -1.62 + Math.abs(x) * (nar ? .05 : .16), k: nar ? [1, 1, .95, .78, .64][n] : (n > 3 ? .80 : .91) * (stage.h < 480 ? .9 : 1) }; }
+  spot(i, n) { const nar = this.narrow(), u = i - (n - 1) / 2, gap = nar ? [0, 0, 1.5, 1.16, .9][n] : [0, 0, 2.2, 1.86, 1.5][n], x = u * (gap || 0); return { x, z: -1.62 + Math.abs(x) * (nar ? .05 : .16), k: nar ? [1, 1, .95, .78, .64][n] : (n > 3 ? .78 : stage.w > 1100 ? .84 : .91) * (stage.h < 480 ? .86 : 1) }; }
   framing(w, h) {
     const nar = this.narrow(), low = h < 480; this.base.set(0, nar ? 3.5 : 2.75, nar ? 6.9 : 5.6); this.aim.set(0, nar ? -.62 : low ? -.17 : .10, nar ? -.3 : -.7); const D = this.base.distanceTo(V(0, .6, -1.5)); this.cam.fov = clamp(2 * Math.atan((nar ? 1.82 : 3.15) / D / (w / h)) * 180 / Math.PI, 33, 62); if (low) this.cam.fov = 37;
     const L = this.lc ||= new PerspectiveCamera(); L.fov = this.cam.fov; L.aspect = w / h; L.position.copy(this.base); L.lookAt(this.aim); L.updateProjectionMatrix(); L.updateMatrixWorld(); this.up3 = V(0, 1, 0).applyQuaternion(L.quaternion); this.right3 = V(1, 0, 0).applyQuaternion(L.quaternion); this.fwd3 = V(0, 0, -1).applyQuaternion(L.quaternion); this.lay(w, h);

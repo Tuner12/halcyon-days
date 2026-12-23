@@ -99,7 +99,7 @@ export async function enter(ctx) {
   }
   const wrap = (fn) => async (v, e) => { playing = true; try { await fn(v, e); } finally { playing = false; } };
   P = runPlace(ctx, {
-    S, spec, rules: RULES, music: 'tower', cls: 'spell', start: '开始', tag, mine, snap: wrap(snap),
+    S, spec, rules: RULES, cls: 'spell', start: '开始', tag, mine, snap: wrap(snap),
     lobby(v) { ladder = false; hp = []; S.me = v.me; S.idle = true; S.racks.length = v.players.length; S.stairsDown(); S.away.t = 0; S.allow(0); S.select(0); S.setPips({ gone: Array(9).fill(0), seen: Array(9).fill(0) }); },
     events: { deal: wrap((v) => deal(v)), cast: wrap(onCast), end: wrap(async (v, e) => { S.select(0); if (e.by !== v.me) P.say(e.by, '收手', .7); await fill(v); S.allow(0); S.setPips(count(v)); await wait(.15); }) },
     seated(v) { S.me = v.me; },
