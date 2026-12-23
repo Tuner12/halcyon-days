@@ -13,18 +13,19 @@ async function read(file) {
     const v = h.v, k = h.ext / 2 / 32767, pos = new Float32Array(v * 3), nor = new Int8Array(v * 4), col = new Uint8Array(v * 4), sway = new Float32Array(v), idx = new Uint16Array(h.i);
     for (let j = 0; j < 3; j++) d16(v, (i, a) => { pos[i * 3 + j] = a * k + h.mid[j]; }); d16(v, (i, a) => { sway[i] = a / 32767; });
     for (let j = 0; j < 3; j++) d8(v, (i, a) => { nor[i * 4 + j] = a; }); for (let j = 0; j < 4; j++) d8(v, (i, a) => { col[i * 4 + j] = a; }); d16(h.i, (i, a) => { idx[i] = a; });
-    kit.set(h.n, { ...h, pos, nor, col, sway, idx });
+    const uvm = new Int16Array(v * 4); if (h.u) { d8(v, (i, a) => { uvm[i * 4 + 2] = a; }); for (let j = 0; j < 2; j++) d16(v, (i, a) => { uvm[i * 4 + j] = a; }); } // 材质号和顺纹理的坐标；旧文件没有就是 0（素面）
+    kit.set(h.n, { ...h, pos, nor, col, sway, idx, uvm });
   }
   return kit;
 }
-function geometry(pos, nor, col, sway, idx) {
+function geometry(pos, nor, col, sway, idx, uvm) {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 4, true));
-  g.setAttribute('tint', new BufferAttribute(col, 4, true)); g.setAttribute('sway', new BufferAttribute(sway, 1)); g.setIndex(new BufferAttribute(idx, 1)); return g;
+  g.setAttribute('tint', new BufferAttribute(col, 4, true)); g.setAttribute('sway', new BufferAttribute(sway, 1)); g.setAttribute('uvm', new BufferAttribute(uvm, 4)); g.setIndex(new BufferAttribute(idx, 1)); return g;
 }
 const geos = new Map();
 export function geo(name) {
-  if (!geos.has(name)) { const p = kit.get(name); if (!p) throw new Error('没有零件 ' + name); geos.set(name, geometry(p.pos, p.nor, p.col, p.sway, p.idx)); }
+  if (!geos.has(name)) { const p = kit.get(name); if (!p) throw new Error('没有零件 ' + name); geos.set(name, geometry(p.pos, p.nor, p.col, p.sway, p.idx, p.uvm)); }
   return geos.get(name);
 }
 export const mesh = (name, mat) => { const m = new Mesh(geo(name), mat); m.name = name; return m; };
@@ -33,7 +34,7 @@ const Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3(
 export const place = (o) => new Matrix4().compose(P.set(o.x, o.y || 0, o.z), Q.setFromEuler(E.set(0, o.r || 0, 0)), S.setScalar(o.s || 1));
 export function merge(items) {
   let nv = 0, ni = 0; for (const o of items) { const p = kit.get(o.n); nv += p.v; ni += p.i; }
-  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), sway = new Float32Array(nv), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), sway = new Float32Array(nv), uvm = new Int16Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let v = 0, f = 0;
   for (const o of items) {
     const p = kit.get(o.n), c = Math.cos(o.r || 0), s = Math.sin(o.r || 0), k = o.s || 1, y0 = o.y || 0;
@@ -42,9 +43,9 @@ export function merge(items) {
       pos[w] = (x * c + z * s) * k + o.x; pos[w + 1] = p.pos[a + 1] * k + y0; pos[w + 2] = (-x * s + z * c) * k + o.z;
       nor[u] = nx * c + nz * s; nor[u + 1] = p.nor[b + 1]; nor[u + 2] = -nx * s + nz * c;
     }
-    col.set(p.col, v * 4); sway.set(p.sway, v);
+    col.set(p.col, v * 4); sway.set(p.sway, v); uvm.set(p.uvm, v * 4);
     for (let i = 0; i < p.i; i++) idx[f + i] = p.idx[i] + v;
     v += p.v; f += p.i;
   }
-  return geometry(pos, nor, col, sway, idx);
+  return geometry(pos, nor, col, sway, idx, uvm);
 }

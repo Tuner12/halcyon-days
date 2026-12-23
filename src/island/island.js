@@ -2,20 +2,21 @@
 import { Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Mesh, Group, Vector3, Color, Raycaster, Vector2, PlaneGeometry, ShaderMaterial, AdditiveBlending } from 'three';
 import * as L from './layout.js';
 import { loadKit, kit, merge, mesh, geo } from '../core/kit.js';
-import { U, initLook, solidMat, bendY, cartoon, VERT, FRAG } from '../core/look.js';
-import { buildGround, groundMesh, seaMesh, height, landAt, pathAt, soilAt, WATER } from './ground.js';
+import { U, initLook, loadMat, solidMat, veilMat, bendY, cartoon, VERT, FRAG } from '../core/look.js';
+import { buildGround, inkMap, groundMesh, seaMesh, height, landAt, turfAt, pathAt, paveAt, soilAt, WATER } from './ground.js';
+import { paveStones } from './pave.js';
+import { growAll, Crowd, VARY, rng, frustumOf, grassPatches } from './flora.js';
 import { buildWalk, floorY, walkable, nearest } from './walk.js';
 import { Spring, AngleSpring, clamp, lerp, smooth, ease } from '../core/spring.js';
 import { stage, tween, quality, reduced } from '../core/stage.js';
 const V3 = (x, y, z) => new Vector3(x, y, z);
-const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 function scatterAll(fixed) {
   const r = rng(20), out = [], solid = fixed.map((o) => { const p = kit.get(o.n), s = o.s || 1; return [o.x, o.z, L.SOFT.has(o.n) ? .5 : L.ROUND[o.n] ? L.ROUND[o.n] * s + .15 : Math.max(p.hi[0], p.hi[2], -p.lo[2]) * s * .92]; });
   const doors = L.buildings.map((b) => [b.x + Math.sin(b.r) * 2.6, b.z + Math.cos(b.r) * 2.6, 1.9]);
   for (const [n, count, [s0, s1], away, [c0, c1], gap] of L.scatter) {
     const mine = [], small = L.SOFT.has(n);
     for (let i = 0, k = 0; k < count && i < count * 40; i++) {
-      const x = (r() - .5) * 54, z = (r() - .5) * 42, d = landAt(x, z); if (d < c0 || d > c1 || pathAt(x, z) < away || soilAt(x, z) < .4) continue;
+      const x = (r() - .5) * 54, z = (r() - .5) * 42, d = small && n !== 'shell' && n !== 'rockB' ? turfAt(x, z) - .1 : landAt(x, z); if (d < c0 || d > c1 || pathAt(x, z) < away || soilAt(x, z) < .4) continue;
       const tree = n.startsWith('tree') || n === 'blossom'; if (solid.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + (tree ? .75 : small ? .1 : .4)) || doors.some(([a, b, q]) => Math.hypot(a - x, b - z) < q * (small ? .5 : 1)) || mine.some(([a, b]) => Math.hypot(a - x, b - z) < gap)) continue;
       if (tree && z > 4 && r() < .45) continue;
       mine.push([x, z]); out.push({ n, x, z, r: r() * 6.28, s: s0 + (s1 - s0) * r() }); k++; if (!small) solid.push([x, z, tree ? .9 : .4]);
@@ -23,21 +24,31 @@ function scatterAll(fixed) {
   }
   return out;
 }
+// 草丛落点：越靠路边、沙边越密，像修过的草皮边；石缝里也冒几根
+function lawnSpots(r, all) {
+  const out = [], hard = all.filter((o) => o.id || L.ROUND[o.n] > .9).map((o) => [o.x, o.z, (L.ROUND[o.n] || 1.5) * (o.s || 1)]);
+  for (let i = 0; i < 46000; i++) { const x = (r() - .5) * 54, z = (r() - .5) * 42, d = turfAt(x, z); if (d < .86 || soilAt(x, z) < .12) continue; const p = pathAt(x, z), edge = Math.max(1 - Math.abs(p - .10) / .16, 1 - Math.abs(d - 1.0) / .16); if (p < -.04 ? paveAt(x, z) < 0 || r() > .10 : r() > (edge > 0 ? 1 : .40)) continue; if (hard.some(([a, b, q]) => Math.abs(a - x) < q && Math.abs(b - z) < q && Math.hypot(a - x, b - z) < q)) continue; out.push([x, height(x, z), z, r()]); }
+  return out;
+}
 export class Island {
   constructor() { this.scene = new Scene(); this.cam = new PerspectiveCamera(24, 1, .5, 420); this.walkers = new Set(); this.fx = []; this.doors = {}; this.shotK = 0; this.toShot = 0; this.from = null; this.mix = 1; this.focus = [new Spring(L.spawn[0], 5), new Spring(0, 5), new Spring(L.spawn[1], 5)]; this.zoom = new Spring(1, 7); this.ray = new Raycaster(); this.nightWant = null; this.night = new Spring(0, 1.2); }
   async load(onStep) {
-    initLook(); await loadKit(); onStep?.(.5);
+    initLook(); await Promise.all([loadKit(), loadMat()]); growAll(); onStep?.(.5);
     const fixed = [...L.buildings, ...L.items.map(([n, x, z, r = 0, s = 1]) => ({ n, x, z, r, s }))];
     const lamps = []; for (const o of fixed) { if (o.n === 'lamp') lamps.push([o.x, o.z, 2.5, 1]); if (o.n === 'campfire') lamps.push([o.x, o.z, 3.4, 1.3]); if (o.n === 'lights') lamps.push([o.x, o.z, 2.8, .7]); if (o.n === 'bigtree') lamps.push([o.x, o.z, 4, .8]); if (o.id) lamps.push([o.x + Math.sin(o.r) * 1.9, o.z + Math.cos(o.r) * 1.9, 2.4, .8]); if (o.n.startsWith('cottage')) lamps.push([o.x, o.z + 1.2, 1.7, .6]); }
     buildGround(lamps);
-    const all = [...fixed, ...scatterAll(fixed)];
-    for (const o of all) { const wet = landAt(o.x, o.z) < 0; o.y = o.n === 'lily' ? WATER + .02 : o.n === 'boat' && wet ? WATER + .02 : o.n.startsWith('bridge') ? -.03 : o.n === 'pier' ? .02 : height(o.x, o.z) - (o.id ? .04 : .01); }
-    this.all = all; buildWalk(all);
-    // 静物按 12 格一块合并：看不见的块整块不画
-    const mat = solidMat(), soft = new Set(['grass', 'flowerY', 'flowerP', 'flowerW', 'shell', 'starfish', 'lily', 'rockB']), chunks = new Map();
-    for (const o of all) { const k = `${Math.floor(o.x / 12)},${Math.floor(o.z / 12)},${soft.has(o.n) ? 1 : 0}`; (chunks.get(k) || chunks.set(k, []).get(k)).push(o); }
+    const all = [...fixed, ...scatterAll(fixed)], at = (o, x, z) => [o.x + (x * Math.cos(o.r || 0) + z * Math.sin(o.r || 0)) * (o.s || 1), o.z + (-x * Math.sin(o.r || 0) + z * Math.cos(o.r || 0)) * (o.s || 1)], wets = [];
+    for (const o of all) { const d = landAt(o.x, o.z), wet = d < 0; o.y = o.n === 'lily' ? WATER + .02 : o.n === 'boat' && wet ? WATER + .02 : o.n.startsWith('bridge') ? -.03 : o.n === 'pier' ? .02 : height(o.x, o.z) - (o.id ? .04 : .01);
+      if (o.n === 'pier') for (const z of [-.2, 1.7, 3.6, 5.2]) for (const x of [-.85, .85]) wets.push([...at(o, x, z), .17]); if (d < .4 && o.n.startsWith('rock')) wets.push([o.x, o.z, (o.n === 'rockA' ? .5 : .2) * (o.s || 1)]); if (o.n === 'boat' && wet) for (const x of [-.6, -.2, .2, .6]) wets.push([...at(o, x, 0), .40 - Math.abs(x) * .25]); }
+    inkMap(wets); this.all = all; buildWalk(all);
+    // 静物按 12 格一块合并：看不见的块整块不画。伞和树冠会挡人，单独一类，挡住时化开
+    const mat = solidMat(), soft = new Set(['grass', 'flowerY', 'flowerP', 'flowerW', 'shell', 'starfish', 'lily', 'rockB']), veil = new Set(['cafe', 'parasol']), chunks = new Map(), crowds = new Map(), r = rng(77);
+    for (const o of all) { const v = VARY[o.n]; if (v || o.n === 'treeC' || o.n === 'hedge') { const n = v ? v[Math.floor(r() * v.length)] : o.n; (crowds.get(n) || crowds.set(n, []).get(n)).push(o); continue; } const k = `${Math.floor(o.x / 12)},${Math.floor(o.z / 12)},${soft.has(o.n) ? 1 : veil.has(o.n) ? 2 : 0}`; (chunks.get(k) || chunks.set(k, []).get(k)).push(o); }
     this.world = new Group(); this.scene.add(this.world);
-    for (const [k, list] of chunks) { const m = new Mesh(merge(list), mat); m.castShadow = k.endsWith('0'); m.receiveShadow = true; m.matrixAutoUpdate = false; m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 3; this.world.add(m); }
+    const still = (g, m, cast) => { const o = new Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; this.world.add(o); return o; };
+    for (const [k, list] of chunks) { const m = still(merge(list), k.endsWith('2') ? veilMat() : mat, !k.endsWith('1')); m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 3; }
+    const sprigs = []; for (const g of paveStones(rng(5), sprigs)) still(g, mat, false);
+    this.crowds = [...crowds].map(([n, list]) => new Crowd(n, list, this.world, () => new Color().setHSL(.5, 0, .5).setRGB(.92 + r() * .16, .94 + r() * .12, .90 + r() * .16))); this.grass = grassPatches([...lawnSpots(rng(6), all), ...sprigs], this.world); this.shadeDue = true;
     this.ground = groundMesh(); this.sea = seaMesh(); this.scene.add(this.ground, this.sea);
     // 光
     this.sun = new DirectionalLight(0xfff0d0, 2.6); this.sun.position.set(-22, 34, 33); this.sun.castShadow = true; const c = this.sun.shadow; c.camera.left = -36; c.camera.right = 36; c.camera.top = 30; c.camera.bottom = -30; c.camera.near = 1; c.camera.far = 110; const sz = quality.level === 0 ? 2048 : 4096; c.mapSize.set(sz, sz); c.radius = 3; c.bias = -.0006; c.normalBias = .05; c.autoUpdate = false; c.needsUpdate = true;
@@ -83,9 +94,11 @@ export class Island {
     const h = new Date().getHours() + new Date().getMinutes() / 60, n = this.nightWant ?? (h < 6 || h > 19 ? 1 : h > 17.5 ? smooth(17.5, 19, h) : h < 7 ? 1 - smooth(6, 7, h) : 0); this.night.t = n; if (this.first !== false) { this.night.set(n); this.first = false; } const k = this.night.step(dt); U.uNight.value = k;
     this.sun.color.set(0xfff0d0).lerp(C1, k); this.sun.intensity = lerp(2.6, .62, k); this.sky.color.set(0xcfeeff).lerp(C2, k); this.sky.groundColor.set(0xd8c79a).lerp(C3, k); this.sky.intensity = lerp(1.85, .95, k); U.uFog.value.set(0x8fdfe9).lerp(C4, k); U.uRim.value.set(0xfff2cf).lerp(C5, k); stage.renderer.setClearColor(U.uFog.value, 1);
   }
-  update(dt, t) { U.uTime.value = t; this.light(dt); this.logic?.(dt, t); this.camera(dt); for (const f of this.fx) f(dt, t); }
+  update(dt, t) { U.uTime.value = t; this.light(dt); this.logic?.(dt, t); this.camera(dt); this.see(); for (const f of this.fx) f(dt, t); }
   resize(w, h) { this.cam.aspect = w / h; this.cam.fov = w < h ? 27 : 24; this.cam.updateProjectionMatrix(); }
-  render(r) { r.render(this.scene, this.cam); }
+  render(r) { U.uIsle.value = 1; r.render(this.scene, this.cam); U.uIsle.value = 0; this.shadeDue = false; }
+  // 只画看得见的树；挡在镜头和小人之间的，叶子化开
+  see() { const h = this.hero, f = this.shotK < .3 && h; if (h) U.uHero.value.set(h.x, h.y.x + .55 + bendY(h.x, h.z), h.z); if (!f) U.uHero.value.y -= 60; const fr = frustumOf(this.cam); for (const c of this.crowds) this.shadeDue ? c.all() : c.cull(fr, bendY, this.cam.position, f ? U.uHero.value : null); }
   // 屏幕点 → 地面；世界点 → 屏幕
   pick(px, py) {
     this.ray.setFromCamera(new Vector2(px / stage.w * 2 - 1, 1 - py / stage.h * 2), this.cam); const o = this.ray.ray.origin, d = this.ray.ray.direction; let t = 0;
