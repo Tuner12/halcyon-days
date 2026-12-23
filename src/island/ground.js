@@ -71,17 +71,17 @@ vec3 hdLawn(vec2 p){ vec4 a = texture2D(uNoise, p * .047), b = texture2D(uNoise,
 export const SWASH = /* glsl */`float hdSwash(vec2 p){ return .085 * sin(uTime * .85 + textureLod(uNoise, p * .035, 0.).r * 16.); }`;
 let gm, sm; export const groundMat = () => (gm ||= cartoon({ key: 'ground', tint: false, rim: false, grain: false, surf: true, fragmentHead: LAWN + SWASH, color: /* glsl */`
     vec2 p = vW.xz; vec4 M = hdMap(p), n2 = texture2D(uNoise, p * .31), n3 = texture2D(uNoise, p * 1.3); float wob = (n2.r - .5) * .5 + (n3.r - .5) * .16, far = smoothstep(80., 30., length(vW - cameraPosition));
-    vec2 gx = dFdx(p), gy = dFdy(p); const mat2 RT = mat2(.8, .6, -.6, .8);   // 用不到的那几层不查：草地占大半，只花草的钱
+    float lo = hdLod(dFdx(p), dFdy(p)); const mat2 RT = mat2(.8, .6, -.6, .8);   // 用不到的那几层不查：草地占大半，只花草的钱
     // 草：一笔一笔的草叶，大块冷暖
-    float mb = smoothstep(.42, .58, texture2D(uNoise, p * .11 + .7).r); vec4 bl = mb > .99 ? vec4(0.) : textureGrad(uMat, vec3(p * .30, 8.), gx * .30, gy * .30); if (mb > .01) bl = mix(bl, textureGrad(uMat, vec3(RT * p * .23 + .4, 8.), RT * gx * .23, RT * gy * .23), mb);
+    float mb = smoothstep(.42, .58, texture2D(uNoise, p * .11 + .7).r); vec4 bl = mb > .99 ? vec4(0.) : textureLod(uMat, vec3(p * .30, 8.), lo - 1.74); if (mb > .01) bl = mix(bl, textureLod(uMat, vec3(RT * p * .23 + .4, 8.), lo - 2.12), mb);
     vec3 c = hdLawn(p) * (.60 + .74 * bl.a); vec2 nd = (bl.rg - .502) * 1.5;
     // 沙：干沙、湿沙、水退下去留的一道亮边
     float sd = M.r + wob * 1.1 - .95, isSand = smoothstep(.04, -.04, sd); vec3 sand = vec3(0.); c *= 1. - .42 * smoothstep(.22, .0, sd) * (1. - isSand);
-    if (isSand > 0.) { vec4 st = textureGrad(uMat, vec3(p * .27, 9.), gx * .27, gy * .27); sand = mix(vec3(.90, .69, .40), vec3(1.0, .87, .60), n2.r * .7 + st.a * .3) * (.80 + .36 * st.a);
+    if (isSand > 0.) { vec4 st = textureLod(uMat, vec3(p * .27, 9.), lo - 1.89); sand = mix(vec3(.90, .69, .40), vec3(1.0, .87, .60), n2.r * .7 + st.a * .3) * (.80 + .36 * st.a);
       float tide = M.r - .30 - hdSwash(p) - (n3.r - .5) * .10, wet = smoothstep(.22, .0, tide); sand = mix(sand, sand * vec3(.62, .56, .52), wet); sand *= 1. - .10 * smoothstep(.05, .0, abs(tide - .36));
       c = mix(c, sand, isSand); nd = mix(nd, (st.rg - .502) * 1.6 * (1. - wet * .7), isSand); hdGloss = isSand * wet * .42; c *= 1. - .30 * isSand * smoothstep(-.26, -.02, sd); }
     // 土；路：石板是真的石头，这里只画石板底下的土和苔；土路就是踩实的土
-    float so = mix(3., M.b, step(.35, M.r)) + wob * .8, isSoil = smoothstep(.05, -.05, so), pd = M.g + wob * .42, on = smoothstep(.06, -.10, pd); vec4 dt = isSoil + on > 0. ? textureGrad(uMat, vec3(p * .42, 10.), gx * .42, gy * .42) : vec4(.5);
+    float so = mix(3., M.b, step(.35, M.r)) + wob * .8, isSoil = smoothstep(.05, -.05, so), pd = M.g + wob * .42, on = smoothstep(.06, -.10, pd); vec4 dt = isSoil + on > 0. ? textureLod(uMat, vec3(p * .42, 10.), lo - 1.25) : vec4(.5);
     vec3 dirt = mix(vec3(.20, .105, .055), vec3(.42, .25, .135), dt.a) * (.86 + .3 * n2.r); c = mix(c * (1. - .3 * smoothstep(.2, .0, so)), dirt, isSoil); nd = mix(nd, (dt.rg - .502) * 2.6, isSoil);
     vec3 bed = mix(vec3(.37, .255, .145), vec3(.60, .45, .27), dt.a * .6 + n2.r * .5) * .92; bed = mix(bed, c * .82, smoothstep(.52, .66, n2.r + (n3.r - .5) * .5) * .75);
     c = mix(mix(c, c * vec3(1.06, .98, .8), smoothstep(.5, .05, pd) * .4 * (1. - isSand)), mix(bed, sand, isSand), on); nd = mix(nd, (dt.rg - .502) * 1.8, on * (1. - isSand));
@@ -105,13 +105,13 @@ export const seaMat = () => (sm ||= new ShaderMaterial({ uniforms: U, transparen
       // 由浅到深四层
       float D = dep + (a - .5) * 1.5 + (f - .5) * .3; vec3 c = mix(vec3(.42, .86, .74), vec3(.10, .70, .72), smoothstep(-.1, .9, D)); c = mix(c, vec3(.030, .50, .65), smoothstep(.8, 2.7, D)); c = mix(c, vec3(.014, .315, .54), smoothstep(2.6, 8., D));
       // 水光：两层网交错，浅处映在沙上，深处只剩零星闪光
-      vec2 k = p * .20 + (vec2(a, b) - .5) * .35; float n1 = texture(uMat, vec3(k + w1 * 1.5, 11.)).a, n2 = texture(uMat, vec3(k * 1.27 - w1 * 1.9 + .37, 11.)).a, net = min(n1, n2) * 1.7;
+      float lo = hdLod(dFdx(p), dFdy(p)); vec2 k = p * .20 + (vec2(a, b) - .5) * .35; float n1 = textureLod(uMat, vec3(k + w1 * 1.5, 11.), lo - 2.32).a, n2 = textureLod(uMat, vec3(k * 1.27 - w1 * 1.9 + .37, 11.), lo - 1.98).a, net = min(n1, n2) * 1.7;
       c += vec3(.42, .50, .40) * net * (.16 + .50 * smoothstep(2.6, .2, dep)); c *= .94 + .12 * smoothstep(.35, .65, b);
-      vec2 gx = dFdx(p), gy = dFdy(p); float gl = b < .44 ? 0. : smoothstep(.68, .98, textureGrad(uMat, vec3(p * .31 + w1 * 3.2, 11.), gx * .31, gy * .31).a * textureGrad(uMat, vec3(p * .23 - w1 * 2.7, 11.), gx * .23, gy * .23).a * 1.9 * smoothstep(.44, .60, b)); c += gl * .55 * (1. - uNight * .6);
+      float gl = b < .44 ? 0. : smoothstep(.68, .98, textureLod(uMat, vec3(p * .31 + w1 * 3.2, 11.), lo - 1.69).a * textureLod(uMat, vec3(p * .23 - w1 * 2.7, 11.), lo - 2.12).a * 1.9 * smoothstep(.44, .60, b)); c += gl * .55 * (1. - uNight * .6);
       c *= mix(.72, 1., hdCloud(p)) / .999;
       // 岸边：贴岸一道厚的，往外两道碎的，越远越花
       float foam = 0., sw = 0.; if (dep < 2.4 || M.b < .9) {   // 深水没有泡沫
-      float lace = textureGrad(uMat, vec3(p * .62 + (vec2(b, a) - .5) * .5, 11.), gx * .62, gy * .62).a, wob = (f - .5) * .42; sw = hdSwash(p); float q = dep + .30 + sw + wob * .35;
+      float lace = textureLod(uMat, vec3(p * .62 + (vec2(b, a) - .5) * .5, 11.), lo - 0.69).a, wob = (f - .5) * .42; sw = hdSwash(p); float q = dep + .30 + sw + wob * .35;
       float f1 = smoothstep(.20, .09, abs(q - .10)) * (.72 + .28 * lace); f1 = max(f1, smoothstep(.52, .16, q) * smoothstep(.10, .5, lace) * .85);
       float r = fract(uTime * .10 + a * 1.2), f2 = smoothstep(.13, .03, abs(dep - .22 - (1. - r) * .75 + wob * .9)) * smoothstep(.0, .25, r) * smoothstep(1., .7, r) * smoothstep(.10, .42, lace + r * .25);
       float r3 = fract(r + .5), f3 = smoothstep(.10, .02, abs(dep - .22 - (1. - r3) * 1.45 + wob * 1.4)) * smoothstep(.0, .3, r3) * smoothstep(1., .75, r3) * smoothstep(.28, .6, lace + f * .3);

@@ -25,7 +25,7 @@ export class Room {
     this.sun = new DirectionalLight(0xffe6bd, 2.1); this.sun.position.set(-4, 7, 4); this.sky = new HemisphereLight(0xffe9cf, 0xc98a55, 1.9); S.add(this.sun, this.sky);
     const board = this.board = new Mesh(new CircleGeometry(R, 72).rotateX(-Math.PI / 2), cartoon({ key: 'top-' + o.top + (o.color ? '-c' + o.color.length : ''), tint: false, rim: false, params: { map: top }, color: `float tr = length(vW.xz - vec2(0., 1.32)) / 3.15; ${o.color || ''} diffuseColor.rgb *= 1.06 - .16 * tr * tr;` })), uv = board.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + (uv.getX(i) - .5) * .97, .5 + (uv.getY(i) - .5) * .97); board.position.z = CZ;
     const rim = new Mesh(new LatheGeometry([[R - .02, -.001], [R + .05, -.02], [R + .09, -.09], [R + .05, -.18], [R - .1, -.22]].map(([a, b]) => new Vector2(a, b)), 72), cartoon({ key: 'plain', tint: false, params: { color: o.rim, side: 2 } })); rim.position.z = CZ; S.add(board, rim);
-    await this.build?.(S); await this.ready(); stage.add(this); tween(1.3, (k) => { this.enterK = 1 - k; }, { ease: ease.out });
+    await this.build?.(S); await this.ready(); stage.view(2); stage.add(this); tween(1.3, (k) => { this.enterK = 1 - k; }, { ease: ease.out });
   }
   // 着色器先并行编好、贴图一帧传一张，幕布拉开时才不会顿。还没入座的人、牌、蜡烛也各拿一个样子来编
   async ready() {

@@ -66,7 +66,12 @@ export class Island {
     this.sky = new HemisphereLight(0xcfeeff, 0xd8c79a, 1.85); this.scene.add(this.sun, this.sun.target, this.sky);
     for (const b of L.buildings) { const d = kit.get(b.n).door, c = Math.cos(b.r), n = Math.sin(b.r), k = b.s || 1, hx = d[0] - d[3] / 2, hz = -d[1] + .012, m = mesh(b.n + '.door', mat); m.position.set(b.x + (hx * c + hz * n) * k, b.y + d[2] * k, b.z + (-hx * n + hz * c) * k); m.rotation.y = b.r; m.scale.setScalar(k); this.scene.add(m); this.doors[b.id] = { m, r: b.r, a: new Spring(0, 9) }; }
     this.fx.push((dt) => { for (const k in this.doors) { const d = this.doors[k]; d.m.rotation.y = d.r - d.a.step(dt); } });
-    this.moving(all); this.quality(quality.level); this.light(0); await Promise.all([warm, stage.renderer.compileAsync(this.scene, this.cam)]).catch(() => {}); onStep?.(1);
+    this.moving(all); this.quality(quality.level); this.light(0); await Promise.all([warm, stage.renderer.compileAsync(this.scene, this.cam)]).catch(() => {}); this.prime(); onStep?.(1);
+  }
+  // 幕布还没拉开，先把所有几何、两套索引、贴图、影子都送进显卡：画在一个像素里，走到哪儿都不会再顿
+  prime() {
+    const r = stage.renderer, all = []; for (const k of ['uMat', 'uMap', 'uNoise']) r.initTexture(U[k].value); this.camera(0); this.see(); this.scene.traverse((o) => { if (o.isMesh) { all.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } });
+    r.setViewport(0, 0, 1, 1); for (const far of [true, false]) { for (const f of this.lods) f(far); this.render(r); } for (const [o, c, v] of all) { o.frustumCulled = c; o.visible = v; } r.setViewport(0, 0, stage.w, stage.h); this.far = false;
   }
   // 会动的东西：风车、瀑布、篝火、炊烟、云、温室玻璃
   moving(all) {
@@ -80,7 +85,7 @@ export class Island {
     }
     for (const o of find('campfire')) this.scene.add(flame(at(o, 0, .22, 0), .62));
     this.life = life(this, all, at);
-    lighten('cloud', .15); const r = rng(9); this.clouds = Array.from({ length: 34 }, (_, i) => { const m = mesh('cloud', cloudMat()); m.position.set((r() - .5) * 110, 31 + r() * 22, (r() - .5) * 74); m.scale.set(1.5 + r() * 1.5, 1 + r() * .7, 1.3 + r()); m.rotation.y = (r() - .5) * .9; m.renderOrder = 6; this.scene.add(m); return m; });
+    lighten('cloud', .16); const r = rng(9); this.clouds = Array.from({ length: 34 }, (_, i) => { const m = mesh('cloud', cloudMat()); m.position.set((r() - .5) * 110, 31 + r() * 22, (r() - .5) * 74); m.scale.set(1.5 + r() * 1.5, 1 + r() * .7, 1.3 + r()); m.rotation.y = (r() - .5) * .9; m.renderOrder = 6; this.scene.add(m); return m; });
     this.fx.push((dt) => { for (const m of this.clouds) { m.position.x += dt * .35; if (m.position.x > 62) m.position.x -= 124; m.visible = this.camY > 26 && CLOUD.value > .01; } });
   }
   doorOf(id) { const b = L.buildings.find((q) => q.id === id), d = kit.get(b.n).door, s = b.s || 1, o = -d[1] + .75, c = Math.cos(b.r), n = Math.sin(b.r); return { x: b.x + (d[0] * c + o * n) * s, z: b.z + (-d[0] * n + o * c) * s, r: b.r, b, top: kit.get(b.n).hi[1] * s, w: d[3] * s, h: d[4] * s, dx: b.x + (d[0] * c - d[1] * n) * s, dz: b.z + (-d[0] * n - d[1] * c) * s, y: b.y + d[2] * s }; }
@@ -102,7 +107,7 @@ export class Island {
     for (const q of ['x', 'y', 'z', 'pitch', 'yaw']) P[q] = A ? lerp(A[q], B[q], k) : B[q]; P.dist = A ? Math.exp(lerp(Math.log(A.dist), Math.log(B.dist), k)) : B.dist;
     const { x, y, z, pitch, yaw, dist: D } = P;
     U.uFocus.value.set(x, y, z); U.uBend.value = .0022 * (1 - smooth(34, 80, D)); U.uFogRange.value.set(D + 46, D + 170);
-    this.cam.position.set(x + Math.sin(yaw) * Math.cos(pitch) * D, y + Math.sin(pitch) * D, z + Math.cos(yaw) * Math.cos(pitch) * D); this.cam.lookAt(x, y, z); this.camY = this.cam.position.y; const far = D > 58 && !this.shadeDue; if (far !== this.far) { this.far = far; for (const f of this.lods) f(far); this.dens(); } this.cam.updateMatrixWorld();
+    this.cam.position.set(x + Math.sin(yaw) * Math.cos(pitch) * D, y + Math.sin(pitch) * D, z + Math.cos(yaw) * Math.cos(pitch) * D); this.cam.lookAt(x, y, z); this.camY = this.cam.position.y; const far = D > 58; stage.view(far ? 1 : 0); if (far !== this.far) { this.far = far; for (const f of this.lods) f(far); this.dens(); } this.cam.updateMatrixWorld();
   }
   light(dt) {
     const h = new Date().getHours() + new Date().getMinutes() / 60, n = this.nightWant ?? (h < 6 || h > 19 ? 1 : h > 17.5 ? smooth(17.5, 19, h) : h < 7 ? 1 - smooth(6, 7, h) : 0); this.night.t = n; if (this.first !== false) { this.night.set(n); this.first = false; } const k = this.night.step(dt); U.uNight.value = k;
