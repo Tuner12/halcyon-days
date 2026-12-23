@@ -28,7 +28,9 @@ function scatterAll(fixed) {
     }
   }
   for (const [cx, cz, R, n, k] of L.carpets) for (let i = 0; i < n; i++) { const a = i * 2.4 + r(), q = R * Math.sqrt((i + r()) / n), x = cx + Math.cos(a) * q * 1.25, z = cz + Math.sin(a) * q * .9; if (turfAt(x, z) > 1 && pathAt(x, z) > .1 && !solid.some(([a, b, s]) => Math.hypot(a - x, b - z) < s + .1)) out.push({ n: r() < .12 ? 'flowerW' : k, x, z, r: r() * 6.28, s: .85 + .4 * r() }); }
-  return out;
+  // 每扇门前留一条道不种高的，镜头进出不会撞进树叶里
+  const lane = (o) => L.buildings.some((b) => { const x = o.x - b.x, z = o.z - b.z, f = x * Math.sin(b.r) + z * Math.cos(b.r); return f > 0 && f < 13 && Math.abs(x * Math.cos(b.r) - z * Math.sin(b.r)) < 2; });
+  return out.filter((o) => !/^(tree|blossom|palm|bush)/.test(o.n) || !lane(o));
 }
 // 草丛落点：越靠路边、沙边越密，像修过的草皮边；石缝里也冒几根
 function lawnSpots(r, all) {

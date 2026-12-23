@@ -25,6 +25,10 @@ sw = ROOT / 'sw.js'
 text = sw.read_text(encoding='utf-8')
 block = '// MANIFEST-BEGIN\nconst MANIFEST = ' + json.dumps(manifest, ensure_ascii=False, separators=(',', ':')) + ';\n// MANIFEST-END'
 new = re.sub(r'// MANIFEST-BEGIN\n.*?// MANIFEST-END', lambda _: block, text, flags=re.S)
+# index.html 里 app.js 的版本号：页面比 sw.js 新时，sw.js 靠它知道该走网络
+v = re.search(r'build/app\.js\?v=([\w.-]+)', (ROOT / 'index.html').read_text(encoding='utf-8'))
+new, n = re.subn(r"const BUILD = '[^']*'", f"const BUILD = '{v.group(1) if v else ''}'", new)
+assert v and n == 1, '没找到版本号'
 if new != text:
     sw.write_text(new, encoding='utf-8')
 print(f'sw.js：{len(manifest)} 个文件的指纹')
