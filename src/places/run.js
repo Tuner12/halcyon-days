@@ -1,6 +1,6 @@
 // 一桌游戏在屏幕上的公共流程：接裁判发来的局面，一步步演，名牌、说话泡、按钮、手牌、结算都在这里。
 // 各家只写自己不一样的：
-//   const P = runPlace(ctx, { S, spec, rules: ['一句话规则', …], music, ... })
+//   const P = runPlace(ctx, { S, spec, rules: ['一句话规则', …], ... })
 //     events  { 事件名: async (v, e, P) => {} }   每种事件怎么演；全演完才轮到下一步
 //     snap    async (v, P)      中途进来、落后太多时，直接摆成现在的样子
 //     lobby   (v, P)            还没开局时的桌面
@@ -12,7 +12,7 @@ import { Table } from '../net/table.js';
 import { me } from '../core/me.js';
 import { stage, tween, wait } from '../core/stage.js';
 import { clamp } from '../core/spring.js';
-import { startMusic, playSting } from '../../shared/music.js';
+import { play as playMusic, sting } from '../core/music.js';
 import { root, el, button, icon, bar as Bar, show, hide, toast, bubble, board, actions, title, fly, mid, img } from '../ui/ui.js';
 import { snd } from '../core/sound.js';
 import { CAST } from '../island/walker.js';
@@ -20,7 +20,7 @@ export const BOTS = [['老汤', 'tom'], ['玛姬', 'maggie'], ['约恩', 'jorn']
 
 export function runPlace(ctx, o) {
   const { S, spec } = o, E = spec.engine, minP = E.MIN_P || 2; let queue = [], running = false, dead = false, won = null, claim = null, lastK = -1, lastGame = -1, sig = '', lockAt = 0;
-  startMusic(o.music || 'tavern'); const T = new Table({ bots: BOTS, ...spec }, ctx.town);
+  playMusic(spec.place); const T = new Table({ bots: BOTS, ...spec }, ctx.town);
   const P = {
     S, T, ctx, view: null, el, img, fly, mid, show, hide, toast, button, title, wait, tween,
     slotOf: (i) => (i - P.view.me - 1 + P.view.players.length) % P.view.players.length, idx: (s) => (P.view.me + 1 + s) % P.view.players.length, figOf: (i) => (i === P.view.me ? null : S.figs[P.slotOf(i)]),
@@ -33,7 +33,7 @@ export function runPlace(ctx, o) {
     eyes(i, who = null) { S.figs.forEach((f, s) => { if (f && !f.out) { const g = P.figOf(i); f.look(who === s || i === P.view.me ? null : g ? g.x : 0); } }); },
     banner: async (text, s = 1.3) => { const t = show(title(text, 'won small')); await wait(s); hide(t, 320); },
     // 赢家大字、金币、音乐；谁赢由各家告诉它（可以有几个人）
-    async win(list, text) { const mineWon = list.includes(P.view.me), f = P.figOf(list[0]); P.quiet(true); playSting(mineWon ? 'victory' : 'defeat'); for (const i of list) { const g = P.figOf(i); if (g) { g.mood('glad'); g.look(null); g.s.lean.t = 1; g.s.hop.v = 8; } } won = show(title(text || (mineWon ? '你赢了' : `${P.view.players[list[0]].name}赢了`))); coins(mineWon ? 26 : 10, f); await wait(.8); },
+    async win(list, text) { const mineWon = list.includes(P.view.me), f = P.figOf(list[0]); P.quiet(true); sting(mineWon ? 'win' : 'lose'); for (const i of list) { const g = P.figOf(i); if (g) { g.mood('glad'); g.look(null); g.s.lean.t = 1; g.s.hop.v = 8; } } won = show(title(text || (mineWon ? '你赢了' : `${P.view.players[list[0]].name}赢了`))); coins(mineWon ? 26 : 10, f); await wait(.8); },
     refresh: () => controls(P.view), paint: () => paintTags(P.view), buttons: () => acts,
   };
 
