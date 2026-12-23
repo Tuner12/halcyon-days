@@ -10,4 +10,5 @@ const opt = {
   minify: !process.argv.includes('--watch') && !process.env.DEV, sourcemap: false, target: ['es2022', 'safari16'], define: { __BUILD__: JSON.stringify(stamp) },
   external: ['../assets/*'], logLevel: 'info', legalComments: 'none',
 };
-if (process.argv.includes('--watch')) { const c = await esbuild.context(opt); await c.watch(); } else { const r = await esbuild.build({ ...opt, metafile: true }); for (const [f, o] of Object.entries(r.metafile.outputs)) console.log(f, (o.bytes / 1024).toFixed(0) + ' KB'); for (const f of readdirSync('build')) if (/^c-.*\.js$/.test(f) && !r.metafile.outputs['build/' + f]) unlinkSync('build/' + f); }
+if (process.argv.includes('--watch')) { const c = await esbuild.context(opt); await c.watch(); } else { const r = await esbuild.build({ ...opt, metafile: true }); const first = r.metafile.outputs['build/app.js'].imports.filter((i) => i.kind === 'import-statement').map((i) => `<link rel="modulepreload" href="${i.path}">`).join('\n'); writeFileSync('index.html', readFileSync('index.html', 'utf8').replace('<!--chunks-->', first)); // 主代码块和入口同时下载，少等一个来回
+  for (const [f, o] of Object.entries(r.metafile.outputs)) console.log(f, (o.bytes / 1024).toFixed(0) + ' KB'); for (const f of readdirSync('build')) if (/^c-.*\.js$/.test(f) && !r.metafile.outputs['build/' + f]) unlinkSync('build/' + f); }
