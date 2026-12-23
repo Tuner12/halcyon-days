@@ -74,6 +74,7 @@ function palm(n, seed, h, lean, fr = 10) {
   return s.done();
 }
 function bush(n, seed, list, pal, flowers, size = .19) { const s = new Shape(n, seed); return s.crown(list, pal, { size, flowers, y0: -.1, squash: .84 }).done(); }
+const cap = (n, seed, list, pal, o) => new Shape(n, seed).crown(list, pal, o).done();
 function hedge(n, seed) { const s = new Shape(n, seed), r = s.r, [d, m, h, t] = DEEP.map(hex), X = .62, Y = .50, Z = .21; s.ball([0, .22, 0], .2, d.map((c) => c * .7), 1, 0, 0, 5); s.ball([-.34, .22, 0], .24, d.map((c) => c * .62), 1, 0, 0, 6); s.ball([.34, .22, 0], .24, d.map((c) => c * .62), 1, 0, 0, 6); s.ball([0, .22, 0], .24, d.map((c) => c * .62), 1, 0, 0, 6);
   for (let i = 0; i < 330; i++) { const f = r(), u = r() * 2 - 1, w = r(), top = f < .42, end = f > .84, sg = r() < .5 ? -1 : 1, N = top ? [0, 1, 0] : end ? [sg, .15, 0] : [0, .15, sg], q = top ? [u * X, Y, (w * 2 - 1) * Z] : end ? [sg * X, w * Y, u * Z] : [u * X, w * Y, sg * Z], e = Math.max(Math.abs(q[0]) / X, 0) ** 8 * .3, D = top ? norm([r() - .5, .1, r() - .5]) : norm([(r() - .5) * .9, -1, 0]), dir = norm(add(D, N, .42)), lit = top ? 1 : w * .6, sh = .62 + .42 * lit; s.leaf(add(q, dir, -.06), dir, norm(add(N, [q[0] / X * .5, .3, q[2] / Z * .5], .5)), .15 + r() * .04, .105, mixc(d, m, .3 + lit * .6).map((c) => c * sh * .8), mixc(m, h, lit * (.4 + r() * .6)).map((c) => c * sh * (1 + e)), .03); } return s.done(); }
 export function growAll() {
@@ -84,6 +85,9 @@ export function growAll() {
   broad('blossom1', 50, { h: 1.45, R: .58, k: 6, spread: .60, top: .52, pal: PINK, size: .19, wid: .86, lean: .26, flowers: F([0xffe3ec, 0xffc2d8, 0xffffff], .20, .085) }); broad('blossom2', 57, { h: 1.15, R: .48, k: 5, spread: .50, top: .40, pal: [0xa65c9e, 0xdc98da, 0xf6cbf0, 0xfff0fc], size: .18, wid: .86, lean: .2, flowers: F([0xfde3ff, 0xf3b8ee], .18, .08) });
   palm('palm1', 60, 1.95, .62); palm('palm2', 61, 1.55, .30, 9); palm('palm3', 62, 2.35, .95, 11);
   bush('bush1', 70, [[0, .20, 0, .40], [-.34, .13, .05, .28], [.33, .14, .03, .30]], GREEN); bush('bush2', 71, [[0, .19, 0, .36], [.26, .13, .12, .26], [-.2, .12, -.14, .25]], DEEP, F([0xff9fc0, 0xffd3e0], .30, .085)); bush('bush3', 72, [[0, .17, 0, .32], [-.27, .12, .08, .24]], OLIVE, F([0xffffff, 0xfff2c4], .28, .08)); bush('bush4', 73, [[0, .20, 0, .37], [.30, .15, -.04, .27], [-.25, .14, .1, .26]], DEEP, F([0x86a8ff, 0xb9c8ff, 0xe4e4ff], .42, .07)); hedge('hedge', 80);
+  // 广场老树和树屋只长叶子，树干在零件库里
+  cap('bigcrown', 90, [[0, 4.55, -.2, 1.45], [-1.45, 3.85, .1, 1.18], [1.5, 3.95, 0, 1.22], [-.75, 3.75, 1.05, .98], [.85, 3.8, 1.0, 1.02], [.05, 3.9, -1.35, 1.15], [-2.25, 3.35, -.35, .78], [2.3, 3.45, -.3, .80], [-1.3, 4.5, -.7, .85], [1.2, 4.75, .4, .82], [-.2, 4.7, .9, .80]], GREEN, { size: .34, flowers: F([0xfff6dc, 0xffe9a8], .05, .10) });
+  cap('housecrown', 91, [[-.95, 3.0, -.55, .82], [.85, 3.2, -.62, .90], [0, 3.85, -.45, .92], [-1.25, 2.45, -.35, .52], [1.35, 2.7, -.2, .55], [-.5, 3.6, .15, .52], [.62, 3.65, .1, .5]], OLIVE, { size: .27 });
 }
 export const VARY = { treeA: ['treeA1', 'treeA2', 'treeA3', 'treeA4'], treeB: ['treeB1', 'treeB2', 'treeB3'], blossom: ['blossom1', 'blossom2'], palm: ['palm1', 'palm2', 'palm3'], bush: ['bush1', 'bush2', 'bush3', 'bush4'] };
 let lm, lf; const FL = 'hdW.y += sin(uTime * 3.1 + dot(hdW, vec3(5., 3., 4.))) * .014 * sway;';

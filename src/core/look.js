@@ -47,7 +47,7 @@ float hdCloud(vec2 p){ return 1. - .34 * uIsle * (1. - uNight) * smoothstep(.50,
 vec3 hdFog(vec3 c){ float d = length(vW - cameraPosition); return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d)); }`;
 // 每种材质：[每米重复几次, 深浅, 凹凸, 高光]，序号和 lib.py 的 LAYER 一致；1 木 4 瓦 7 树皮顺着纹理走，其余按朝向投影
 const SURF = /* glsl */`
-const vec4 HD_M[9] = vec4[9](vec4(0.), vec4(.60, .50, .95, .10), vec4(.55, .34, 1.25, .04), vec4(.42, .15, .55, .0), vec4(.75, .34, .9, .10), vec4(1.1, .18, .6, .0), vec4(.9, .22, .7, .85), vec4(.55, .55, 1.3, .0), vec4(.8, .5, 1.3, .0));
+const vec4 HD_M[9] = vec4[9](vec4(0.), vec4(.60, .50, .95, .10), vec4(.55, .34, 1.25, .04), vec4(.42, .15, .55, .0), vec4(.75, .34, .9, .10), vec4(1.1, .18, .6, .0), vec4(.9, .22, .7, .85), vec4(.55, .42, 1.2, .0), vec4(.8, .5, 1.3, .0));
 float hdGloss = 0.;
 void hdSurf(inout vec3 c, inout vec3 N, vec3 uvm, vec3 o, vec3 on){
   vec3 ox = dFdx(o), oy = dFdy(o), px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(uvm.xy), uy = dFdy(uvm.xy), uv = uvm.xy; int L = int(uvm.z + .5); if (L < 1 || L > 8) return;

@@ -12,7 +12,11 @@ async function read(file) {
   for (const h of head) {
     const v = h.v, k = h.ext / 2 / 32767, pos = new Float32Array(v * 3), nor = new Int8Array(v * 4), col = new Uint8Array(v * 4), sway = new Float32Array(v), idx = new Uint16Array(h.i);
     for (let j = 0; j < 3; j++) d16(v, (i, a) => { pos[i * 3 + j] = a * k + h.mid[j]; }); d16(v, (i, a) => { sway[i] = a / 32767; });
-    for (let j = 0; j < 3; j++) d8(v, (i, a) => { nor[i * 4 + j] = a; }); for (let j = 0; j < 4; j++) d8(v, (i, a) => { col[i * 4 + j] = a; }); d16(h.i, (i, a) => { idx[i] = a; });
+    if (h.u > 1) { // 法线两个数（八面体），颜色存绿和两个差：压得更小
+      const s8 = (a) => a << 24 >> 24, X = new Int8Array(v), G = new Uint8Array(v); d8(v, (i, a) => { X[i] = a; }); d8(v, (i, a) => { let x = X[i] / 31, y = s8(a) / 31; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const q = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(q)) * (y < 0 ? -1 : 1); } const l = 127 / Math.hypot(x, y, z); nor[i * 4] = x * l; nor[i * 4 + 1] = y * l; nor[i * 4 + 2] = z * l; });
+      d8(v, (i, a) => { G[i] = a; col[i * 4 + 1] = a * 3; }); d8(v, (i, a) => { col[i * 4] = (G[i] + s8(a)) * 3; }); d8(v, (i, a) => { col[i * 4 + 2] = (G[i] + s8(a)) * 3; }); d8(v, (i, a) => { col[i * 4 + 3] = a; });
+    } else { for (let j = 0; j < 3; j++) d8(v, (i, a) => { nor[i * 4 + j] = a; }); for (let j = 0; j < 4; j++) d8(v, (i, a) => { col[i * 4 + j] = a; }); }
+    d16(h.i, (i, a) => { idx[i] = a; });
     const uvm = new Int16Array(v * 4); if (h.u) { d8(v, (i, a) => { uvm[i * 4 + 2] = a; }); for (let j = 0; j < 2; j++) d16(v, (i, a) => { uvm[i * 4 + j] = a; }); } // 材质号和顺纹理的坐标；旧文件没有就是 0（素面）
     kit.set(h.n, { ...h, pos, nor, col, sway, idx, uvm });
   }

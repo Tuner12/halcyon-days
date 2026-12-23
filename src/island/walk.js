@@ -22,7 +22,7 @@ export function buildWalk(items) {
     if (L.POSTS[o.n]) { for (const px of L.POSTS[o.n]) { const x = o.x + Math.cos(o.r || 0) * px * s, z = o.z - Math.sin(o.r || 0) * px * s; each(x, z, .3, (k, dx, dz) => { if (Math.hypot(dx, dz) < .28) grid[k] = 0; }); } continue; }
     if (L.ROUND[o.n]) { const r = L.ROUND[o.n] * s + BODY; each(o.x, o.z, r, (k, dx, dz) => { if (Math.hypot(dx, dz) < r) grid[k] = 0; }); continue; }
     const p = kit.get(o.n), c = Math.cos(o.r || 0), n = Math.sin(o.r || 0), q = o.n === 'falls' ? .84 : ['tavern', 'bazaar', 'crooked'].includes(o.n) || o.n.startsWith('cottage') ? .88 : 1;
-    const x0 = p.lo[0] * s * q - BODY, x1 = p.hi[0] * s * q + BODY, z0 = p.lo[2] * s * q - BODY, z1 = p.hi[2] * s * (q === .88 ? .86 : q) + BODY, r = Math.max(-x0, x1, -z0, z1) * 1.45;
+    const e = p.box || [p.lo[0], p.hi[0], p.lo[2], p.hi[2]], x0 = e[0] * s * q - BODY, x1 = e[1] * s * q + BODY, z0 = e[2] * s * q - BODY, z1 = e[3] * s * (q === .88 ? .86 : q) + BODY, r = Math.max(-x0, x1, -z0, z1) * 1.45;
     each(o.x, o.z, r, (k, dx, dz) => { const u = dx * c - dz * n, v = dx * n + dz * c; if (u > x0 && u < x1 && v > z0 && v < z1) grid[k] = 0; });
   }
   // 门口、出生点一定走得通；只留和出生点相连的一片

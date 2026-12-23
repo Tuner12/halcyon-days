@@ -4,7 +4,7 @@ LOOK = [  # 名字, 肤色, 上衣, 裤脚, 身宽
     ('maggie', 'f6bd94', '3f8a45', '7a4a28', .92), ('tom', 'f0b088', '7a4a34', '5e3b22', 1.12), ('jorn', 'f2b48c', '6b4632', '4a3a30', 1.22), ('bard', 'b9794f', '4f93cc', '5a3a58', .9),
     ('karl', 'f3bb92', '8c2f3e', '2f2a30', .88), ('monk', 'f4b78e', 'e0a52c', '7a4a28', 1.14), ('knight', 'f3ba92', '3a4d7c', '4a3a30', 1.1), ('scholar', 'f3bd97', '69a96e', '5a4632', .92)]
 def person(n, skin, top, leg, w):
-    skin, top, leg = hexc(skin), hexc(top), hexc(leg); b, h, a, f = (Part(f'{n}.{k}') for k in ('body', 'head', 'arm', 'foot'))
+    skin, top, leg = hexc(skin), hexc(top), hexc(leg); b, h, a, f = (Part(f'{n}.{k}') for k in ('body', 'head', 'arm', 'foot')); b.flat = h.flat = a.flat = f.flat = True
     # 身：钟形，脚底 z=0，脖子 z=.5
     b.lathe([(0, .1), (.2 * w, .1), (.235 * w, .16), (.215 * w, .3), (.16 * w, .44), (.1, .52), (0, .54)], top, n=18, grad=.2)
     a.tube([(0, 0, 0), (.02, 0, -.1), (.03, 0, -.2)], .062, top if n not in ('maggie', 'tom', 'jorn') else hexc('f6e6cb'), n=10); a.ball((.032, 0, -.25), .066, skin, sub=2); a.ball((0, 0, .0), .07, top if n not in ('maggie', 'tom', 'jorn') else hexc('f6e6cb'), sub=2)

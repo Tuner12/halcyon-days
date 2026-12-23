@@ -30,6 +30,13 @@ export const buildings = [
 ];
 const row = (n, x0, z0, x1, z1, k, r = 0) => Array.from({ length: k }, (_, i) => [n, x0 + (x1 - x0) * i / Math.max(1, k - 1), z0 + (z1 - z0) * i / Math.max(1, k - 1), r]);
 const line = (n, pts, step) => { const o = []; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i], L = Math.hypot(c - a, d - b), k = Math.max(1, Math.round(L / step)), r = -Math.atan2(d - b, c - a); for (let j = 0; j < k; j++) o.push([n, a + (c - a) * (j + .5) / k, b + (d - b) * (j + .5) / k, r, L / k / step]); } return o; };
+// 芦苇：池塘边、溪边一丛一丛，避开桥
+function reeds() {
+  const o = [], q = (x, z, i) => o.push(['reed', x, z, i * 2.4, .7 + (i * 37 % 10) * .05]); let i = 0;
+  for (const [x, z, r] of ponds) for (const a of [.3, .62, 1.0, 2.9, 3.3, 4.6]) q(x + Math.cos(a + r) * r * 1.0, z + Math.sin(a + r) * r * 1.0, i++);
+  for (const [x, z, s] of [[-10.6, -8.3, 1], [-7.4, -7, -1], [.2, -6, 1], [3, -4.4, -1], [6.6, -1.4, 1], [8.9, .1, -1], [11.6, 1, 1], [16, 1.05, -1], [18.6, .5, 1]]) for (const k of [0, 1, 2]) q(x + k * .34 - .3, z + s * (.98 + (k % 2) * .12) + k * .2, i++);
+  return o;
+}
 // [零件, x, z, 转角, 大小]
 export const items = [
   // 广场：老树、告示板、花车、露天茶座
@@ -64,15 +71,18 @@ export const items = [
   // 桥、踏脚石、池塘
   ['bridgeS', -3.35, -6.55, 1.62, .92], ['bridgeW', 14.05, 1.35, 1.6, .95], ['bridgeW', 4.9, -2.75, .9, .85], ['lily', -15.8, 11.4], ['lily', -14.4, 12.6, 1], ['lily', -15.1, 10.8, 2, .8], ['rockA', -17.3, 12.2], ['rockB', -13.2, 11.2], ['bench', -17.4, 9.9, 1.1], ['rockB', -7, -7.9], ['rockB', 3.2, -5.2], ['rockA', 11.6, 1.9, 0, .8], ['rockB', 8.2, -1.2],
   ['palm', -20.4, 14.7, .4], ['palm', -11.2, 14.5, 2.4], ['palm', 9.9, 13, .9], ['palm', 21.6, 9.8, 2], ['palm', 1.6, 17.2, .2], ['palm', 22.2, 3.2, 3], ['palm', -13.8, 14, 0, .9], ['palm', 13.1, 13.6, 2.6, 1.1], ['palm', -22.5, 8.4, 1],
+  // 海边和路口的零碎：锚、漂来的木头、粮袋
+  ['anchor', -9.8, 15.3, .4], ['driftwood', -19.4, 15.4, .5], ['driftwood', 8.4, 15.1, -.4, .9], ['driftwood', 22.7, 12, 1.2], ['driftwood', -24.2, 3, 1.4, 1.1], ['driftwood', 24.9, -3.4, .3, .8], ['sack2', -19.2, -.9, .3], ['sack2', -9.2, 6.9, .8, .9], ['sack2', 7.1, 8.6, 2, .85],
+  ...reeds(),
 ].filter((i) => i[0] !== 'swing');
 // 随机撒的：[零件, 数量, 大小范围, 离路, 离海岸范围, 彼此间距]
 export const scatter = [
   ['treeA', 40, [.85, 1.25], .9, [1.5, 5.5], 1.9], ['treeB', 18, [.8, 1.2], .8, [1.2, 6], 1.5], ['blossom', 13, [.85, 1.1], .8, [2, 12], 2], ['treeA', 12, [.75, 1], .9, [5, 15], 2.6],
   ['bush', 60, [.7, 1.25], .35, [1, 14], .8], ['flowerY', 80, [.8, 1.3], .2, [1.2, 14], .35], ['flowerP', 70, [.8, 1.3], .2, [1.2, 14], .35], ['flowerW', 80, [.8, 1.3], .2, [1.2, 14], .35],
-  ['grass', 420, [.7, 1.4], .05, [1, 15], .3], ['mushroom', 14, [.8, 1.2], .5, [2, 14], .6], ['rockB', 34, [.6, 1.4], .3, [-.1, 1.2], .8], ['rockA', 9, [.6, 1], .8, [-.6, .3], 2], ['shell', 12, [.7, 1.1], .6, [.3, .9], 1],
+  ['clover', 130, [.8, 1.7], .06, [1.05, 15], .5], ['tulip', 46, [.8, 1.15], .15, [1.2, 14], .4], ['mushroom', 14, [.8, 1.2], .5, [2, 14], .6], ['rockB', 34, [.6, 1.4], .3, [-.1, 1.2], .8], ['rockA', 9, [.6, 1], .8, [-.6, .3], 2], ['shell', 12, [.7, 1.1], .6, [.3, .9], 1],
 ];
 // 不挡路的小物；其余默认按外形挡
-export const SOFT = new Set(['grass', 'flowerY', 'flowerP', 'flowerW', 'mushroom', 'shell', 'starfish', 'lily', 'cushion', 'picnic', 'towel', 'stone', 'pier', 'bridgeS', 'bridgeW']);
+export const SOFT = new Set(['clover', 'tulip', 'reed', 'driftwood', 'flowerY', 'flowerP', 'flowerW', 'mushroom', 'shell', 'starfish', 'lily', 'cushion', 'picnic', 'towel', 'stone', 'pier', 'bridgeS', 'bridgeW']);
 export const ROUND = { treeA: .32, treeB: .3, treeC: .3, blossom: .3, palm: .28, bigtree: 1.75, treehouse: .75, lamp: .18, parasol: .12, signpost: .15, mailbox: .2, bush: .35, balloon: .55, cafe: .95, castle: .5, wizard: 1.62, hall: 1.85, lighthouse: 1.15, windmill: 1.1, well: .55, fountain: 1.0, campfire: .6, telescope: .35, barrel: .26, rockB: .2, rockA: .5 };
 export const POSTS = { lights: [-2, 2], bunting: [-2, 2], laundry: [-1.3, 1.3] };
 export const spawn = [-6.5, 15.4];

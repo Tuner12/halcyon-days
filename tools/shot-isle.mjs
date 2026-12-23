@@ -7,7 +7,7 @@ const P = { // 名字: [小人站哪 x, z, 夜, 临时机位]
   ztavern: [8.9, 9.6, 0, { x: 9.2, y: 1.2, z: 7.6, dist: 13, pitch: .5, yaw: 0 }], zplaza: [-1.6, 3.4, 0, { x: -4, y: 1.5, z: 1.5, dist: 16, pitch: .5, yaw: .2 }], zpier: [-6.5, 16, 0, { x: -6.5, y: .5, z: 16.5, dist: 12, pitch: .6, yaw: 0 }], zgrass: [2, 6, 0, { x: 2, y: .3, z: 6.5, dist: 9, pitch: .6, yaw: 0 }], who: [-6.5, 15.4, 0, { x: -6.5, y: .72, z: 15.4, dist: 7.2, pitch: .3, yaw: .18 }],
 };
 const names = want === 'all' ? Object.keys(P) : want.split(','), c = await launch({ width: +w, height: +h, scale: +scale });
-await c.goto(`${base}?night=0&as=小满&town=ZZLD${process.env.Q || ''}`, 500); for (let i = 0; i < 100; i++) { if (await c.js('!!window.__hd&&!__hd.busy').catch(() => 0)) break; await sleep(200); }
+await c.goto(`${base}?night=0&as=小满&town=ZZLD${process.env.Q || ''}`, 500); for (let i = 0; i < 300; i++) { if (await c.js('!!window.__hd&&!__hd.busy').catch(() => 0)) break; if (i === 299 || (i > 5 && await c.js('/old/.test(location.href)').catch(() => 0))) { console.log('没进岛', await c.js('JSON.stringify(window.__e)')); await c.close(); process.exit(1); } await sleep(200); }
 for (const n of names) {
   const [x, z, night, shot] = P[n]; await c.js(`(()=>{const i=__hd.isle,h=i.hero;h.halt();h.x=${x};h.z=${z};h.vx=h.vz=0;h.turn.set(.3);i.focus[0].set(h.x);i.focus[2].set(h.z);i.nightWant=${night};i.night.set(${night});document.querySelector('#ui').style.opacity=0;${shot ? `i.jump(${JSON.stringify(shot)})` : 'i.shotK=0;i.toShot=0;i.from=null'};i.shotReady?.()})()`);
   await sleep(600); await c.shot(`${OUT}/${n}.jpg`);
