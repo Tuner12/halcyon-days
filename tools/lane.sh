@@ -1,0 +1,3 @@
+#!/bin/bash
+# 排队跑重活（Blender、无界面浏览器），全机同时最多 3 个：tools/lane.sh 命令...
+D=/tmp/hd-lanes; mkdir -p $D; while :; do for i in 1 2 3; do L=$D/$i; if mkdir $L 2>/dev/null; then echo $$ > $L/pid; trap 'rm -rf '$L EXIT INT TERM; "$@"; exit $?; fi; P=$(cat $L/pid 2>/dev/null); [ -n "$P" ] && ! kill -0 $P 2>/dev/null && rm -rf $L; done; sleep .5; done

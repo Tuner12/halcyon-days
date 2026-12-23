@@ -18,7 +18,7 @@ export class Table {
     this.host = true; this.hostId = me.id; const E = this.spec.engine; this.st = st || E.newGame(this.room, me.id); this.st.hostId = me.id;
     this.up ||= listen(`${this.room}/up`, (m) => m.from && this.fromGuest(m.from, m)); this.offs.push(() => { this.up?.(); this.up = null; });
     for (const p of this.st.players) if (p.id !== me.id && !p.bot) { this.seen.set(p.id, Date.now()); }
-    E.act(this.st, me.id, { type: 'join', ...this.ident() }); if (!st) while (this.st.players.length < E.MAX_P) this.addBot(true); this.share();
+    E.act(this.st, me.id, { type: 'join', ...this.ident() }); if (!st) while (this.st.players.length < (this.spec.fill || E.MAX_P)) this.addBot(true); this.share();
   }
   addBot(quiet) {
     const used = new Set(this.st.players.map((p) => p.av)), free = this.spec.bots.filter(([, w]) => !used.has(w)), [name, av] = pick(free.length ? free : this.spec.bots);

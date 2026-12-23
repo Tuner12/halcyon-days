@@ -1,6 +1,6 @@
 // 两个假名字在同一个浏览器里：见面、同桌、断线重进、房主刷新、房主离开、一起换一家。
 import { launch, sleep } from './cdp.mjs';
-const OUT = process.env.OUT || '/tmp', code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join(''), base = 'http://localhost:8781/', t0 = Date.now(); let bad = 0;
+const OUT = process.env.OUT || '/tmp', code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join(''), base = (process.env.SITE || 'http://localhost:8781/'), t0 = Date.now(); let bad = 0;
 const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', ((Date.now() - t0) / 1000).toFixed(0) + 's', n, x); };
 const A = await launch({ width: 900, height: 600 }), B = await A.tab(390, 844);
 const until = async (p, expr, ms = 12000) => { const e = Date.now() + ms; let v; while (Date.now() < e) { try { v = await p.js(expr); if (v) return v; } catch {} await sleep(150); } return v; };

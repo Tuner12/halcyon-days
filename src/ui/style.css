@@ -1,4 +1,5 @@
 @import '../../shared/fonts.css';
+@import '../places/spell/style.css'; @import '../places/holdem/style.css'; @import '../places/bell/style.css'; @import '../places/spy/style.css';
 :root { --ink: #4a2c17; --cream: #fff3d9; --wood: #9a5a2c; --s: clamp(15px, 1.05vw + 6px, 20px); --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --spring: cubic-bezier(.3, 1.5, .5, 1); --soft: cubic-bezier(.3, .8, .3, 1); --away: cubic-bezier(.5, 0, .9, .4); }
 /* 真弹簧：冲过头一成，再稳住 */
 @supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0, .062, .212, .402, .595, .769, .909, 1.011, 1.077, 1.11, 1.12, 1.112, 1.094, 1.071, 1.048, 1.027, 1.01, .998, .991, .987, .986, .987, .989, .992, .994, .997, 1); --soft: linear(0, .092, .281, .485, .662, .798, .893, .954, .989, 1.007, 1.014, 1.015, 1.013, 1.01, 1.007, 1.004, 1.003, 1.001, 1); } }

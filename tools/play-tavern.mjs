@@ -1,7 +1,7 @@
 // 自动打一整局大话酒馆并在关键时刻截图：node tools/play-tavern.mjs 宽 高 前缀 [1=快打，每人只剩最后一格]
 import { launch, sleep } from './cdp.mjs';
 const OUT = process.env.OUT || '/tmp', [w, h, tag] = process.argv.slice(2), c = await launch({ width: +w, height: +h }), code = 'ZZ' + Math.random().toString(36).slice(2, 4).toUpperCase().replace(/[^A-Z0-9]/g, 'A').padEnd(2, 'B');
-await c.goto(`http://localhost:8781/?night=0&as=小满&town=${code}&room=T${code}`, 3500);
+await c.goto(`${process.env.SITE || 'http://localhost:8781/'}?night=0&as=小满&town=${code}&room=T${code}`, 3500);
 const S = (n) => c.shot(`${OUT}/${tag}${n}.jpg`), seen = {}; await S('lobby');
 if (process.argv[5]) { await sleep(700); await c.js('__hd.current.table.dropBot(3)'); await sleep(900); }
 await c.js('new Promise(async r=>{for(let i=0;i<40&&!document.querySelector(".acts .btn");i++)await new Promise(q=>setTimeout(q,100));document.querySelector(".acts .btn").click();r()})');
@@ -14,4 +14,4 @@ while (Date.now() - t0 < 52000 && !over) {
   if (v.phase === 'over' && v.en.includes('再来一局')) { over = true; await sleep(300); await S('over'); }
   await sleep(120);
 }
-console.log(tag, over ? '打完' : '没打完', ((Date.now() - t0) / 1000).toFixed(0) + 's', Object.keys(seen).join(' '), await c.js('__hd.stage.fps'), JSON.stringify(await c.js('__e'))); await c.close();
+console.log(tag, over ? '打完' : '没打完', ((Date.now() - t0) / 1000).toFixed(0) + 's', Object.keys(seen).join(' '), await c.js('__hd.stage.fps'), JSON.stringify((await c.js('__e')).map((x) => x.slice(0, 160)).slice(0, 4))); await c.close();

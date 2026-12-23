@@ -1,6 +1,6 @@
 // 首屏、帧率、减少动态、低画质、没有 WebGL、夜里、出屋。node tools/test-load.mjs
 import { launch, sleep } from './cdp.mjs';
-const OUT = process.env.OUT || '/tmp', base = 'http://localhost:8781/', c = await launch({ width: 390, height: 844, scale: 2 }), row = (...a) => console.log(...a);
+const OUT = process.env.OUT || '/tmp', base = (process.env.SITE || 'http://localhost:8781/'), c = await launch({ width: 390, height: 844, scale: 2 }), row = (...a) => console.log(...a);
 const until = async (e, ms) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await c.js(e)) return Date.now() - t; } catch {} await sleep(60); } return null; };
 const net = (kbps, ms) => c.send('Network.emulateNetworkConditions', { offline: false, latency: ms, downloadThroughput: kbps * 128, uploadThroughput: kbps * 128 }); await c.send('Network.enable'); await c.send('Network.setCacheDisabled', { cacheDisabled: true });
 const fps = `new Promise(r=>{let n=0,t=performance.now(),w=0,l=t;const f=(q)=>{n++;w=Math.max(w,q-l);l=q;q-t>2500?r([Math.round(n*1000/(q-t)),Math.round(w)]):requestAnimationFrame(f)};requestAnimationFrame(f)})`;

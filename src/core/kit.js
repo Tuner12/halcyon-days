@@ -2,9 +2,11 @@
 import { BufferGeometry, BufferAttribute, Mesh, Matrix4, Vector3, Euler, Quaternion } from 'three';
 import { assetUrl } from './assets.js';
 export const kit = new Map();
-export async function loadKit() {
-  if (kit.size) return kit;
-  const r = await fetch(assetUrl('kit.bin')); if (!r.ok) throw new Error('kit ' + r.status);
+// 公共零件在 kit.bin；某一家自己用的放 <id>.bin，进屋时再 loadKit('spell.bin')
+const files = new Map();
+export const loadKit = (file = 'kit.bin') => { if (!files.has(file)) files.set(file, read(file).catch((e) => { files.delete(file); throw e; })); return files.get(file); };
+async function read(file) {
+  const r = await fetch(assetUrl(file)); if (!r.ok) throw new Error(file + ' ' + r.status);
   const u = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = new DataView(u.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))); let at = 4 + n;
   const d16 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = (a + (u[at + i] | u[at + c + i] << 8)) << 16 >> 16); at += c * 2; }, d8 = (c, put) => { let a = 0; for (let i = 0; i < c; i++) put(i, a = (a + u[at + i]) & 255); at += c; };
   for (const h of head) {
