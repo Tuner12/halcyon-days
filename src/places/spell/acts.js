@@ -14,6 +14,8 @@ function born(S, name, n, px) { const a = S.actor(name); a.p.copy(S.cardP(n)); c
 const px = (S, k = 1) => (S.L.low ? 92 : S.L.nar ? 108 : 158) * k;
 // 飞的时候保持看起来一样大
 const hold = (S, a, k = 1) => () => { a.k = lerp(a.k, S.size(a.p, a.px * k), .3); };
+// 自己这边离镜头近，烟和火要收小一点
+const near = (S, i) => (S.figOf(i) ? 1 : .55);
 const order = (S, to) => [...to].sort((a, b) => (S.figOf(a)?.x ?? 99) - (S.figOf(b)?.x ?? 99));
 const shiver = (f, d) => f && tween(d, (k) => { f.s.tilt.x = Math.sin(k * d * 60) * .035 * (1 - k * .5); }, { ease: ease.linear }).then(() => { f.s.tilt.set(0); });
 const soot = (f) => { if (!f) return; f.s.dim.t = .38; f.s.grey.t = .75; f.mood('shock'); f.s.lean.t = -1.1; f.s.hop.v = 5; wait(.75).then(() => { f.s.dim.t = 1; f.s.grey.t = 0; f.s.lean.t = 0; }); };
@@ -21,7 +23,7 @@ const soot = (f) => { if (!f) return; f.s.dim.t = .38; f.s.grey.t = .75; f.mood(
 export const ACT = {
   async 1(S, e, r, hurt) {   // 巨龙从左到右喷一路火
     await S.roll(e.dice, S.head(e.by), .62 * r); S.dropDie(.25); const a = born(S, 'dragon', 1, px(S, 1.3)), list = order(S, e.to), figs = list.filter((i) => S.figOf(i)), me = list.length > figs.length, start = S.head(figs[0] ?? S.me, 1.5).add(V(-.75, .25, .75)); sfx.wing(); await a.along([start], .38 * r, { each: hold(S, a), face: .5 }); sfx.roar();
-    const done = new Set(), blow = (i, k) => { const at = S.head(i, 1.2), from = a.p.clone().add(V(.1 * a.k, .28 * a.k, .45 * a.k)); for (let q = 0; q < 3; q++) { const d = at.clone().sub(from).add(any(.22)), l = d.length(); S.sparks.add({ p: from, v: d.multiplyScalar(2.9 * rnd(.8, 1.15)), kind: KIND.flame, c: '#ffc23a', c2: '#e8320e', s: .06, s1: rnd(.24, .4) * Math.min(1, l), life: rnd(.3, .42), add: .55, drag: .5 }); } if (k > .5 && !done.has(i)) { done.add(i); hurt(i); const f = S.figOf(i); soot(f); poof(S, at, '#6b5a58', 5, .2); if (!f) S.jolt = 1; } };
+    const done = new Set(), blow = (i, k) => { const at = S.head(i, 1.2), from = a.p.clone().add(V(.1 * a.k, .28 * a.k, .45 * a.k)); for (let q = 0; q < 3; q++) { const d = at.clone().sub(from).add(any(.22)), l = d.length(); S.sparks.add({ p: from, v: d.multiplyScalar(2.9 * rnd(.8, 1.15)), kind: KIND.flame, c: '#ffc23a', c2: '#e8320e', s: .06, s1: rnd(.24, .4) * Math.min(1, l) * near(S, i), life: rnd(.3, .42), add: .55, drag: .5 }); } if (k > .5 && !done.has(i)) { done.add(i); hurt(i); const f = S.figOf(i); soot(f); poof(S, at, '#6b5a58', 5, .2); if (!f) S.jolt = 1; } };
     if (figs.length) { const last = S.head(figs.at(-1), 1.5).add(V(.3, .25, .75)), d = (.32 + .22 * figs.length) * r; await a.along([last], d, { ease: ease.linear, each: (t) => { hold(S, a)(); a.turn = lerp(a.turn, 1.15, .2); a.lean = -.12; const u = t * figs.length, j = Math.min(figs.length - 1, Math.floor(u)); blow(figs[j], u - j); } }); }
     if (me) { await a.along([S.mid(.42, 3.1)], .3 * r, { each: hold(S, a), face: .2 }); await tween(.4 * r, (t) => { a.turn = lerp(a.turn, 0, .3); a.lean = lerp(a.lean, 0, .3); blow(S.me, t); }, { ease: ease.linear }); }
     S.exit(a, S.cardP(1)); await wait(.12);
@@ -49,9 +51,9 @@ export const ACT = {
     const hit = S.head(i, f ? 1.15 : .7), dir = hit.clone().sub(a.p); let shot = false; await tween(.66 * r, (t) => { a.turn = lerp(a.turn, f ? -.85 : 0, .2); a.sq = Math.sin(t * Math.PI) * .1; if (!f) S.jolt = .7; if (t * 34 > c) { c++; const from = a.p.clone().add(V(-.1 * a.k * (f ? 1 : 0), .22 * a.k, .3 * a.k)); S.sparks.add({ p: from, v: dir.clone().multiplyScalar(rnd(1.6, 2.4)).add(any(.35)), kind: c % 3 ? KIND.flake : KIND.puff, c: c % 3 ? '#e8f8ff' : '#cdeaff', s: .04, s1: c % 3 ? rnd(.07, .14) : .26, life: rnd(.5, .75), drag: .9, vr: rnd(-5, 5), a: c % 3 ? 1 : .5 }); } if (t > .45 && !shot) { shot = true; hurt(i); } }, { ease: ease.linear }); wait(.35).then(() => { if (f) f.s.grey.t = 0; }); S.exit(a, S.cardP(6));
   },
   async 7(S, e, r, hurt) {   // 火球抡一个弧砸过去
-    const i = e.to[0], f = S.figOf(i), a = born(S, 'fire', 7, px(S, 1.05)), hit = S.head(i, f ? 1.15 : .7).add(V(0, 0, .15)); await tween(.24 * r, (t) => { a.sq = -.22 * Math.sin(t * Math.PI * .9); a.lean = -.2 * t; }); sfx.throw(); const m = a.p.clone().lerp(hit, .5).add(V(0, .75, .3));
+    const i = e.to[0], f = S.figOf(i), z = near(S, i), a = born(S, 'fire', 7, px(S, 1.05)), hit = S.head(i, f ? 1.15 : .7).add(V(0, 0, .15)); await tween(.24 * r, (t) => { a.sq = -.22 * Math.sin(t * Math.PI * .9); a.lean = -.2 * t; }); sfx.throw(); const m = a.p.clone().lerp(hit, .5).add(V(0, .75, .3));
     await a.along([m, hit], .42 * r, { ease: (t) => t * t * .5 + t * .5, bank: .4, each: (t, p) => { hold(S, a)(); S.sparks.burst(2, () => ({ p: p.clone().add(any(.1)), v: any(.25), kind: KIND.flame, c: '#ffb52e', c2: '#d9300e', s: .2, s1: .05, life: rnd(.25, .5), add: .5 })); if (t % .2 < .04) S.sparks.add({ p, kind: KIND.puff, c: '#8d7a78', s: .1, s1: .22, life: .6, a: .5 }); } });
-    sfx.boom(); S.sparks.add({ p: hit, kind: KIND.glow, c: '#ffd25a', s: .3, s1: 1.1, life: .25, add: 1 }); S.sparks.add({ p: hit, kind: KIND.ring, c: '#ffb04a', s: .15, s1: .85, life: .32, add: .4 }); S.sparks.burst(14, () => ({ p: hit, v: any(2.6), kind: KIND.flame, c: '#ffc23a', c2: '#d9300e', s: .16, s1: .04, life: rnd(.3, .55), drag: 2, g: 1, add: .5 })); poof(S, hit, '#4a4145', 9, .26); hurt(i); soot(f); if (!f) S.jolt = 1.6; a.free(); S.actors.delete(a); await wait(.35 * r);
+    sfx.boom(); S.sparks.add({ p: hit, kind: KIND.glow, c: '#ffd25a', s: .3 * z, s1: 1.1 * z, life: .25, add: 1 }); S.sparks.add({ p: hit, kind: KIND.ring, c: '#ffb04a', s: .15 * z, s1: .85 * z, life: .32, add: .4 }); S.sparks.burst(14, () => ({ p: hit, v: any(2.6 * z), kind: KIND.flame, c: '#ffc23a', c2: '#d9300e', s: .16, s1: .04, life: rnd(.3, .55), drag: 2, g: 1, add: .5 })); poof(S, hit, '#4a4145', 9, .26 * z); hurt(i); soot(f); if (!f) S.jolt = 1.6; a.free(); S.actors.delete(a); await wait(.35 * r);
   },
   async 8(S, e, r, hurt) {   // 药水飞过去倒两口
     const f = S.figOf(e.by), a = born(S, 'potion', 8, px(S, .95)), at = S.head(e.by, f ? 1.35 : 1.5).add(V(.42, .28, .35)); await a.along([at], .4 * r, { each: hold(S, a) }); sfx.gulp(); let c = 0; const to = S.head(e.by, f ? 1.05 : .8);
@@ -60,8 +62,8 @@ export const ACT = {
 };
 // 念错：“噗”一团黑烟
 export async function flop(S, e, r, hurt) {
-  const c = S.deck[e.n - 1], at = S.head(e.by, S.figOf(e.by) ? 1.05 : 1.2).add(V(0, 0, .2)); c.wob = 1; sfx.no(); await wait(.26 * r); if (e.dice) { await S.roll(e.dice, S.cardP(1), .6 * r); S.dropDie(.25); } sfx.puff();
-  S.sparks.burst(16, (i) => ({ p: at, v: any(i < 6 ? .7 : 1.7), kind: KIND.puff, c: i % 3 ? '#3a333c' : '#6a5f70', s: .1, s1: rnd(.22, .42), life: rnd(.5, .95), drag: 2.6, g: -.5, a: .92 })); hurt(e.by); soot(S.figOf(e.by)); if (!S.figOf(e.by)) S.jolt = 1.4; S.select(0); await wait(.5 * r);
+  const c = S.deck[e.n - 1], z = near(S, e.by), at = S.head(e.by, S.figOf(e.by) ? 1.05 : 1.2).add(V(0, 0, .2)); c.wob = 1; sfx.no(); await wait(.26 * r); if (e.dice) { await S.roll(e.dice, S.cardP(1), .6 * r); S.dropDie(.25); } sfx.puff();
+  S.sparks.burst(16, (i) => ({ p: at, v: any((i < 6 ? .7 : 1.7) * z), kind: KIND.puff, c: i % 3 ? '#3a333c' : '#6a5f70', s: .1 * z, s1: rnd(.22, .42) * z, life: rnd(.5, .95), drag: 2.6, g: -.5, a: .92 })); hurt(e.by); soot(S.figOf(e.by)); if (!S.figOf(e.by)) S.jolt = 1.4; S.select(0); await wait(.5 * r);
 }
 // 石头翻过来亮出号码，跳进牌下面的槽
 export async function drop(S, s, e, r) {

@@ -23,16 +23,17 @@ export async function enter(ctx) {
   const spanOf = (cls, pic) => { const n = el('em'), s = el('span', cls, img(pic), n); s.n = n; return s; };
   function gauge(t, i, v) {
     t.hp ||= spanOf('hp', 'i-heart'); t.sc ||= spanOf('sc', 'spell-star'); const h = hp[i] ?? 6, s = ladder ? S.climber(i)?.step ?? v.players[i].score : shownScore(v, i);
-    if (t.h !== h) { t.hp.n.textContent = h; if (t.h != null) bump(t.hp, h < t.h ? 1.5 : 1.35); t.h = h; } if (t.s !== s) { t.sc.n.textContent = s; if (t.s != null && s) bump(t.sc, 1.5); t.s = s; } return v.phase === 'lobby' ? [] : ladder ? [t.sc] : [t.hp, t.sc];
+    if (t.h !== h) { t.hp.n.textContent = h; if (t.h != null) bump(t.hp, h < t.h ? 1.5 : 1.35); t.h = h; } if (t.s !== s) { t.sc.n.textContent = s; if (t.s != null && s) bump(t.sc, 1.5); t.s = s; } return v.phase === 'lobby' || ladder ? [] : [t.hp, t.sc];
   }
   const shownScore = (v, i) => (v.result ? v.result.was[i] : v.players[i].score);
-  const tag = (p, i, v, t) => { const g = gauge(t, i, v); return ladder ? [t.nm, ...g] : [g[0], t.nm, g[1]]; };
-  const meTag = el('span', '', ''), mine = (p, i, v, t) => { meTag.textContent = p.name; const g = gauge(t, i, v); t.classList.toggle('climb', ladder); return ladder ? [meTag, ...g] : g; };
+  const tag = (p, i, v, t) => { const g = gauge(t, i, v); return ladder ? [t.nm] : [g[0], t.nm, g[1]]; };
+  const meTag = el('span', '', ''), mine = (p, i, v, t) => { meTag.textContent = p.name; const g = gauge(t, i, v); t.classList.toggle('climb', ladder); return ladder ? [meTag] : g; };
   S.tagAt = (f, s) => { const i = P.idx(s), c = S.climbAt(i); if (c) return [c[0], c[1] - S.lift(i)]; const two = S.L.nar, [x, y] = S.screen(f.x, 0, f.z + .62); return [x, y + (S.L.low ? 32 : two ? 60 : 52)]; };
-  // 台阶上几个人挨得近，名字往上错开
-  S.lift = (i) => { const c = S.climb.find((q) => q.i === i), l = S.climb.filter((q) => Math.min(q.step, 8) === Math.min(c.step, 8)); return l.length < 2 ? 0 : l.indexOf(c) * (S.L.low ? 17 : 25); };
+  // 台阶上几个人挨得近，名字往上错开，谁也不压谁
+  const lifts = {}; S.lift = (i) => lifts[i] || 0;
+  function spread() { const put = [], h = S.L.low ? 19 : 25; for (const c of [...S.climb].sort((p, q) => p.step - q.step || p.i - q.i)) { const at = S.climbAt(c.i); if (!at) continue; const w = P.view.players[c.i].name.length * (S.L.low ? 17 : S.L.nar ? 18 : 24) + 6; let up = 0; while (put.some(([x, y, v]) => Math.abs(x - at[0]) < (v + w) / 2 && Math.abs(y - at[1] + up) < h)) up += 4; put.push([at[0], at[1] - up, w]); lifts[c.i] = up; } }
   S.meAt = () => [S.L.mx, S.L.my - S.L.mh - 6];
-  const seatMine = { update() { if (!P?.view) return; const t = P.tagOf(P.view.me), c = ladder && S.climbAt(P.view.me); t.style.transform = c ? `translate(${c[0].toFixed(1)}px,${(c[1] - S.lift(P.view.me)).toFixed(1)}px)` : '';
+  const seatMine = { update() { if (!P?.view) return; if (ladder) spread(); const t = P.tagOf(P.view.me), c = ladder && S.climbAt(P.view.me); t.style.transform = c ? `translate(${c[0].toFixed(1)}px,${(c[1] - S.lift(P.view.me)).toFixed(1)}px)` : '';
     // 抬起来的牌盖到谁的名牌，谁的名牌先让开
     const r = S.liftedRect(), n = P.view.players.length; for (let i = 0; i < n; i++) { if (i === P.view.me) continue; const g = P.tagOf(i), f = P.figOf(i); if (!g || !f) continue; const [x, y] = S.tagAt(f, P.slotOf(i)); g.classList.toggle('under', !!r && !ladder && x + 50 > r[0] && x - 50 < r[2] && y > r[1]); } }, render() {}, visible: true }; stage.add(seatMine);
 
@@ -107,7 +108,7 @@ export async function enter(ctx) {
     tap(x, y) { choose(S.hitCard(x, y) || (S.sel ? S.sel : 0)); }, hover(x, y) { const n = P.view?.phase === 'play' ? S.hitCard(x, y) : 0; S.deck.forEach((c, i) => { c.hov.t = i + 1 === n && can(n) && !S.sel ? 1 : 0; }); return n && can(n); },
     key(e) { const n = +e.key; if (n >= 1 && n <= 8) { choose(n); return true; } if (e.key === 'Escape' && S.sel) { choose(S.sel); return true; } return false; },
     settle(v) { S.figs.forEach((f, s) => { if (!f) return; const on = v.phase === 'play' && P.idx(s) === v.turn; f.s.lean.t = on ? 1 : 0; if (on) { f.look(0, -.5); f.mood('think'); } else if (v.phase === 'play') f.mood(hp[P.idx(s)] <= 2 ? 'worry' : 'calm'); }); },
-    async over(v) { await wait(.2); for (const c of S.climb) c.w.play(v.winners.includes(c.i) ? 'cheer' : 'nod', 4); await P.win(v.winners, v.winners.length > 1 ? `${v.winners.map((i) => v.players[i].name).join('、')}并列` : ''); },
+    async over(v) { await wait(.2); for (const c of S.climb) c.w.play(v.winners.includes(c.i) ? 'cheer' : 'nod', 4); const said = P.win(v.winners, v.winners.length > 1 ? `${v.winners.map((i) => v.players[i].name).join('、')}并列` : ''); document.querySelector('.won')?.classList.add('spell'); await said; },
     end() { stage.remove(seatMine); },
   });
   P.buttons().classList.add('spell'); return P.handle;
