@@ -1,5 +1,5 @@
 // 渲染器、主循环、补间。场景只管每帧 update(dt) 和 render()。
-import { WebGLRenderer, SRGBColorSpace, NoToneMapping, PCFSoftShadowMap } from 'three';
+import { WebGLRenderer, SRGBColorSpace, NoToneMapping, PCFSoftShadowMap, Scene, Camera, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three';
 import { ease as E, clamp } from './spring.js';
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,6 +37,7 @@ export const stage = {
     for (const s of this.scenes) if (s.visible !== false) s.update?.(dt, this.time);
     const r = this.renderer; r.clear();
     for (const s of this.scenes) if (s.visible !== false) s.render(r);
+    if (iris.k > 0) iris.draw(r);
     this.watch(raw);
   },
   // 连续偏慢就自动降一档清晰度，不反复跳
@@ -51,6 +52,16 @@ export const stage = {
   },
   add(s) { this.scenes.add(s); s.resize?.(this.w, this.h); },
   remove(s) { this.scenes.delete(s); },
+};
+
+// 圆形转场：黑圈收到一点（门口），再从另一点张开。减少动态时只淡入淡出。
+export const iris = {
+  k: 0, at: [.5, .5], m: null,
+  draw(r) {
+    if (!this.m) { this.scene = new Scene(); this.cam = new Camera(); this.m = new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { c: { value: new Vector2() }, s: { value: new Vector2() }, q: { value: 0 }, f: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 p; uniform vec2 c, s; uniform float q, f; void main(){ vec2 d = (p - c) * s; vec2 m = max(c, 1. - c) * s; float R = length(m) * (1. - q); float a = mix(smoothstep(R - 1.5, R + 1.5, length(d)), q, f); if (q > .999) a = 1.; gl_FragColor = vec4(.085, .040, .018, a); }' }); const q = new Mesh(new PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q); }
+    const u = this.m.uniforms; u.c.value.set(this.at[0], 1 - this.at[1]); u.s.value.set(stage.w, stage.h); u.q.value = this.k; u.f.value = reduced() ? 1 : 0; r.render(this.scene, this.cam);
+  },
+  go(to, dur, x = stage.w / 2, y = stage.h / 2) { this.run?.stop(); this.at = [clamp(x / stage.w, .1, .9), clamp(y / stage.h, .1, .9)]; const a = this.k; const ui = document.querySelector('#ui'); return this.run = tween(dur, (k) => { this.k = a + (to - a) * k; if (to ? this.k > .4 : this.k < .55) ui.classList.toggle('shut', !!to); }, { ease: to ? E.irisIn : E.irisOut }); },
 };
 
 // 补间：返回可等待、可中途停下的对象。减少动态时直接到终点。

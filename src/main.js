@@ -1,5 +1,5 @@
 // 入口：岛 → 走路 → 进屋 → 出屋。这里只管流程，不管任何游戏的规则。
-import { stage, quality, tween, reduced } from './core/stage.js';
+import { stage, quality, tween, reduced, iris } from './core/stage.js';
 import { ease, clamp, hash } from './core/spring.js';
 import { Island, CLOUD } from './island/island.js';
 import { Walker, CAST } from './island/walker.js';
@@ -11,11 +11,11 @@ import { PLACES, placeOf } from './places/index.js';
 import { me, town, invited, startIn, link, setUrl, store, AS } from './core/me.js';
 import * as T from './net/town.js';
 import { snd, ambience } from './core/sound.js';
-import { root, el, button, icon, show, hide, toast, copy, board, slider, bubble } from './ui/ui.js';
+import { root, el, button, icon, bar as Bar, show, hide, toast, copy, board, slider, bubble, bump, sway } from './ui/ui.js';
 import { startMusic, musicVolume, setMusicVolume, setMusicOn, musicOn } from '../shared/music.js';
 import { getVolume, setVolume, soundOn, toggleSound } from '../games/tavern/sound.js';
 
-const $ = (s) => document.querySelector(s), canvas = $('#view'), cover = $('#cover'), shade = el('div'); shade.id = 'shade'; root.append(shade);
+const $ = (s) => document.querySelector(s), canvas = $('#view'), cover = $('#cover');
 const params = new URLSearchParams(location.search);
 if (params.get('night')) store.setItem('hd-night', params.get('night'));
 let isle, hero, busy = true, here = null, tags = new Map(), mapOn = false;
@@ -34,7 +34,7 @@ async function boot() {
   const down = me.name ? isle.land(again ? 1.15 : 3.3) : isle.fly(portrait(), again ? 1.15 : 3.3);
   const skip = () => { (me.name ? isle.land(.6, ease.out) : isle.fly(portrait(), .6, ease.out)); }; addEventListener('pointerdown', skip, { once: true });
   await down; await isle.moveCam; removeEventListener('pointerdown', skip);
-  if (!me.name) await askName(); busy = false; $('.brand').classList.add('on'); $('.bar').classList.add('on'); names(); T.say(true); hero.play('wave');
+  if (!me.name) await askName(); busy = false; $('.brand').classList.add('on'); $('.bar').classList.add('on'); names(); T.say(true); hero.play('wave'); nudge();
 }
 const spot = () => { const f = PLACES.find((p) => (p.page || p.id) === params.get('from')); if (f) { const d = isle.doorOf(f.id); return [d.x, d.z]; } const a = hash(me.id.length * 7 + me.id.charCodeAt(3) + me.id.charCodeAt(4) * 3) * 6.28; return nearest(L.spawn[0] + Math.cos(a) * .7, L.spawn[1] + Math.sin(a) * .7); };
 const portrait = () => ({ x: hero.x, y: .72, z: hero.z, dist: stage.w < stage.h ? 8.6 : 7.2, pitch: .3, yaw: .18 });
@@ -47,23 +47,26 @@ function askName() {
     const L1 = button('‹', () => turn(-1), 'wood'), R1 = button('›', () => turn(1), 'wood'); L1.setAttribute('aria-label', '上一个'); R1.setAttribute('aria-label', '下一个');
     const done = () => { const v = inp.value.trim(); if (!v) { inp.classList.remove('bad'); inp.offsetWidth; inp.classList.add('bad'); inp.focus(); return; } me.name = v; inp.blur(); hide(box, 300); isle.land(1.1); hero.play('cheer', 1); snd.wave(); names(); T.say(true); ok(); };
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') done(); };
-    const box = show(el('div', 'who', el('div', 'turns', L1, R1), inp, button('好', done)));
+    const kids = [el('div', 'turns', L1, R1), inp, button('好', done)]; kids.forEach((k, i) => k.style.setProperty('--i', i)); const box = show(el('div', 'who', ...kids));
   });
 }
 function reshape() { const o = hero, n = new Walker(me.who, o.x, o.z); n.turn.set(o.turn.x); n.pop.set(.8); n.pop.t = 1; n.pop.w = 14; isle.drop(o); hero = isle.hero = isle.add(n); names(); }
 
 // —— 顶部：名字、去处、邀请、设置 ——
 function hud() {
-  const b = el('div', 'brand', 'halcyon days'), bar = el('div', 'bar', icon('sign', '去哪儿', () => (mapOn ? closeMap() : openMap())), icon('letter', '邀请朋友', async () => toast(await copy(link()) ? '链接已复制' : link())), icon('gear', '设置', settings)); root.append(b, bar);
-  for (const p of PLACES) { const n = el('i'), t = bubble(el('b', '', el('span', '', p.name, n)), 'place'); t.n = n; t.firstChild.onclick = () => { closeMap(); walkIn(p.id); }; t.firstChild.setAttribute('role', 'button'); tags.set(p.id, t); root.append(t); }
+  const b = el('div', 'brand', 'halcyon days'), bar = Bar(icon('sign', '去哪儿', () => (mapOn ? closeMap() : openMap())), icon('letter', '邀请朋友', async () => toast(await copy(link()) ? '链接已复制' : link())), icon('gear', '设置', settings)); root.append(b, bar);
+  for (const p of PLACES) { const n = el('i'), t = bubble(el('b', '', el('span', '', p.name, n)), 'place'); t.n = n; t.firstChild.onclick = () => { bump(t.firstChild, .86); closeMap(); walkIn(p.id); }; t.firstChild.setAttribute('role', 'button'); tags.set(p.id, t); root.append(t); }
 }
 export function settings() {
   const v = board(slider('音乐', musicOn() ? musicVolume() : 0, (x) => { setMusicOn(x > .01); setMusicVolume(x); }), slider('音效', soundOn() ? getVolume() : 0, (x) => { if ((x > .01) !== soundOn()) toggleSound(); setVolume(x); }));
   if (!here) v.firstChild.append(button('换个样子', async () => { v.close(); busy = true; hero.halt(); hero.face(.2); $('.bar').classList.remove('on'); isle.fly(portrait(), .9); await askName(); busy = false; $('.bar').classList.add('on'); }, 'wood'));
 }
-function openMap() { if (busy) return; mapOn = true; hero.halt(); const a = stage.w / stage.h; isle.fly({ x: .5, y: 0, z: -.5, dist: a > 1.5 ? 88 : a > 1 ? 98 : a > .7 ? 150 : 205, pitch: .98, yaw: 0 }, .95); snd.swoosh(); clouds(0); }
-function closeMap() { if (!mapOn) return; mapOn = false; isle.land(.85); clouds(1); }
+function openMap() { if (busy) return; mapOn = true; const near = PLACES.map((p) => [p.id, isle.doorOf(p.id)]).sort((a, b) => Math.hypot(a[1].x - hero.x, a[1].z - hero.z) - Math.hypot(b[1].x - hero.x, b[1].z - hero.z)); near.forEach(([id], i) => tags.get(id).style.setProperty('--d', `${.28 + i * .09}s`)); hero.halt(); const a = stage.w / stage.h; isle.fly({ x: .5, y: 0, z: -.5, dist: a > 1.5 ? 88 : a > 1 ? 98 : a > .7 ? 150 : 205, pitch: .98, yaw: 0 }, .95); snd.swoosh(); clouds(0); }
+function closeMap() { if (!mapOn) return; mapOn = false; for (const t of tags.values()) t.style.setProperty('--d', '0s'); isle.land(.85); clouds(1); }
 function clouds(to) { const a = CLOUD.value; tween(.6, (k) => { CLOUD.value = a + (to - a) * k; }); }
+
+// 第一次来：路牌自己晃几下，走过一次就不再提醒
+function nudge(n = 0) { if (n > 4 || store.getItem('hd-walked')) return; setTimeout(() => { if (!busy && !here && !mapOn && !store.getItem('hd-walked')) sway($('.bar .icon')); nudge(n + 1); }, n ? 5000 : 2500); }
 
 // —— 名牌 ——
 const nameTags = new Map();
@@ -77,7 +80,7 @@ addEventListener('keydown', (e) => { if (busy || here || e.target.tagName === 'I
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); hold = null; });
 canvas.addEventListener('pointerdown', (e) => { ambience(!here); if (busy || here || e.button) return; canvas.focus({ preventScroll: true }); hold = { x: e.clientX, y: e.clientY, at: performance.now(), moved: false }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => { if (!hold) { if (e.pointerType === 'mouse' && isle && !here) canvas.style.cursor = !busy && isle.hit(e.clientX, e.clientY) ? 'pointer' : 'default'; return; } if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) hold.moved = true; hold.nx = e.clientX; hold.ny = e.clientY; });
-canvas.addEventListener('pointerup', (e) => { const h = hold; hold = null; if (!h || busy || here || (h.moved && !mapOn) || performance.now() - h.at > 450) return; const b = isle.hit(e.clientX, e.clientY); if (mapOn) { closeMap(); if (b) walkIn(b); return; } if (b) return walkIn(b); const g = isle.pick(e.clientX, e.clientY); if (g) { const q = nearest(...g); if (Math.hypot(q[0] - g[0], q[1] - g[1]) < 5) { want = null; hero.go(...q); send(q); } } });
+canvas.addEventListener('pointerup', (e) => { const h = hold; hold = null; if (!h || busy || here || (h.moved && !mapOn) || performance.now() - h.at > 450) return; const b = isle.hit(e.clientX, e.clientY); if (mapOn) { closeMap(); if (b) walkIn(b); return; } if (b) return walkIn(b); const g = isle.pick(e.clientX, e.clientY); if (g) { const q = nearest(...g); if (Math.hypot(q[0] - g[0], q[1] - g[1]) < 5) { want = null; hero.go(...q); isle.mark(...q); send(q); } } });
 addEventListener('wheel', (e) => { if (here || busy) return; isle.zoom.t = clamp(isle.zoom.t * Math.exp(e.deltaY * .0012), .62, 1.7); }, { passive: true });
 function input() {
   let x = 0, z = 0; for (const k of keys) { x += DIR[k][0]; z += DIR[k][1]; }
@@ -122,28 +125,29 @@ function logic(dt, t) {
   for (const w of friends.values()) if (w.root.parent) w.update(dt, t, w.drive && performance.now() - w.driveAt < 1500 ? w.drive : null);
   const near = !busy && !mapOn && !hero.path.length ? nearDoor(1.05) : null; if (near && i && want !== near) { const d = isle.doorOf(near); if (i[1] < -.5 && Math.abs(hero.x - d.x) < .6) enter(near); }
   // 名牌：近处的房子才亮，看全岛时都亮
-  for (const [id, tg] of tags) { const d = isle.doorOf(id), n = T.inside(id).length, far = Math.hypot(d.x - hero.x, d.z - hero.z); const s = n ? n + '人' : ''; if (tg.s !== s) { tg.s = s; tg.n.textContent = s; } put(tg, isle.screen(d.b.x, d.b.y + d.top + .15, d.b.z), !busy && (mapOn || far < 13)); }
-  for (const [id, tg] of nameTags) { const w = tg.w; put(tg, isle.screen(w.x, w.y.x + 1.42, w.z), !!w.root.parent && isle.shotK < .4 && !(id === me.id && !T.peers.size)); }
+  const spots = [];
+  for (const [id, tg] of tags) { const d = isle.doorOf(id), n = T.inside(id).length, far = Math.hypot(d.x - hero.x, d.z - hero.z); const s = n ? n + '人' : ''; if (tg.s !== s) { tg.s = s; tg.n.textContent = s; bump(tg.n, 1.6); } const at = isle.screen(d.b.x, d.b.y + d.top + .15, d.b.z), on = !busy && (mapOn || far < 13); if (on) spots.push([tg, at]); else put(tg, at, false); }
+  spots.sort((a, b) => a[1][1] - b[1][1]); spots.forEach(([tg, at], i) => { const w = tg.wide ||= tg.firstChild.offsetWidth; for (const [t2, q] of spots.slice(0, i)) if (Math.abs(q[0] - at[0]) < (w + t2.wide) / 2 + 4 && at[1] - q[1] < 48) at[1] = q[1] + 48; put(tg, at, true); }); if (!spots.length || mapOn !== logic.map) for (const t of tags.values()) t.wide = 0; logic.map = mapOn;
+  for (const [id, tg] of nameTags) { const w = tg.w; if (tg.map !== (mapOn && id === me.id)) { tg.map = mapOn && id === me.id; tg.classList.toggle('map', tg.map); } put(tg, isle.screen(w.x, w.y.x + 1.42, w.z), !!w.root.parent && (mapOn ? id === me.id : isle.shotK < .4 && !(id === me.id && !T.peers.size))); }
 }
 const floorKind = (w) => (w.y.x > .1 && shoreAt(w.x, w.z) < 0 ? 'wood' : pathAt(w.x, w.z) < 0 ? 'stone' : shoreAt(w.x, w.z) < 1.2 ? 'sand' : 'grass');
 
 // —— 进屋：镜头推到门口，门开，人走进去，屋里亮起来 ——
 let current = null;
-async function dim(to, s) { const a = +shade.style.opacity || 0; await tween(s, (k) => { shade.style.opacity = a + (to - a) * k; }, { ease: ease.inOut }); }
 async function enter(id, quick) {
-  const p = placeOf(id); if (!p || busy && !quick) return; busy = true; want = null; keys.clear(); hold = null; const d = isle.doorOf(id), room = p.prefix + town; $('.bar')?.classList.remove('on');
+  const p = placeOf(id); if (!p || busy && !quick) return; busy = true; store.setItem('hd-walked', '1'); want = null; keys.clear(); hold = null; const d = isle.doorOf(id), room = p.prefix + town; $('.bar')?.classList.remove('on'); $('.brand')?.classList.remove('on'); for (const n of npcs) if (Math.hypot(n.x - d.dx, n.z - d.dz) < 5.5) n.pop.t = 0;
   const mod = p.load?.(); mod?.catch(() => {}); Object.assign(T.state, { in: id, to: [+d.x.toFixed(2), +d.z.toFixed(2)], dir: null }); T.say();
-  if (!quick) { hero.halt(); hero.face(d.r + Math.PI); swing(id); isle.fly({ x: d.dx, y: d.y + d.h * .52, z: d.dz, dist: 4.4, pitch: .2, yaw: d.r }, 1.05); setTimeout(() => { hero.ghost = true; hero.path = [[d.dx - Math.sin(d.r) * .3, d.dz - Math.cos(d.r) * .3]]; }, 260); await tween(.62, () => {}); isle.fly({ dist: 1.5 }, .8, ease.inOut); dim(1, .55); await tween(.6, () => {}); }
-  else shade.style.opacity = 1;
+  if (!quick) { hero.halt(); hero.face(d.r + Math.PI); swing(id); isle.fly({ x: d.dx, y: d.y + d.h * .52, z: d.dz, dist: 4.4, pitch: .2, yaw: d.r }, 1.05); setTimeout(() => { hero.ghost = true; hero.path = [[d.dx - Math.sin(d.r) * .3, d.dz - Math.cos(d.r) * .3]]; }, 260); await tween(.62, () => {}); isle.fly({ dist: 1.5 }, .8, ease.inOut); await iris.go(1, .62, stage.w / 2, stage.h * .52); }
+  else { iris.k = 1; root.classList.add('shut'); }
   if (p.page) { const host = T.hostOf(id); if (!host) store.setItem(`${p.page}-host-${room}`, '1'); const u = new URL(`games/${p.page}/`, location.href); u.searchParams.set('room', room); u.searchParams.set('town', town); if (AS) u.searchParams.set('as', AS); location.href = u.href; return; }
   here = id; setUrl(room); ambience(false); for (const t of [...tags.values(), ...nameTags.values()]) { t.vis = false; t.classList.remove('on'); } isle.visible = false; $('.brand').classList.remove('on');
   try { current = await (await mod).enter({ room, town, place: p, leave, settings, invite: async () => toast(await copy(link()) ? '链接已复制' : link()), others: PLACES.filter((q) => q.id !== id), callAll: (to) => { T.callAll(to); leave(to); } }); } catch (e) { console.error(e); toast('没能进去'); return leave(); }
-  await dim(0, .5); busy = false;
+  await iris.go(0, .75, stage.w / 2, stage.h * .45); busy = false;
 }
 async function leave(to) {
-  if (!here && !shade.style.opacity) return; const id = here, d = isle.doorOf(id); busy = true; await dim(1, .32); current?.destroy(); current = null; here = null; setUrl('');
-  Object.assign(T.state, { in: '', x: d.x, z: d.z, to: null, dir: null }); isle.visible = true; hero.ghost = false; hero.halt(); hero.x = d.x; hero.z = d.z; hero.vx = hero.vz = 0; hero.y.set(0); hero.turn.set(d.r); isle.focus[0].set(d.x); isle.focus[2].set(d.z); isle.jump({ x: d.dx, y: d.y + d.h * .55, z: d.dz, dist: 3, pitch: .22, yaw: d.r }); swing(id); snd.door(); startMusic('town'); ambience(true);
-  T.say(true); dim(0, .4); $('.brand').classList.add('on'); $('.bar').classList.add('on'); await isle.land(1.15); busy = false; if (typeof to === 'string') walkIn(to);
+  if (!here && !iris.k) return; const id = here, d = isle.doorOf(id); busy = true; await iris.go(1, .5, stage.w / 2, stage.h * .45); current?.destroy(); current = null; here = null; setUrl('');
+  Object.assign(T.state, { in: '', x: d.x, z: d.z, to: null, dir: null }); isle.visible = true; for (const n of npcs) n.pop.t = 1; hero.ghost = false; hero.halt(); hero.x = d.x; hero.z = d.z; hero.vx = hero.vz = 0; hero.y.set(0); hero.turn.set(d.r); isle.focus[0].set(d.x); isle.focus[2].set(d.z); isle.jump({ x: d.dx, y: d.y + d.h * .55, z: d.dz, dist: 3, pitch: .22, yaw: d.r }); swing(id); snd.door(); startMusic('town'); ambience(true);
+  T.say(true); iris.go(0, .7, stage.w / 2, stage.h * .5); $('.brand').classList.add('on'); $('.bar').classList.add('on'); await isle.land(1.15); busy = false; if (typeof to === 'string') walkIn(to);
 }
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), { once: true });

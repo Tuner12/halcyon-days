@@ -4,7 +4,7 @@ import { stage, tween, wait } from '../../core/stage.js';
 import { tex } from '../../core/assets.js';
 import { loadKit, mesh } from '../../core/kit.js';
 import { cartoon, solidMat, initLook, U } from '../../core/look.js';
-import { Spring, ease, lerp, clamp, hash } from '../../core/spring.js';
+import { Spring, Bounce, ease, lerp, clamp, hash } from '../../core/spring.js';
 import { flame } from '../../island/island.js';
 import { Card, flat, CW, CH } from '../../cards/card.js';
 import { loadDeck } from '../../cards/deck.js';
@@ -37,15 +37,20 @@ export class TableScene {
   // —— 牌的位置 ——
   fan(i, j, n) { return () => { const f = this.figs[i]; if (!f) return flat(0, -3, 0); const s = this.narrow() ? .56 : .66, a = (j - (n - 1) / 2) * .17; return { p: V(f.x + Math.sin(a) * .62 * s * 1.6 , f.m.position.y + .34 * s / .6 + Math.cos(a) * .06 - Math.abs(a) * .06, f.z + .14 + f.s.lean.x * .24 + j * .006), q: new Quaternion().setFromEuler(new Euler(-.12, Math.PI, a)), k: s, air: true }; }; }
   handAt(j) { return () => { // 手牌贴着镜头：永远在屏幕下沿
-    const n = this.hand.length, H = 2 * -HZ * Math.tan(this.cam.fov * Math.PI / 360), W = H * this.cam.aspect, nar = this.narrow(), h = Math.min(H * (nar ? .20 : stage.h < 480 ? .32 : .23), W * .27 / CW * CH), k = h / CH, w = CW * k, gap = Math.min(w * (nar ? .86 : .9), (W * .95 - w) / Math.max(1, n - 1)), u = j - (n - 1) / 2, c = this.hand[j]; if (c) c.m.renderOrder = 4 + j * .1; const up = (c?.up?.x || 0) * h * .20 + (c?.hov?.x || 0) * h * .05;
-    P1.set(u * gap, -H / 2 + h * (nar ? .54 : .45) - u * u * h * .012 + up - this.drop.x * h * 1.2, HZ + j * .014 + up * .1); E1.set(-.10, 0, -u * .035); const q = this.cam.quaternion.clone().multiply(Q1.setFromEuler(E1)); return { p: P1.clone().applyMatrix4(this.cam.matrixWorld), q, k, air: true, bow: .04 }; }; }
-  drop = new Spring(0, 7);
+    const n = this.hand.length, H = 2 * -HZ * Math.tan(this.cam.fov * Math.PI / 360), W = H * this.cam.aspect, nar = this.narrow(), h = Math.min(H * (nar ? .20 : stage.h < 480 ? .32 : .23), W * .27 / CW * CH), k = h / CH, w = CW * k, gap = Math.min(w * (nar ? .86 : .9), (W * .95 - w) / Math.max(1, n - 1)), u = j - (n - 1) / 2, c = this.hand[j]; if (c) c.m.renderOrder = 4 + j * .1; const up = (c?.up?.x || 0) * h * .20 + (c?.hov?.x || 0) * h * .05, held = c?.up?.t || 0, low = c?.low?.x ?? this.drop.x;
+    P1.set(u * gap + (c?.side?.x || 0) * w * .07 + held * this.pull[0].x * H, -H / 2 + h * (nar ? .54 : .45) - u * u * h * .012 + up - low * h * 1.2 + held * this.pull[1].x * H, HZ + j * .014 + up * .1); E1.set(-.10, 0, -u * .035 * (1 - .6 * (c?.up?.x || 0)) - held * clamp(this.pull[0].v * .12, -.25, .25)); const q = this.cam.quaternion.clone().multiply(Q1.setFromEuler(E1)); return { p: P1.clone().applyMatrix4(this.cam.matrixWorld), q, k, air: true, bow: .04 }; }; }
+  drop = new Spring(0, 7); pull = [new Spring(0, 26), new Spring(0, 26)];
+  // 拿到手里的牌：选中会弹、旁边的让一让、整排依次抬起落下
+  hold(c, j = this.hand.length) { c.up = new Bounce(0, 17, .5); c.hov = new Spring(0, 14); c.side = new Spring(0, 12); c.low = new Spring(this.drop.x, 10 - j * .75); return c; }
   hitHand(px, py) { const H = 2 * -HZ * Math.tan(this.cam.fov * Math.PI / 360), x = (px / stage.w - .5) * H * this.cam.aspect, y = (.5 - py / stage.h) * H; for (let j = this.hand.length - 1; j >= 0; j--) { const c = this.hand[j]; P1.copy(c.pos).applyMatrix4(this.cam.matrixWorldInverse); if (Math.abs(x - P1.x) < CW * c.k / 2 && Math.abs(y - P1.y) < CH * c.k / 2 * 1.06) return j; } return -1; }
   hitFig(px, py) { for (let i = 0; i < this.n; i++) { const s = this.spot(i, this.n), a = this.screen(s.x, 1.05 * s.k, s.z), w = this.screen(s.x + .62 * s.k, 1.05 * s.k, s.z)[0] - a[0]; if (Math.abs(px - a[0]) < w && Math.abs(py - a[1]) < w * 1.5) return i; } return -1; }
   deckAt(i) { return { ...flat(this.narrow() ? -1.0 : -1.4, .008 + i * .0035, this.narrow() ? 1.05 : .55, .12 + hash(i) * .03), k: this.narrow() ? .7 : .84 }; }
-  targetAt() { const n = this.narrow(); return { p: V(n ? -.12 : -.5, n ? .33 : .3, n ? 1.5 : stage.h < 480 ? .3 : .34), q: new Quaternion().setFromEuler(new Euler(-.62, 0, 0)), k: n ? .86 : .7 }; }
-  pileAt(i, k = 0) { const n = this.narrow(); return flat((n ? .72 : .52) + (hash(i * 3.3) - .5) * .26, .008 + i * .004, (n ? 1.12 : .6) + (hash(i * 7.1) - .5) * .16, (hash(i * 5.7) - .5) * 1.1, false, n ? .8 : .86); }
+  targetAt() { const n = this.narrow(); return { p: V(n ? -.12 : this.n === 2 ? 0 : -.5, n ? .33 : .3, n ? 1.5 : stage.h < 480 ? .3 : .34), q: new Quaternion().setFromEuler(new Euler(-.62, 0, 0)), k: n ? .86 : .7 }; }
+  asideAt() { const n = this.narrow(); return { p: V(n ? 0 : -1.75, n ? .32 : .3, n ? 2.3 : .9), q: new Quaternion().setFromEuler(new Euler(-.7, 0, n ? 0 : .1)), k: n ? .7 : .7 }; }
+  pileAt(i, k = 0) { const n = this.narrow(); return flat((n ? .72 : this.n === 2 ? .95 : .52) + (hash(i * 3.3) - .5) * .26, .008 + i * .004, (n ? 1.12 : .6) + (hash(i * 7.1) - .5) * .16, (hash(i * 5.7) - .5) * 1.1, false, n ? .8 : .86); }
   revealAt(j, n) { const w = this.narrow() ? .62 : .74; return { p: V((j - (n - 1) / 2) * w, .62, this.narrow() ? .75 : 1.0), q: new Quaternion().setFromEuler(new Euler(-.42, 0, -(j - (n - 1) / 2) * .03)), k: this.narrow() ? .92 : 1.05, air: true }; }
+  // 打完了，桌面收干净留给结果
+  sweep() { [this.target, ...this.pile].forEach((c, i) => c?.to(flat(4.2, .02, 1.2, 1 + i * .3), .6, { delay: i * .02, arc: .1 })); for (const c of this.cards) if (c.id <= -100) c.to(flat(-4.2, .02, 1.2, 1), .6, { arc: .1 }); }
   card(id) { const c = new Card(this.scene, id); this.cards.add(c); return c; }
   rid(c) { this.cards.delete(c); c.free(); }
   clearCards() { for (const c of [...this.cards]) this.rid(c); this.hand = []; this.pile = []; this.target = null; for (const f of this.figs) if (f) f.cards = []; }
@@ -58,9 +63,9 @@ export class TableScene {
     U.uTime.value = t; U.uBend.value = 0; U.uNight.value = 0; U.uFogRange.value.set(90, 190); const p = this.push; for (const k in p) p[k].step(dt); this.par[0].step(dt); this.par[1].step(dt); this.drop.step(dt);
     const k = this.enterK ?? 0; this.cam.position.set(this.base.x + p.x.x + this.par[0].x * .16, this.base.y + p.y.x + this.par[1].x * .08 + k * .25, this.base.z + p.z.x + k * 1.7); this.cam.lookAt(this.aim.x + p.ax.x, this.aim.y + p.ay.x, this.aim.z); this.cam.updateMatrixWorld();
     for (const f of [...this.figs, ...(this.gone || [])]) if (f) { f.update(dt, t); const l = f.lit.step(dt); f.fire.visible = l > .03 && !f.leaving; const fs = (this.narrow() ? .115 : .16) * l; f.fire.scale.set(fs, fs * (1 + Math.sin(t * 9 + f.seed) * .06), fs); }
-    for (const c of this.hand) { c.up?.step(dt); c.hov?.step(dt); } for (const c of this.cards) c.update();
+    for (const q of this.pull) q.step(dt); const over = this.hand.findIndex((c) => c.hov?.t); this.hand.forEach((c, j) => { if (!c.up) return; c.up.step(dt); c.hov.step(dt); c.side.t = over < 0 || j === over ? 0 : j < over ? -1 : 1; c.side.step(dt); c.low.t = this.drop.t; c.low.step(dt); }); for (const c of this.cards) c.update();
     // 枪
-    const g = this.gunK, rest = V(this.narrow() ? .95 : 1.5, .02, this.narrow() ? 1.75 : .6), hold = this.gunHold || V(0, .9, 1.2), kick = this.kick.step(dt); this.gun.position.lerpVectors(rest, hold, g); this.gun.position.y += Math.sin(g * Math.PI) * .2; Q1.setFromEuler(E1.set(-Math.PI / 2, 0, -.25)); Q2.copy(this.cam.quaternion); if (this.flipGun) Q2.multiply(Q3.setFromAxisAngle(V(0, 1, 0), 0)); this.gun.quaternion.slerpQuaternions(Q1, Q2, g); this.gun.rotateZ(-kick * .5); this.gun.scale.setScalar(lerp(this.narrow() ? .5 : .66, this.narrow() ? .84 : .9, g));
+    const g = this.gunK, rest = V(this.narrow() ? .8 : 1.5, .02, this.narrow() ? 1.75 : .6), hold = this.gunHold || V(0, .9, 1.2), kick = this.kick.step(dt); this.gun.position.lerpVectors(rest, hold, g); this.gun.position.y += Math.sin(g * Math.PI) * .2; Q1.setFromEuler(E1.set(-Math.PI / 2, 0, -.25)); Q2.copy(this.cam.quaternion); if (this.flipGun) Q2.multiply(Q3.setFromAxisAngle(V(0, 1, 0), 0)); this.gun.quaternion.slerpQuaternions(Q1, Q2, g); this.gun.rotateZ(-kick * .5); this.gun.scale.setScalar(lerp(this.narrow() ? .5 : .66, this.narrow() ? .84 : .9, g));
     const a = this.drumA.step(dt); this.drumP.rotation.z = -a; this.barrel.material.uniforms.a.value = a / Math.PI * 3; if (this.drum.visible) { const dk = this.drumK || 0; this.drum.position.copy(this.gun.position).add(P1.set(.03, .12 + .66 * dk, .05).applyQuaternion(this.gun.quaternion)); this.drum.quaternion.copy(this.cam.quaternion); this.drum.scale.setScalar(lerp(.35, .86, dk)); const o = this.drumP.material.opacity = clamp(dk * 2.5); for (const m of this.marks) m.material.opacity = m.userData.on ? .92 * o : 0; }
     for (const q of this.puffs) { q.k += dt / q.d; q.m.position.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-dt * 1.6)); q.m.scale.setScalar(q.s * (.4 + 1.3 * Math.sqrt(q.k))); q.m.material.uniforms.o.value = (1 - q.k) * q.o; if (q.k >= 1) { this.scene.remove(q.m); q.m.material.dispose(); } } this.puffs = this.puffs.filter((q) => q.k < 1);
   }

@@ -95,6 +95,12 @@ export class Island {
     this.ray.setFromCamera(new Vector2(px / stage.w * 2 - 1, 1 - py / stage.h * 2), this.cam); let best = null, bd = 1e9;
     for (const b of L.buildings) { const p = kit.get(b.n), s = b.s || 1, h = p.hi[1] * s, c = V3(b.x, b.y + h * .42 + bendY(b.x, b.z), b.z), r = Math.max(p.hi[0], h * .5) * s * .82, d = this.ray.ray.distanceToPoint(c); if (d < r && c.distanceTo(this.cam.position) < bd) { bd = c.distanceTo(this.cam.position); best = b.id; } } return best;
   }
+  // 点哪儿，哪儿落一圈涟漪，走到就收
+  mark(x, z) {
+    if (!this.spotM) { this.spotM = new Mesh(new PlaneGeometry(1.5, 1.5, 6, 6).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: { ...U, a: { value: 0 }, g: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: `${VERT}\nvarying vec2 q; void main(){ q = uv * 2. - 1.; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: `${FRAG}\nvarying vec2 q; uniform float a, g; void main(){ float l = length(q), r = .42 * g, e = smoothstep(.09, .055, abs(l - r)); float o = smoothstep(.05, .02, abs(l - r - .30 * fract(uTime * .9))) * (1. - fract(uTime * .9)) * step(.9, g); gl_FragColor = vec4(1., .97, .86, a * (e * .95 + o * .6)); }` })); this.spotM.renderOrder = 1; this.scene.add(this.spotM); this.spotA = new Spring(0, 12); this.spotG = new Spring(0, 9);
+      this.fx.push((dt) => { const h = this.hero; if (h && !h.path.length) this.spotA.t = 0; const u = this.spotM.material.uniforms; u.a.value = this.spotA.step(dt); u.g.value = this.spotG.step(dt); this.spotM.visible = u.a.value > .01; }); }
+    this.spotM.position.set(x, floorY(x, z) + .03, z); this.spotG.set(.1).t = 1; this.spotG.v = 14; this.spotA.set(.2).t = 1;
+  }
   screen(x, y, z) { const v = V3(x, y + bendY(x, z), z).project(this.cam); return [(v.x + 1) / 2 * stage.w, (1 - v.y) / 2 * stage.h, v.z < 1]; }
 }
 const C1 = new Color(0x8fb2ff), C2 = new Color(0x4a63b8), C3 = new Color(0x27324f), C4 = new Color(0x0f2f55), C5 = new Color(0x7fa2ff);
