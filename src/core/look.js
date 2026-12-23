@@ -12,11 +12,11 @@ function noiseTexture(N = 512) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = cell[((iy + j + M) % M) * M + ((ix + i + M) % M)], dx = ix + i + q[0] - cx, dy = iy + j + q[1] - cy, r = Math.sqrt(dx * dx + dy * dy); if (r < f1) { f2 = f1; f1 = r; id = q[2]; } else if (r < f2) f2 = r; }
     const o = (y * N + x) * 4; d[o] = (a(u, v) * .55 + b(u, v) * .3 + c(u, v) * .15) * 255; d[o + 1] = Math.min(1, (f2 - f1) * 1.6) * 255; d[o + 2] = (e(u, v) * .6 + rnd() * .4) * 255; d[o + 3] = id * 255;
   }
-  const t = new DataTexture(d, N, N, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new DataTexture(d, N, N, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 const none = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat); none.needsUpdate = true;
 // 材质图：mat.webp 是 12 格灰度高度图（tools/tex.py 画的），读进来现算凹凸。RG 斜度  A 高低；没读到之前是平的
-const layers = (d, n, k) => { const t = new DataArrayTexture(d, n, n, k); t.format = RGBAFormat; t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = n > 1 ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 4; t.needsUpdate = true; return t; };
+const layers = (d, n, k) => { const t = new DataArrayTexture(d, n, n, k); t.format = RGBAFormat; t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = n > 1 ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = n > 1; t.needsUpdate = true; return t; };
 const flat = layers(new Uint8Array(4 * 12).fill(128), 1, 12);
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uFocus: { value: new Vector3() }, uBend: { value: 0.0022 }, uNoise: { value: null }, uMat: { value: flat },
@@ -45,6 +45,8 @@ uniform float uTime, uNight, uIsle; uniform sampler2D uNoise, uMap; uniform medi
 vec4 hdMap(vec2 p){ return texture2D(uMap, p / uMapRect + .5); }
 vec3 hdLamp(vec2 p, float y){ if (uNight < .004) return vec3(0.); return vec3(1., .60, .24) * hdMap(p).a * uNight * smoothstep(4.5, .0, y); }
 float hdCloud(vec2 p){ return 1. - .34 * uIsle * (1. - uNight) * smoothstep(.50, .64, texture2D(uNoise, p * .0125 + uTime * vec2(-.0042, .0014)).r); }
+// 材质图自己算层级：带梯度的采样在苹果显卡上慢四倍
+float hdLod(vec2 a, vec2 b){ return .25 * log2(max(dot(a, a) * dot(b, b), 1e-20)) + log2(float(textureSize(uMat, 0).x)); }
 vec3 hdFog(vec3 c){ float d = length(vW - cameraPosition); return mix(c, uFog, smoothstep(uFogRange.x, uFogRange.y, d)); }`;
 // 每种材质：[每米重复几次, 深浅, 凹凸, 高光]，序号和 lib.py 的 LAYER 一致；1 木 4 瓦 7 树皮顺着纹理走，其余按朝向投影
 const SURF = /* glsl */`
@@ -53,7 +55,7 @@ float hdGloss = 0.;
 void hdSurf(inout vec3 c, inout vec3 N, vec3 uvm, vec3 o, vec3 on){
   vec3 ox = dFdx(o), oy = dFdy(o), px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(uvm.xy), uy = dFdy(uvm.xy), uv = uvm.xy; int L = int(uvm.z + .5); if (L < 1 || L > 8) return;
   vec4 M = HD_M[L]; if (L != 1 && L != 4 && L != 7) { vec3 a = abs(on); if (a.y > max(a.x, a.z)) { uv = o.xz; ux = ox.xz; uy = oy.xz; } else if (a.x > a.z) { uv = o.zy; ux = ox.zy; uy = oy.zy; } else { uv = o.xy; ux = ox.xy; uy = oy.xy; } }
-  ux *= M.x; uy *= M.x; vec4 t = textureGrad(uMat, vec3(uv * M.x, float(L - 1)), ux, uy); float k = (t.a - .5) * 2. * M.y;
+  ux *= M.x; uy *= M.x; vec4 t = textureLod(uMat, vec3(uv * M.x, float(L - 1)), hdLod(ux, uy)); float k = (t.a - .5) * 2. * M.y;
   c *= 1. + k; c = pow(c, vec3(1. - k * .35)); hdGloss = M.w * (.6 + t.a * .8);
   vec3 q2 = cross(py, N), q1 = cross(N, px), T = q2 * ux.x + q1 * uy.x, B = q2 * ux.y + q1 * uy.y; float s = max(dot(T, T), dot(B, B)); vec2 n = (t.rg - .502) * 2. * M.z; if (s > 0.) N = normalize(N + (T * n.x + B * n.y) * inversesqrt(s)); }`;
 

@@ -42,7 +42,7 @@ function coarse(p, s) {
   for (let i = 0; i < p.v; i++) { const x = P[i * 3] / cell, y = P[i * 3 + 1] / cell, z = P[i * 3 + 2] / cell, X = Math.round(x), Y = Math.round(y), Z = Math.round(z), a = N[i * 4], b = N[i * 4 + 1], c = N[i * 4 + 2], A = Math.abs(a), B = Math.abs(b), C = Math.abs(c), f = A >= B && A >= C ? (a > 0 ? 0 : 1) : B >= C ? (b > 0 ? 2 : 3) : c > 0 ? 4 : 5, k = (((X + 512) * 1024 + Y + 512) * 1024 + Z + 512) * 384 + ((T[i * 4] - T[i * 4 + 1] + 256) >> 6) * 48 + ((T[i * 4 + 1] - T[i * 4 + 2] + 256) >> 6) * 6 + f, d = (x - X) ** 2 + (y - Y) ** 2 + (z - Z) ** 2, r = M.get(k); if (r === undefined) { M.set(k, i); best[i] = d; } else if (d < best[r]) { M.set(k, i); best[i] = d; } keys[i] = k; }
   for (let i = 0; i < p.v; i++) rep[i] = M.get(keys[i]); const out = []; for (let i = 0; i < p.i; i += 3) { const a = rep[p.idx[i]], b = rep[p.idx[i + 1]], c = rep[p.idx[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } p.far.set(key, out); return out;
 }
-const FAR = .055, keys = new Float64Array(65536);
+const FAR = .085, keys = new Float64Array(65536);
 export function mergeFar(items) { let v = 0; const out = []; for (const o of items) { const p = kit.get(o.n), q = coarse(p, o.s || 1); for (let i = 0; i < q.length; i++) out.push(q[i] + v); v += p.v; } return new BufferAttribute(v > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1); }
 export const lighten = (name, cell) => { const g = geo(name); g.setIndex(new BufferAttribute(new Uint16Array(coarse(kit.get(name), FAR / cell)), 1)); };   // 从来只远看的零件，直接换成简化的
 export function merge(items) {
