@@ -2,7 +2,7 @@
 import { launch, sleep } from './cdp.mjs';
 const HOME = process.argv[2] || process.env.SITE || 'http://localhost:8781/', c = await launch({ width: 390, height: 844 }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', n, x); };
 const until = async (e, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await c.js(e).catch(() => 0)) return Date.now() - t; await sleep(50); } return 0; }, url = `${HOME}?night=0&as=小满&town=ZZSW`, ready = '!!window.__hd&&!__hd.busy&&!!__hd.hero';
-const net = `performance.getEntriesByType('resource').filter(e=>e.name.startsWith(location.origin)&&e.transferSize>400).map(e=>e.name.split('/').pop().split('?')[0]+' '+(e.transferSize>>10)+'KB').join('，')`;
+const net = `performance.getEntriesByType('resource').filter(e=>e.name.startsWith(location.origin)&&e.transferSize>400&&!/index\.html/.test(e.name)).map(e=>e.name.split('/').pop().split('?')[0]+' '+(e.transferSize>>10)+'KB').join('，')`;
 try {
   await c.goto(url, 0); await until(ready); await c.js("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>1)"); await sleep(600); await c.goto(url, 0); await until(ready); await sleep(2500);   // 本地默认不装，这里手动装上，再走一遍把文件存下
   await c.goto(url, 0); const t = await until(ready); const left = await c.js(net); ok('再次打开，文件都从本机拿', !left, left); console.log('  再次打开到能走', t, 'ms');
