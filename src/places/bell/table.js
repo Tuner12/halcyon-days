@@ -53,7 +53,7 @@ export class BellTable extends Table {
   }
   // —— 客人每三秒量一次来回时间，报给房主 ——
   tick() { super.tick(); if (!this.host && this.got && Date.now() - (this.pingAt || 0) > 3000) { this.pingAt = Date.now(); const m = [...this.pings].sort((a, b) => a - b)[this.pings.length >> 1] || 0; send(`${this.room}/up`, { t: 'ping', from: me.id, ts: this.pingAt, rtt: m }); } }
-  fromGuest(id, m) { if (m.t === 'ping' && m.ts) { send(`${this.room}/p/${id}`, { t: 'pong', ts: m.ts }); if (m.rtt > 0) this.rtt.set(id, Math.min(4000, +m.rtt)); } super.fromGuest(id, m); }
+  fromGuest(id, m) { if (m.t === 'ping' && m.ts) { this.tell(id, { t: 'pong', ts: m.ts }); if (m.rtt > 0) this.rtt.set(id, Math.min(4000, +m.rtt)); } super.fromGuest(id, m); }
   fromHost(m) { if (m.t === 'pong') { const r = Date.now() - m.ts; if (r >= 0 && r < 15000) { this.pings.push(r); if (this.pings.length > 5) this.pings.shift(); } return; } super.fromHost(m); }
   leave() { this.drop(); super.leave(); }
 }
