@@ -4,7 +4,7 @@
 import { launch, sleep } from './cdp.mjs';
 process.on('SIGTERM', () => process.exit(1)); // 被中途停掉时把浏览器一起带走
 if (process.argv[2] === 'duo') { await duo(); process.exit(); }
-const OUT = process.env.OUT || '/tmp', [w, h, tag] = process.argv.slice(2), HANDS = +process.argv[5] || 3, c = await launch({ width: +w, height: +h, scale: +(process.env.SCALE || 1) }), code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join('');
+const OUT = process.env.OUT || '/tmp', [w, h, tag] = process.argv.slice(2), HANDS = +process.argv[5] || 3, c = await launch({ width: +w, height: +h, scale: +(process.env.SCALE || 1) }), code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
 if (process.env.CPU) await c.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU }); if (process.env.CALM) await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await c.goto(`${process.env.SITE || 'http://localhost:8785/'}?night=0&as=小满&town=${code}&room=H${code}`, 3500);
 const S = (n) => c.shot(`${OUT}/${tag}-${n}.jpg`), seen = new Set(), once = async (n, ms = 0) => { if (seen.has(n)) return; seen.add(n); if (ms) await sleep(ms); await S(n); }, bad = [], fps = [];
@@ -12,8 +12,8 @@ const btn = (t) => c.js(`(()=>{const b=[...document.querySelectorAll('.acts .btn
 for (let i = 0; i < 60 && !(await c.js('document.querySelectorAll(".acts .btn.in").length')); i++) await sleep(200); await sleep(900); await once('lobby'); await btn('发牌');
 const drag = async (dy, shot) => { const r = await c.js('(()=>{const r=document.querySelector(".raise .grip").getBoundingClientRect();return [r.left+r.width/2,r.bottom-30]})()'); const E = (type, y) => c.send('Input.dispatchMouseEvent', { type, x: r[0], y, button: 'left', buttons: 1, clickCount: 1 }); await E('mousePressed', r[1]); for (let k = 1; k <= 12; k++) { await E('mouseMoved', r[1] - dy * k / 12); await sleep(22); } await sleep(250); if (shot) await once(shot); await E('mouseReleased', r[1] - dy); };
 while (Date.now() - t0 < (+process.env.EACH || 46) * 1000 * HANDS) {
-  const v = await c.js(`(()=>{const v=__hd.current?.table?.view;if(!v)return null;const m=v.players[v.me];return {phase:v.phase,no:v.handNo,seq:v.actSeq,street:v.board.length,turn:v.turn===v.me,done:v.result&&(v.result.uncontested?'收池':'亮牌'),chips:m.chips,bet:v.currentBet,sum:v.players.reduce((s,p)=>s+p.chips+(v.phase==='hand'&&p.inHand?p.total:0)-p.buyin,0),acts:[...document.querySelectorAll('.acts .btn.in:not(:disabled)')].map(b=>b.textContent),fps:__hd.stage.fps}})()`);
-  if (!v) { await sleep(200); continue; } if (v.sum) bad.push(`账不平 第 ${v.no} 手 ${v.sum}`); fps.push(v.fps); if (v.no !== hand) { hand = v.no; if (hand > HANDS) break; plan = (hand - 1) % 4; }
+  const v = await c.js(`(()=>{const v=__hd.current?.table?.view;if(!v)return null;if(!v.board)return {odd:JSON.stringify(v).slice(0,600),place:location.href};const m=v.players[v.me];return {phase:v.phase,no:v.handNo,seq:v.actSeq,street:v.board.length,turn:v.turn===v.me,done:v.result&&(v.result.uncontested?'收池':'亮牌'),chips:m.chips,bet:v.currentBet,sum:v.players.reduce((s,p)=>s+p.chips+(v.phase==='hand'&&p.inHand?p.total:0)-p.buyin,0),acts:[...document.querySelectorAll('.acts .btn.in:not(:disabled)')].map(b=>b.textContent),fps:__hd.stage.fps}})()`);
+  if (v?.odd) { bad.push('怪视图 ' + v.odd); await sleep(200); continue; } if (!v) { await sleep(200); continue; } if (v.sum) bad.push(`账不平 第 ${v.no} 手 ${v.sum}`); fps.push(v.fps); if (v.no !== hand) { hand = v.no; if (hand > HANDS) break; plan = (hand - 1) % 4; }
   if (v.phase === 'done' && last !== v.no) { last = v.no; if (v.done === '亮牌') { await sleep(500); for (let i = 0; i < 60 && !(await c.js('!!document.querySelector(".holdem-rank.on")')); i++) await sleep(100); await sleep(700); await once('showdown'); await sleep(750); await once('win'); } else await once('take', 900); }
   if (v.acts.includes('补筹码')) { await once('broke'); await btn('补筹码'); }
   if (v.turn && v.acts.length) {
@@ -26,7 +26,7 @@ while (Date.now() - t0 < (+process.env.EACH || 46) * 1000 * HANDS) {
 const err = await c.js('__e'); console.log(tag, `打了 ${hand - 1} 手 ${((Date.now() - t0) / 1000).toFixed(0)}s 帧率 最低 ${Math.min(...fps).toFixed(0)} 平均 ${(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(0)}`, [...seen].join(' '), bad.slice(0, 3).join(' '), err.length ? '报错 ' + JSON.stringify(err.map((x) => x.slice(0, 300)).slice(0, 4)) : '没有报错'); await c.close(); process.exit(err.length || bad.length ? 1 : 0);
 
 async function duo() {
-  const OUT = process.env.OUT || '/tmp', code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join(''), base = process.env.SITE || 'http://localhost:8785/', t0 = Date.now(); let bad = 0;
+  const OUT = process.env.OUT || '/tmp', code = 'ZZ' + [0, 0].map(() => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join(''), base = process.env.SITE || 'http://localhost:8785/', t0 = Date.now(); let bad = 0;
   const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', ((Date.now() - t0) / 1000).toFixed(0) + 's', n, x); }, A = await launch({ width: 900, height: 600 }), B = await A.tab(390, 844);
   const until = async (p, e, ms = 20000) => { const end = Date.now() + ms; let v; while (Date.now() < end) { try { v = await p.js(e); if (v) return v; } catch {} await sleep(150); } return v; };
   const V = '__hd.current?.table?.view', names = `(${V}?.players||[]).map(p=>p.name+(p.bot?'*':'')).join(' ')`, two = `${V}?.players?.filter(p=>!p.bot).length===2`, no = `(${V}?.handNo*1000+${V}?.actSeq)`;

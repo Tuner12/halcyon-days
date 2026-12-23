@@ -74,20 +74,20 @@ export class HoldemRoom extends Room {
   low() { return stage.h < 480; }
   mineO() { return this.narrow() ? V(-.92, 0, 2.3) : this.low() ? V(-1.75, 0, 1.68) : V(-1.72, 0, 1.52); }
   stackAt(slot, i, list) { const n = this.narrow(); if (slot < 0) return this.rows(this.mineO(), i, list, 7); return this.rows(this.toward(slot, n ? .46 : .56), i, list, 6); }
-  betO(slot) { return slot < 0 ? (this.narrow() ? V(.60, 0, 1.97) : this.low() ? V(1.0, 0, 1.24) : V(1.52, 0, 1.06)) : this.toward(slot, this.narrow() ? .94 : 1.10); }
+  betO(slot) { return slot < 0 ? (this.narrow() ? V(.60, 0, 1.97) : this.low() ? V(1.0, 0, 1.24) : V(1.52, 0, 1.06)) : this.toward(slot, this.narrow() ? .94 : this.low() ? 1.10 : 1.04); }
   betAt(slot, i) { const g = RC * 2.12 * this.chips.size; return this.col(this.betO(slot), i, slot < 0 ? 8 : 6, g, slot >= 0 && this.spot(slot, this.n).x > .1 ? -1 : 1); }
   // 底池：宽屏在桌子正中横着排开，数字接在右边；矮屏在公牌右边
   potAt(i) {
     const n = this.narrow(), wide = !n && !this.low(), k = wide ? 1.22 : 1, g = RC * 2.1 * this.chips.size * k, per = wide ? 7 : 9, c = Math.floor(i / per), o = this.potO(), P = wide ? [-(c % 4) - (c & 4 ? .5 : 0), c & 4 ? -.86 : 0] : [[0, 0], [1, .1], [-1, .06], [.5, .92], [-.5, .9], [0, -.85], [1, -.8], [-1, -.82]][c % 8];
     return { x: o.x + P[0] * g + (hash(c * 3.1) - .5) * .05, y: (i % per + Math.floor(c / 8) * per) * TH * this.chips.size * k, z: o.z + P[1] * g + (wide ? (hash(c * 5.3) - .5) * .08 : 0), k };
   }
-  potO() { return this.narrow() ? V(0, 0, .16) : this.low() ? V(2.02, 0, .54) : V(-.30, 0, -.04); }
-  potMark() { const o = this.potO(); return this.narrow() ? V(o.x, 0, o.z + .34) : this.low() ? V(o.x, 0, o.z + .54) : V(.02, .2, o.z); }
+  potO() { return this.narrow() ? V(0, 0, .16) : this.low() ? V(2.02, 0, .54) : V(-.30, 0, .04); }
+  potMark() { const o = this.potO(); return this.narrow() ? V(o.x, 0, o.z + .34) : this.low() ? V(o.x, 0, o.z + .54) : V(.02, .14, o.z); }
   puckSpot() { const n = this.narrow(), s = this.puckAt ?? -2; if (s === -2) return { x: 0, y: -2, z: 0, yaw: 0 }; const p = s < 0 ? (n ? V(-.06, 0, 1.94) : this.low() ? V(-.98, 0, 1.36) : V(-1.02, 0, 1.62)) : this.toward(s, n ? .82 : this.spot(s, this.n).x > 2 ? 1.12 : .98, n ? -.30 : -.42); return { x: p.x, y: 0, z: p.z, yaw: 0 }; }
   relay() { if (!this.chips) return; for (const p of [...this.stacks, ...this.bets, this.pot, this.puck]) if (p) this.chips.lay(p); }
   // —— 牌的位置 ——
   boardAt(j, up = 0) { const n = this.narrow(), k = n ? .78 : this.low() ? .76 : .72, w = CW * k + (n ? .03 : .055); return { p: V((j - 2) * w, .17 + up * .16, this.boardZ() + up * .05), q: rot(n ? -.92 : -.98, 0, 0), k: k * (1 + up * .06) }; }
-  boardZ() { return this.narrow() ? 1.55 : this.low() ? .52 : 1.02; }
+  boardZ() { return this.narrow() ? 1.55 : this.low() ? .52 : 1.08; }
   fan(slot, j) { return () => { const f = this.figs[slot]; if (!f) return flat(0, -3, 0); const s = f.k * (this.narrow() ? .72 : .66), a = (j - .5) * .24; return { p: V(f.x + Math.sin(a) * .8 * s, f.m.position.y + .44 * f.k + Math.cos(a) * .05, f.z + .2 + f.s.lean.x * .22 + j * .006), q: rot(-.14, Math.PI, a), k: s, air: true }; }; }
   showAt(slot, j, up = 0) { const n = this.narrow(), s = this.spot(slot, this.n), k = n ? .46 : .66, w = CW * k * (n ? .74 : .84); return { p: V(s.x * (n ? .96 : .945) + (j - .5) * w, .60 + up * .1 + s.k * .06, s.z + (n ? .40 : .46) + j * .012), q: rot(-.42, 0, (.5 - j) * .1), k, air: true }; }
   deckAt(slot) { if (slot < 0 || slot == null) return flat(this.narrow() ? .9 : 1.3, .05, this.narrow() ? 2.4 : 2.2, .3); const p = this.toward(slot, .5); return { ...flat(p.x, .06, p.z, .2), k: .6 }; }
