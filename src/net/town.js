@@ -1,7 +1,7 @@
 // 同一座岛上有谁、在哪、在哪间屋。只发“我要去哪”，不逐帧发坐标。
 import { listen, send, connect } from './bus.js';
 import { me, town } from '../core/me.js';
-export const peers = new Map(), state = { x: 0, z: 0, to: null, dir: null, in: '', host: false, phase: '', n: 0, tbl: 1 };
+export const peers = new Map(), state = { x: 0, z: 0, to: null, dir: null, in: '', host: false, phase: '', n: 0, tbl: 1, sit: false };
 const T = `town/${town}`; let joined = 0, on = false, last = 0, lastS = ''; export const events = { change: null, gone: null, call: null, emote: null };
 export async function joinTown() {
   if (on) return; on = true;
@@ -15,7 +15,7 @@ export async function joinTown() {
   addEventListener('pagehide', () => send(T, { t: 'bye', id: me.id }, 0));
 }
 export function say(force) {
-  if (!on || !me.name) return; const now = performance.now(), s = JSON.stringify([state.to, state.dir, state.in, state.host, state.phase, state.n, state.tbl]);
+  if (!on || !me.name) return; const now = performance.now(), s = JSON.stringify([state.to, state.dir, state.in, state.host, state.phase, state.n, state.tbl, state.sit]);
   if (!force && (s === lastS || now - last < 160)) return; lastS = s; last = now; send(T, { t: 'here', id: me.id, name: me.name, who: me.who, ...state, x: +state.x.toFixed(2), z: +state.z.toFixed(2) }, 0);
 }
 // 刚上岛的头一秒多，还没听全谁在哪
