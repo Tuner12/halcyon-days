@@ -121,7 +121,7 @@ export function control(c) {
     if ((ago -= dt) < 0) { ago = .3; for (const t of tags) { const n = c.count(t.key), s = n ? n + '人' : ''; if (t.s !== s) { t.s = s; t.n.textContent = s; bump(t.n, 1.6); } } }
     CLOUD.value = 1 - smooth(0, .7, isle.over);
     // 俯瞰时自己和朋友长大，像棋子一样站在图上
-    const big = lerp(1, Math.max(1, 54 * isle.unit() / 1.35), isle.over); isle.hero.root.scale.setScalar(big); for (const w of c.friends.values()) w.root.scale.setScalar(big);
+    const big = lerp(1, Math.max(1, 64 * isle.unit() / 1.35), isle.over); isle.hero.root.scale.setScalar(big); for (const w of c.friends.values()) w.root.scale.setScalar(big);
     labels(dt); pad(); lead(dt);
   }
   isle.glow(null);
