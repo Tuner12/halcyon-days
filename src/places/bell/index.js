@@ -21,7 +21,11 @@ export async function enter(ctx) {
   function number(s) { let t = nums.get(s); if (!t) { t = bubble(el('b'), 'bell-n' + (s < 0 ? ' mine' : '')); nums.set(s, t); root.append(t); } return t; }
   function count(i, n, now) { const s = slotOf(i), t = number(s), b = t.firstChild; S.setPile(s, n, now); if (b.textContent !== String(n)) { const more = +b.textContent < n; b.textContent = n; if (!now) b.animate([{ scale: more ? 1.45 : .86 }, { scale: 1 }], { duration: more ? 420 : 180, easing: 'cubic-bezier(.3,1.5,.5,1)' }); } t.classList.toggle('zero', !n); t.classList.add('on'); }
   const counts = (v, now) => v.players.forEach((p, i) => count(i, p.deck, now));
-  const follow = { visible: true, render() {}, update() { for (const [s, t] of nums) { const a = S.seatAt(s), d = S.piles.get(s); if (!d) continue; const [x, y] = S.screen(a.dx, d.h + S.hopOf(s), a.dz + (S.narrow() ? .02 : .04)); t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } if (cue) nudge(); } };
+  // 有手伸过来时，压在胳膊上的那一家先收起名字和张数
+  const hush = () => { const on = S.hands().length > 0; for (const [s, t] of nums) if (s >= 0) { const q = on && Math.abs(S.seatAt(s).dx) < .8; t.classList.toggle('hush', q); P.tagOf(P.idx(s))?.classList.toggle('hush', q); } };
+  const follow = { visible: true, render() {}, update() { for (const [s, t] of nums) { const a = S.seatAt(s), d = S.piles.get(s); if (!d) continue; const [x, y] = S.screen(a.dx, d.h + S.hopOf(s), a.dz + (S.narrow() ? .02 : .04)); t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } if (cue) nudge(); hush(); for (const [p, t] of marks) { const [x, y] = S.screen(...S.rowAt(p).toArray()); t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } } };
+  // 每颗果子落定，身上写着它是第几个
+  const marks = new Map(), unmark = () => { for (const t of marks.values()) t.remove(); marks.clear(); }; function mark(p, j) { const t = el('div', 'bell-count' + (j === 4 ? ' five' : ''), el('b', '', j + 1)); marks.set(p, t); root.append(t); t.firstChild.animate([{ scale: 0 }, { scale: j === 4 ? 1.9 : 1.35, offset: .45 }, { scale: 1 }], { duration: j === 4 ? 420 : 240, easing: 'ease-out' }); }
   // 轮到你：最上面那张自己掀一掀，点它就翻；不点，过一会儿它自己翻
   let cue = null; function nudge() { const k = (stage.time - cue.t0) * 2.4, held = cue.held ? ease.out(Math.min(1, (stage.time - cue.held) / .14)) : 0, q = Math.max(held * 1.5, Math.max(0, Math.sin(k)) ** 2); cue.q = q; cue.c.at = () => { const d = S.deckAt(-1)(); d.p.y += .03 + q * .13; d.q.multiply(Q(0, -q * .22, 0)); d.air = true; return d; }; }
   const cueOn = (on) => { if (on === !!cue) return; if (on) { cue = { c: S.card(-9), t0: stage.time }; cue.c.set(S.deckAt(-1)); } else { S.rid(cue.c); cue = null; } };
@@ -31,12 +35,11 @@ export async function enter(ctx) {
     const v = P.view; if (!v) return; if (v.phase !== 'play') { if (performance.now() - mySlap > 260) { mySlap = performance.now(); hit(-1, me.who, .8); S.back(-1, .5); } return; }
     if (busy || !v.players[v.me].alive) return; if (!P.T.press()) return sfx.dud(); cueOn(false); hit(-1, me.who, 1); navigator.userActivation?.hasBeenActive && navigator.vibrate?.(28); const t = mySlap = performance.now(); wait(3.4).then(() => { if (!P.dead && !busy && mySlap === t) S.back(-1); });   // 桌面刚好被别人收走，这一下作废：手自己收回来
   }
-  const hush = (on) => root.classList.toggle('bell-hush', on);   // 数水果的时候，对面的名字和张数先让开
   function hit(s, who, k) { const n = S.hands().filter((x) => x !== s).length, first = !n; sfx.slap(); S.slap(s, who, n).then(() => { if (P.dead) return; first ? sfx.ring(k) : sfx.dud(); S.strike(first ? k : .35); }); }
   const flipMine = () => { const v = P.view; if (v?.phase !== 'play' || busy || v.turn !== v.me) return false; if (performance.now() - armAt < 250) return true; armAt = performance.now(); if (!cue?.held) sfx.lift(); if (cue) cue.held ||= stage.time; P.T.act({ type: 'flip' }); return true; };
 
   // —— 翻牌：手腕一甩，牌贴着长边翻过来落在架子上 ——
-  function put(i, g, n) { const s = slotOf(i), L = pile(i), c = S.setFace(S.card(1000 + i), g, n); L.push(c); while (L.length > 4) S.rid(L.shift()); L.forEach((x, j) => { x.m.renderOrder = j * .02; }); return [c, s, L.length - 1]; }
+  function put(i, g, n) { const s = slotOf(i), L = pile(i), c = S.setFace(S.card(1000 + i), g, n); L.push(c); S.pile(s).full.t = 1; while (L.length > 4) S.rid(L.shift()); L.forEach((x, j) => { x.m.renderOrder = j * .02; }); return [c, s, L.length - 1]; }
   async function onFlip(v, e) {
     const i = e.by, f = P.figOf(i), from = i === v.me && cue?.held ? cue.c.at() : null; if (i === v.me) cueOn(false); const [c, s, j] = put(i, e.card.g, e.card.n), home = S.trayAt(s, j + 1); c.set(from || S.deckAt(s)); sfx.flip(); count(i, v.players[i].deck); since++;
     c.to(home, .30, { arc: .42, ease: (t) => 1 - (1 - t) ** 2.4 }).then(() => S.piles.get(s)?.show && (S.piles.get(s).show.v = -1.6)); if (f) { f.s.hop.v = 2.4; f.s.lean.x += .25; }
@@ -53,17 +56,16 @@ export async function enter(ctx) {
     if (w >= 0) {
       const f = P.figOf(w); for (const s of hands) if (s !== slotOf(w)) S.back(s, .5, .6); if (S.arms.get(slotOf(w))) S.arms.get(slotOf(w)).lay = 0; if (f) { f.mood('smug'); f.look(null); } S.figs.forEach((q) => { if (q && q !== f) q.mood('shock'); });
       const quick = 1 - .35 * Math.min(1, v.flips / 140), five = e.cards.flatMap(([i, n]) => { const c = pile(i).findLast((x) => x.g === e.five && x.n === n); return c ? [[i, c]] : []; })   // 按拍下那一刻的桌面数：之后又翻了一张也不影响
-        .sort((a, b) => S.seatAt(slotOf(a[0])).x - S.seatAt(slotOf(b[0])).x || a[0] - b[0]); let k = 0; hush(true); const ps = five.flatMap(([, c]) => { const r = S.popOut(c, e.five, c.n, k, 5); k += c.n; return r; });
-      const big = el('div', 'bell-count', el('b')), at = () => { const b = S.bellAt(), [x, y] = S.screen(b.x, S.narrow() ? 2.15 : 2.1, b.z - .1); big.style.transform = `translate(${x}px,${Math.max(60, y)}px)`; }; at(); root.append(big);
-      for (let j = 0; j < ps.length; j++) { S.hop(ps[j], .30); await wait(.115 * quick); sfx.count(j); big.firstChild.textContent = j + 1; big.firstChild.animate([{ scale: j === 4 ? 2 : 1.5 }, { scale: 1 }], { duration: j === 4 ? 380 : 200, easing: 'cubic-bezier(.2,1.6,.4,1)' }); }
-      await wait(.42 * quick); big.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(() => big.remove(), () => {}); ps.forEach((p, j) => tween(.2, (q) => { p.out = q; }, { delay: j * .025 })); if (f) { f.mood('glad'); f.s.hop.v = 7; } S.figs.forEach((q) => { if (q && q !== f) q.mood('worry'); }); hush(false); await take(v, w); S.back(slotOf(w), .45); S.clearPips();
+        .sort((a, b) => S.seatAt(slotOf(a[0])).x - S.seatAt(slotOf(b[0])).x || a[0] - b[0]); let k = 0; const ps = five.flatMap(([, c]) => { const r = S.popOut(c, e.five, c.n, k, 5); k += c.n; return r; });
+      for (let j = 0; j < ps.length; j++) { S.hop(ps[j], .30).then(() => { if (!P.dead && S.pips.includes(ps[j])) mark(ps[j], j); }); await wait(.13 * quick); sfx.count(j); }
+      await wait(.72 * quick); unmark(); await Promise.all(ps.map((p, j) => tween(.15, (q) => { p.out = q; }, { delay: j * .02, ease: ease.in }))); if (f) { f.mood('glad'); f.s.hop.v = 7; } S.figs.forEach((q) => { if (q && q !== f) q.mood('worry'); }); S.back(slotOf(w), .34); await wait(.12); await take(v, w); S.clearPips();
     }
     for (const b of e.bad) await wrong(v, e, b, w < 0); if (w < 0) for (const s of S.hands()) S.back(s, .7, 1);
     if (P.dead) return; counts(v); for (const j of e.out) await gone(v, j); if (v.phase !== 'over' && e.final) await lastBell();
     P.T.pressed = -1; P.T.shown(v.ver); S.figs.forEach((f) => { if (f) f.s.lean.t = 0; }); busy = false;
   }
   // 桌上翻开的牌全飞进一个人的牌堆
-  async function take(v, to) { if (P.dead) return; const L = [...up].flatMap(([i, a]) => { const r = a.map((c) => [i, c]); up.set(i, []); return r; }), s = slotOf(to); sfx.sweep(L.length * 2); const n0 = v.players[to].deck, d = S.piles.get(s); await Promise.all(L.map(([, c], k) => { c.m.renderOrder = 4 + k * .01; return c.to(S.deckAt(s), .44, { delay: k * .028, arc: .7, ease: ease.inOut }).then(() => { S.rid(c); if (d) d.sp.v += 20; }); })); if (!P.dead) count(to, n0); }
+  async function take(v, to) { if (P.dead) return; const L = [...up].flatMap(([i, a]) => { const r = a.map((c) => [i, c]).reverse(); up.set(i, []); return r; }), s = slotOf(to); sfx.sweep(L.length * 2); for (const q of S.piles.values()) q.full.t = 0; const n0 = v.players[to].deck, d = S.piles.get(s); await Promise.all(L.map(([, c], k) => { c.m.renderOrder = 4 + k * .01; return c.to(S.deckAt(s), .44, { delay: k * .028, arc: .7, ease: ease.inOut }).then(() => { S.rid(c); if (d) d.sp.v += 20; }); })); if (!P.dead) count(to, n0); }
   async function wrong(v, e, b, alone) {
     if (P.dead) return;
     const f = P.figOf(b.i), s = slotOf(b.i); sfx.bad(); if (f) { f.mood('shock'); f.look(null); } P.say(b.i, b.early ? '手快了' : '看错了', 1.2); S.figs.forEach((q) => { if (q && q !== f) q.mood('smile'); }); await wait(.42); if (f) { f.mood('down'); f.s.lean.t = -1; } S.back(s, .8, 1);
@@ -73,7 +75,7 @@ export async function enter(ctx) {
   async function lastBell() { if (P.dead) return; sfx.last(); S.strike(.4); await P.banner('最后一铃', 1); }
 
   // —— 发牌、中途进来 ——
-  function reset(v) { hush(false); document.querySelectorAll('.bell-count').forEach((x) => x.remove()); S.clearCards(); up.clear(); cue = null; since = 0; busy = false; P.T.fresh(); S.setup(v.players.length - 1); for (const s of S.hands()) S.back(s, .2); S.figs.forEach((f, s) => { if (!f) return; const on = v.phase === 'lobby' || v.players[P.idx(s)].alive || v.phase === 'over'; f.s.grey.t = on ? 0 : .55; f.s.dim.t = on ? 1 : .78; f.s.lean.t = on ? 0 : -1.4; f.mood(on ? 'calm' : 'down'); }); if (best) { hide(best); best = null; } }
+  function reset(v) { unmark(); S.clearPips(); for (const d of S.piles.values()) d.full.t = 0; S.clearCards(); up.clear(); cue = null; since = 0; busy = false; P.T.fresh(); S.setup(v.players.length - 1); for (const s of S.hands()) S.back(s, .2); S.figs.forEach((f, s) => { if (!f) return; const on = v.phase === 'lobby' || v.players[P.idx(s)].alive || v.phase === 'over'; f.s.grey.t = on ? 0 : .55; f.s.dim.t = on ? 1 : .78; f.s.lean.t = on ? 0 : -1.4; f.mood(on ? 'calm' : 'down'); }); if (best) { hide(best); best = null; } }
   async function onDeal(v) {
     P.quiet(false); P.hushAll(); reset(v); busy = true; S.focus(0, 0); const N = v.players.length, b = S.bellAt(); v.players.forEach((_, i) => count(i, 0, true)); for (const s of nums.keys()) nums.get(s).classList.remove('on'); sfx.deal(N * 7);
     await Promise.all(Array.from({ length: N * 7 }, (_, k) => { const i = (e0(v) + k) % N, s = slotOf(i), c = S.card(-4); c.set({ ...flat(b.x, 1.5 + k * .004, b.z, 0), k: .8 }); c.m.renderOrder = 7; const last = k >= N * 6; return c.to(S.deckAt(s), .36, { delay: k * .038, arc: .3, spin: 3 }).then(() => { S.rid(c); if (P.dead) return; const n = Math.ceil(v.players[i].deck * (Math.floor(k / N) + 1) / 7); count(i, last ? v.players[i].deck : n); }); }));
@@ -92,7 +94,7 @@ export async function enter(ctx) {
       cueOn(false); const w = v.winner, f = P.figOf(w), L = [...up].flatMap(([, a]) => a); if (L.length) await take(v, w); for (const s of S.hands()) S.back(s, .3); for (const [i] of v.players.entries()) if (i !== w) { const g = P.figOf(i); if (g) { g.s.grey.t = 0; g.s.dim.t = 1; g.s.lean.t = 0; g.mood('smile'); g.look(f ? f.x : null); } }
       sfx.ring(.7); S.strike(.7); if (f) S.focus(f.x, .28); await P.win([w]); const q = v.players.map((p) => p.stat?.best || 0), t = Math.min(...q.filter(Boolean)); if (Number.isFinite(t) && !P.dead) best = show(el('div', 'bell-best', `${q.indexOf(t) === v.me ? '你' : v.players[q.indexOf(t)].name}最快一拍`, el('b', '', (t / 1000).toFixed(2)), '秒'));
     },
-    end() { root.classList.remove('bell-hush', 'bell-on'); stage.remove(follow); for (const t of nums.values()) t.remove(); best?.remove(); document.querySelectorAll('.bell-count').forEach((x) => x.remove()); },
+    end() { unmark(); root.classList.remove('bell-on'); stage.remove(follow); for (const t of nums.values()) t.remove(); best?.remove(); },
   });
   root.classList.add('bell-on'); stage.add(follow); return P.handle;
 }
