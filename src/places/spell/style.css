@@ -1,1 +1,23 @@
-/* spell 自己的界面样式：选择器都以 .spell 开头，公共的在 ui/style.css */
+/* 出包魔法师自己的界面样式，公共的在 ui/style.css */
+.spell.gauge .hp, .spell.gauge .sc { position: relative; display: grid; place-items: center; }
+.spell.gauge em { grid-area: 1 / 1; font: 700 1em/1 Kreon, serif; color: #fff; text-shadow: 0 0 2px #7a1420, 0 2px 0 #7a1420, 0 0 4px #7a1420; }
+.spell.gauge img { grid-area: 1 / 1; }
+.spell.gauge .hp img { width: 48px; height: 48px; } .spell.gauge .hp em { font-size: 27px; translate: 0 -1px; }
+.spell.gauge .sc img { width: 34px; height: 34px; } .spell.gauge .sc em { font-size: 20px; translate: 0 2px; color: #5a2f06; text-shadow: 0 0 2px #ffe9a8, 0 0 3px #ffe9a8; }
+.spell.gauge > b { gap: 4px; text-shadow: 0 1px 3px #2c1204, 0 0 6px #2c1204, 0 0 2px #2c1204; }
+.spell.gauge:not(.self) > b { transform-origin: 50% 0; } .spell.gauge.turn > b { scale: 1.14; } .spell.gauge.under > b { opacity: 0; } .spell.gauge.dead { filter: none; } .spell.gauge.dead .hp { filter: grayscale(1) brightness(.75); }
+.spell.gauge.self { left: 26px; bottom: calc(18px + var(--safe-b)); } .spell.gauge.self .hp img { width: 88px; height: 88px; } .spell.gauge.self .hp em { font-size: 50px; } .spell.gauge.self .sc img { width: 56px; height: 56px; } .spell.gauge.self .sc em { font-size: 32px; }
+/* 站上台阶时，自己的名字跟着小人走 */
+.spell.gauge.self.climb { left: 0; top: 0; bottom: auto; } .spell.gauge.self.climb > b, .spell.gauge.self.climb.on > b { transform: translate(-50%, -100%); transform-origin: 50% 100%; } .spell.gauge.self.climb span { color: #fff3a8; } .spell.gauge.self.climb .sc img { width: 34px; height: 34px; } .spell.gauge.self.climb .sc em { font-size: 20px; color: #5a2f06; }
+.spell.acts:not(.mid) { flex-direction: row; bottom: calc(4.6vh + var(--safe-b)); right: 3.4vw; } .spell.acts.mid { bottom: calc(6vh + var(--safe-b)); }
+@media (max-width: 1240px) and (min-height: 481px) { .spell.acts:not(.mid) .btn { min-width: 118px; } }
+@media (max-width: 600px) and (orientation: portrait) {
+  .spell.gauge > b { flex-flow: row wrap; justify-content: center; gap: 0 3px; width: 92px; white-space: nowrap; } .spell.gauge > b > span:not(.hp, .sc) { order: 3; width: 100%; text-align: center; font-size: 16px; line-height: 1.1; } .spell.gauge .hp img { width: 38px; height: 38px; } .spell.gauge .hp em { font-size: 23px; } .spell.gauge .sc img { width: 28px; height: 28px; } .spell.gauge .sc em { font-size: 17px; }
+  .spell.gauge.self { left: 8px; bottom: calc(88px + var(--safe-b)); } .spell.gauge.self > b { width: auto; } .spell.gauge.self .hp img { width: 58px; height: 58px; } .spell.gauge.self .hp em { font-size: 34px; } .spell.gauge.self .sc { display: none; } .spell.gauge.self.climb .sc { display: grid; }
+  .spell.acts:not(.mid), .spell.acts.mid { right: auto; bottom: calc(18px + var(--safe-b)); } .spell.acts .btn { min-width: 116px; }
+}
+@media (max-height: 480px) {
+  .spell.gauge .hp img { width: 30px; height: 30px; } .spell.gauge .hp em { font-size: 19px; } .spell.gauge .sc img { width: 24px; height: 24px; } .spell.gauge .sc em { font-size: 15px; }
+  .spell.gauge.self { left: 12px; bottom: 6px; } .spell.gauge.self .hp img { width: 54px; height: 54px; } .spell.gauge.self .hp em { font-size: 31px; } .spell.gauge.self .sc img { width: 38px; height: 38px; } .spell.gauge.self .sc em { font-size: 23px; }
+  .spell.acts:not(.mid) { flex-direction: column; right: 14px; bottom: 14px; gap: 10px; } .spell.acts .btn { min-width: 116px; } .spell.acts.mid { bottom: 10px; }
+}
