@@ -22,7 +22,7 @@ export function say(force) {
 export const settled = () => joined && Date.now() - joined > 1300;
 // 打招呼、表情、说一句话：k 是动作名，to 是对谁（可以没有），text 最多 40 字
 export const emote = (k, to = '', text = '') => { if (on && me.name) send(T, { t: 'emote', id: me.id, k, to, text: String(text).slice(0, 40) }, 0); };
-export const callAll = (to) => send(T, { t: 'call', id: me.id, to });
+export const callAll = (to) => send(T, { t: 'call', id: me.id, to, at: state.in });
 // 一间屋可以有几桌：第一桌坐满，后来的人自动去第二桌
 export const inside = (place, tbl) => [...peers.values()].filter((p) => p.in === place && (!tbl || (p.tbl || 1) === tbl));
 export const hostOf = (place, tbl = 1) => inside(place, tbl).filter((p) => p.host).sort((a, b) => (a.id < b.id ? -1 : 1))[0];

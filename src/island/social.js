@@ -20,7 +20,7 @@ export function init(c) {
   T.events.change = change; T.events.gone = gone; T.events.emote = (m) => { const w = friends.get(m.id); if (!w || C.here()) return; const mineToo = m.to === me.id; feel(w, m.id, m.k, m.text, mineToo ? C.hero() : friends.get(m.to)); if (mineToo) answer(w, m); };
   addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || !C.free() || e.metaKey || e.ctrlKey) return; const k = Object.keys(MOVES)[+e.key - 1]; if (k) { close(); emote(k); } else if (e.code === 'KeyT') { e.preventDefault(); toggle(true); wheel?.inp.focus(); } });
 }
-export const ready = (on) => box?.classList.toggle('on', on);
+let up = false; export const ready = (on) => { up = on; box?.classList.toggle('on', on); };
 
 // —— 头顶名字 ——
 function tag(id, name, w, cls = '') {
@@ -31,6 +31,7 @@ export function names() { if (!C) return; for (const [k, t] of tags) if (k !== m
 export function dark() { for (const t of [...tags.values(), ...says]) { t.vis = false; t.classList.remove('on'); } close(); }
 const put = (t, x, y, on) => { if (on) { const s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (t.at !== s) t.style.transform = t.at = s; } if (t.vis !== on) { t.vis = on; t.classList.toggle('on', on); } };
 const list = []; export function update() {
+  box?.classList.toggle('on', up && !C.map());
   if (!C) return;
   const map = C.map(), shown = C.free() || map, W = stage.w, H = stage.h; list.length = 0;
   let near = null, nd = 2.8; for (const n of C.npcs) { const h = C.hero(), d = Math.hypot(n.x - h.x, n.z - h.z); if (d < nd && n.pop.x > .5) { nd = d; near = n; } } if (near) tag('npc', NAMES[near.who], near, 'npc');

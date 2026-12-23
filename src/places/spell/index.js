@@ -4,14 +4,16 @@ import { stage, tween, wait } from '../../core/stage.js';
 import { runPlace } from '../run.js';
 import { button, el, img, bump, fly } from '../../ui/ui.js';
 import { SpellScene } from './scene.js';
+import { prep, arrive } from '../room.js';
 import { ACT, flop, drop } from './acts.js';
 import { sfx } from './sfx.js';
 const { SPELLS, count, targets } = engine;
-const spec = { place: 'spell', prefix: 'Y', engine, fill: 4, actor: (s) => (s.phase === 'play' ? s.turn : -1) };
+const spec = { rush: true, place: 'spell', prefix: 'Y', engine, fill: 4, actor: (s) => (s.phase === 'play' ? s.turn : -1) };
 const RULES = ['面前五块石头，别人看得到，自己看不到。几号就有几块，一共 36 块。', '轮到你就念一个号。自己有这块，咒语生效；没有就掉 1 点生命，换下一位。1 号念错要掷骰子。', '念对了可以收手，也可以接着念同号或更大的号。', '牌下面的小槽：填满的已经用掉，半亮的在别人面前，空的还不知道在哪儿。', '打倒别人得 3 分，用完自己的石头也得 3 分；还站着的得 1 分，每块秘密石再加 1 分。先到 8 分赢。'];
 
+export const ready = () => prep(SpellScene);
 export async function enter(ctx) {
-  const S = new SpellScene(); await S.load(); let P, hp = [], ladder = false, playing = false, turnK = -1;
+  const S = await arrive(SpellScene); let P, hp = [], ladder = false, playing = false, turnK = -1;
   const bSay = button('念', () => say()), bEnd = button('结束', () => { S.select(0); aim(); P.act({ type: 'end' }); }, 'wood'), bNext = button('下一轮', () => P.act({ type: 'next' }));
   const myTurn = (v) => v.phase === 'play' && v.turn === v.me, can = (n) => n && P.view.phase === 'play' && n >= P.view.lastCast;
   function say() { const n = S.sel; if (!n || !myTurn(P.view)) return; P.act({ type: 'cast', n }); }
@@ -103,8 +105,8 @@ export async function enter(ctx) {
     lobby(v) { ladder = false; hp = []; S.me = v.me; S.idle = true; S.racks.length = v.players.length; S.stairsDown(); S.away.t = 0; S.allow(0); S.select(0); S.setPips({ gone: Array(9).fill(0), seen: Array(9).fill(0) }); },
     events: { deal: wrap((v) => deal(v)), cast: wrap(onCast), end: wrap(async (v, e) => { S.select(0); if (e.by !== v.me) P.say(e.by, '收手', .7); await fill(v); S.allow(0); S.setPips(count(v)); await wait(.15); }) },
     seated(v) { S.me = v.me; },
-    controls(v) { if (v.phase === 'roundEnd') return [bNext]; if (!myTurn(v)) return []; return [v.casted ? bEnd : null, S.sel ? bSay : null].filter(Boolean); }, mid: (v) => v.phase === 'roundEnd',
-    ready(v) { if (!myTurn(v) || turnK === v.ev?.k) return; turnK = v.ev?.k; S.wave(v.lastCast || 1); if (!v.casted) { sfx.turn(); S.hopping = stage.time; } },
+    controls(v) { if (v.phase === 'roundEnd') return [bNext]; if (!myTurn(v)) return []; return [v.casted ? bEnd : null, bSay].filter(Boolean); }, mid: (v) => v.phase === 'roundEnd',
+    ready(v) { bSay.disabled = !S.sel; if (!myTurn(v) || turnK === v.ev?.k) return; turnK = v.ev?.k; S.wave(v.lastCast || 1); if (!v.casted) { sfx.turn(); S.hopping = stage.time; } },
     tap(x, y) { choose(S.hitCard(x, y) || (S.sel ? S.sel : 0)); }, hover(x, y) { const n = P.view?.phase === 'play' ? S.hitCard(x, y) : 0; S.deck.forEach((c, i) => { c.hov.t = i + 1 === n && can(n) && !S.sel ? 1 : 0; }); return n && can(n); },
     key(e) { const n = +e.key; if (n >= 1 && n <= 8) { choose(n); return true; } if (e.key === 'Escape' && S.sel) { choose(S.sel); return true; } return false; },
     settle(v) { S.figs.forEach((f, s) => { if (!f) return; const on = v.phase === 'play' && P.idx(s) === v.turn; f.s.lean.t = on ? 1 : 0; if (on) { f.look(0, -.5); f.mood('think'); } else if (v.phase === 'play') f.mood(hp[P.idx(s)] <= 2 ? 'worry' : 'calm'); }); },

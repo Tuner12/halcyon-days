@@ -5,6 +5,7 @@ import { button, bump, el, hide, root, show, title } from '../../ui/ui.js';
 import { flat } from '../../cards/card.js';
 import { runPlace } from '../run.js';
 import { HoldemRoom } from './scene.js';
+import { prep, arrive } from '../room.js';
 import { Raise } from './raise.js';
 import { change } from './chips.js';
 import { spec, rankOf, RANKS } from './rules.js';
@@ -12,8 +13,9 @@ import { sfx } from './sound.js';
 const RULES = ['每人两张底牌，桌上陆续翻五张公共牌，七张里挑最好的五张比大小。', '每手先由庄家后面两位垫上 10 和 20，庄家的圆牌一手挪一位。', '轮到你：弃牌、跟注，或者往上拖筹码加注。没人下注时可以过牌。', '从小到大：高牌、一对、两对、三条、顺子、同花、葫芦、四条、同花顺。', '别人都弃了，底池直接归你，不用亮牌。', '筹码是假的，输光了点一下就补满。'];
 const fmt = (x) => Math.round(x).toLocaleString('en-US');
 
+export const ready = () => prep(HoldemRoom);
 export async function enter(ctx) {
-  const S = new HoldemRoom(); await S.load(); let P, sp = 1, seen = '', turnAt = 0, tick = null, rung = '';
+  const S = await arrive(HoldemRoom); let P, sp = 1, seen = '', turnAt = 0, tick = null, rung = '';
   const led = [], word = [], bets = []; // 每人账面上的数、这一轮的动作、下在前面的数（都跟着动画走，不提前剧透）
   const w = (s) => wait(s * sp), hold = (s) => new Promise((ok) => setTimeout(ok, s * 1000 * sp)), /* 结果要看得清，减少动态时也停够 */ slot = (i) => (i === P.view.me ? -1 : P.slotOf(i)), CH = S.chips;
 
@@ -128,7 +130,7 @@ export async function enter(ctx) {
   // 收桌：牌都回到庄家手里
   async function sweep() { const cs = [...S.cards]; if (!cs.length) return; const to = S.deckAt(S.puckAt ?? 0); S.hand = []; cs.forEach((c, k) => { c.up = c.low = null; c.lit(0); c.dim(1); if (c.f && k < 9) turnDown(c); c.to({ ...to, k: .5 }, .36, { delay: k * .012, arc: .12 }); }); sfx.slide(.3); await wait(.36 + cs.length * .012); }
 
-  const tag = (p, i, v, t) => { t.num ||= el('span', 'num', ''); t.act ||= el('em'); if (v.phase === 'lobby') { t.classList.remove('fold', 'hot'); return [t.nm]; } if (led[i] == null) led[i] = p.chips; if (!t.num.textContent) t.num.textContent = fmt(led[i]); t.classList.toggle('fold', word[i] === '弃牌'); return [p.bot ? null : t.nm, t.num, t.act]; };
+  const tag = (p, i, v, t) => { t.num ||= el('span', 'num', ''); t.act ||= el('em'); if (v.phase === 'lobby') { t.classList.remove('fold', 'hot'); return [t.nm]; } if (led[i] == null) led[i] = p.chips; if (!t.num.textContent) t.num.textContent = fmt(led[i]); t.classList.toggle('fold', word[i] === '弃牌'); return [t.nm, t.num, t.act]; };
   P = runPlace(ctx, {
     S, spec: { ...spec, fill: S.narrow() ? 5 : 6 }, rules: RULES, tag, cls: 'holdem', start: '发牌',
     mine: (p, i, v, t) => { t.num ||= el('span', 'num', ''); t.act ||= el('em'); t.rank ||= el('u'); if (led[i] == null) led[i] = p.chips; if (!t.num.textContent) t.num.textContent = fmt(led[i]); return [t.num, t.act, t.rank]; },

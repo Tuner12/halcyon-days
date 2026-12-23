@@ -9,6 +9,7 @@ import { runPlace, BOTS } from '../run.js';
 import { root, el, button, icon, board, bubble, show, hide, toast, title } from '../../ui/ui.js';
 import { snd } from '../../core/sound.js';
 import { SpyScene } from './scene.js';
+import { prep, arrive } from '../room.js';
 import { wordTex, roleTex, endTex } from './art.js';
 import { CH } from '../../cards/card.js';
 const { SAY_MAX, MIN_P, MAX_P, ROLE_NAME } = engine, MORE = ['糯米', '老麦', '阿橘', '小柳', '石头', '豆苗'], FILL_TO = 6;
@@ -22,8 +23,9 @@ const rules = { ...engine, newGame(r, h) { const s = engine.newGame(r, h); s.cfg
 const spec = { place: 'spy', prefix: 'U', engine: rules, fill: FILL_TO, bots: BOTS, actor: (s) => (s.me !== undefined ? (s.phase === 'speak' ? s.speaker : -1) : s.phase === 'speak' ? s.order[s.pos] : s.phase === 'vote' ? pend(s) : -1), after: (s) => (s.phase === 'reveal' ? { act: { type: 'next' }, wait: 300 } : null) };
 const RULES = ['大家拿到同一个词，只有卧底的词差一点点。谁是卧底，自己也不知道。', '轮到你就说一句，别说出词本身，也别说得太像。', '都说完了一起投票，票最多的人出局、亮身份。平票的人再说一句，由其他人重投。', '卧底全被找出来，平民赢；卧底撑到人数追平，卧底赢。', '白板手里没有词，和卧底一边。'];
 
+export const ready = () => prep(SpyScene);
 export async function enter(ctx) {
-  const S = new SpyScene(); await S.load(); let P, showR = 0, late = false, voteT = null, lastEv = '', lastAt = 0;
+  const S = await arrive(SpyScene); let P, showR = 0, late = false, voteT = null, lastEv = '', lastAt = 0;
   const sync = () => { if (spyOn() !== soundOn()) toggleSound(); if (Math.abs(spyVol() - getVolume()) > .01) setVolume(getVolume()); };
   root.classList.add('spy');
 
@@ -63,8 +65,9 @@ export async function enter(ctx) {
 
   // —— 我的词牌 ——
   function myCard(v) { const p = v.players[v.me]; if (S.word) S.rid(S.word); const c = S.word = S.card('me'); c.m.renderOrder = 5; c.m.material.depthTest = false; c.m.material.uniforms.uF.value = wordTex(p.word || ''); S.mine.show.set(0); S.peek.set(0); return c; }
-  const peek = (on) => { if (!S.word || S.pinned || S.peek.t === +on) return; S.peek.t = +on; on ? sfx.flip() : sfx.page(); };
+  let keep = 0, downAt = 0; const peek = (on) => { if (!S.word || S.pinned || S.peek.t === +on) return; S.peek.t = +on; on ? sfx.flip() : sfx.page(); };
   async function deal(v) {
+    await P.banner(`${['', '一个', '两个', '三个'][v.spies]}卧底${v.blank ? '，一个白板' : ''}`, 1.1); if (P.dead) return;
     const from = { p: S.lens(stage.w / 2, stage.h * .55, 6), q: S.cam.quaternion.clone(), k: .3 }; const c = myCard(v); c.set(from); sfx.deal(v.players.length); S.pinned = true;
     v.players.forEach((p, i) => { const f = P.figOf(i); if (!f) return; const d = S.card('d' + i), s = P.slotOf(i); d.m.renderOrder = 3; d.set(from); d.to(S.chestAt(f, .8), .5, { delay: s * .05, arc: .4, spin: 2 }).then(() => wait(.35 + s * .06)).then(() => { if (!P.dead) d.to(() => ({ ...S.chestAt(f, .1)(), k: .001 }), .25, { arc: 0 }).then(() => S.rid(d)); f.mood(['think', 'smile', 'calm', 'smug'][s % 4]); f.look(0, -.6); }); });
     await c.to(S.wordAt(), .6, { arc: .3 }); S.mine.show.t = 1; await wait(.25); sfx.flip(); S.peek.t = 1; await wait(2.1); sfx.page(); S.peek.t = 0; await wait(.22); S.mine.show.t = 0; S.pinned = false; await wait(.35);
@@ -139,7 +142,7 @@ export async function enter(ctx) {
   const cv = document.querySelector('#view'), hitCard = (c, x, y) => { if (!c) return false; const [a, b] = S.screen(c.pos.x, c.pos.y, c.pos.z), w = Math.max(24, c.k * .35 * S.unit(.3, c.pos.z)); return Math.abs(x - a) < w && Math.abs(y - b) < w * 1.4; };
   const lobbyTap = (e) => { const v = P.view; if (e.button || v?.phase !== 'lobby' || !P.T.host) return; if (hitCard(S.blank, e.clientX, e.clientY)) { snd.pick(); P.T.act({ type: 'cfg', blank: !v.cfg.blank }); toast(P.T.st.cfg.blank ? '这局有一张白板' : '这局没有白板'); } else if (S.hitProp(S.pad, e.clientX, e.clientY)) { snd.pick(); cats(); } }; cv.addEventListener('pointerdown', lobbyTap);
   function tap(x, y) {
-    const v = P.view; if (v.phase === 'lobby') return; if (S.hitWord(x, y)) return peek(true); input.blur();
+    const v = P.view; if (v.phase === 'lobby') return; if (S.hitWord(x, y)) { clearTimeout(keep); downAt = performance.now(); return peek(!(S.peek.t && !S.pinned)); } input.blur();
     if (myVote(v)) { const s = S.hitFig(x, y), i = s < 0 ? -1 : P.idx(s); if (i >= 0) { if (!v.cands.includes(i)) return toast(v.players[i].alive ? '只能投平票的人' : '他已经出局了'); if (v.players[v.me].vote !== i) { ask(false); P.act({ type: 'vote', target: i }); } return; } }
     if (['speak', 'vote'].includes(v.phase) && S.hitProp(S.pad, x, y) && v.round > 1) { showR = (showR || v.round) - 1; if (showR < 1) showR = 0; S.setPad(showR || v.round); sfx.page(); recall(v, showR || v.round); }
   }
@@ -149,7 +152,7 @@ export async function enter(ctx) {
   const tag = (p, i, v, t) => { const n = v.phase === 'reveal' || v.phase === 'over' || tallyN.size ? tallyN.get(i) : 0; t.n ||= el('em'); if (n && t.n.textContent !== n + '票') { t.n.textContent = n + '票'; t.n.classList.remove('hit'); t.n.offsetWidth; t.n.classList.add('hit'); } return [t.nm, n ? t.n : null]; };
 
   P = runPlace(ctx, {
-    S, spec, rules: RULES, tag, mine: (p, i, v, t) => tag(p, i, v, t).slice(1), snap, settle, over, tap, cls: 'seat', music: 'town', start: '发词', up: () => peek(false),
+    S, spec, rules: RULES, tag, mine: (p, i, v, t) => tag(p, i, v, t).slice(1), snap, settle, over, tap, cls: 'seat', music: 'town', start: '发词', up: () => { if (!S.peek.t) return; clearTimeout(keep); if (performance.now() - downAt < 350) keep = setTimeout(() => peek(false), 2400); else peek(false); },   // 轻点看两秒多，按住就一直看
     events: { round: onRound, tie: onTie, turn: onTurn, vote: onVote, voted: onVoted, tally: onTally },
     lobby(v) { hush(); ask(false); showR = 0; S.dark.t = 0; for (const m of S.flags) S.dropFlag(m); lobbyBits(v); }, same(v) { if (v.phase === 'lobby') lobbyBits(v); else if (v.phase === 'vote') flags(v); },
     seated(v) { focus(v); },

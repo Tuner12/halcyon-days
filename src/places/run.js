@@ -52,7 +52,8 @@ export function runPlace(ctx, o) {
   // 名牌、说话泡跟着镜头里的人走；S.tagAt(f, s) / S.sayAt(i) 可以改位置
   function place() {
     if (!P.view) return; const nar = S.narrow(); tags.forEach((t, s) => { const f = S.figs[s]; if (!f) return; const [x, y] = S.tagAt ? S.tagAt(f, s) : (([a, b]) => [a, b + (nar ? 50 : 30)])(S.screen(f.x, nar ? -.06 : -.04, f.z + .3)); t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
-    for (const t of says) { const f = P.figOf(t.i), [x, y] = f ? S.screen(f.x, 2.2 * f.k, f.z) : S.meAt?.() || [nar ? 142 : 110, stage.h * (nar ? .685 : 1) - (nar ? 0 : 96)]; t.style.transform = `translate(${Math.round(clamp(x, 70, stage.w - (y < 120 ? 300 : 70)))}px,${Math.round(Math.max(66, y))}px)`; }
+    for (const t of says) { const f = P.figOf(t.i), [x, y] = f ? S.screen(f.x, 2.2 * f.k, f.z) : S.meAt?.() || [nar ? 142 : 110, stage.h * (nar ? .685 : 1) - (nar ? 0 : 96)]; const w = t.w ||= t.firstChild.offsetWidth / 2 + 6, h = t.h ||= t.firstChild.offsetHeight; let X = clamp(x, w, stage.w - w), Y = Math.max(h + 6, y); if (bar.at !== stage.w) { const r = bar.getBoundingClientRect(); bar.at = stage.w; bar.l = r.left - 6; bar.b = r.bottom; }
+      if (Y - h < bar.b && X + w > bar.l) { if (nar) Y = bar.b + h + 6; else X = bar.l - w; } t.style.transform = `translate(${Math.round(X)}px,${Math.round(Y)}px)`; }   // 不压右上角的图标：窄屏往下让，宽屏往左让
   }
   const follow = { update: place, render() {}, visible: true }; stage.add(follow);
   function coins(n, f) { const [x, y] = f ? S.screen(f.x, 1.2, f.z) : [stage.w / 2, stage.h * .7]; for (let i = 0; i < n; i++) { const c = img('i-coin'); c.className = 'spark'; root.append(c); const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 420 + Math.random() * 420, vx = Math.cos(a) * v, vy = Math.sin(a) * v, r = Math.random() * 900 - 450, d = 1.5 + Math.random() * .5; tween(d, (_, k) => { const s = k * d; c.style.transform = `translate(${x + vx * s}px,${y + vy * s + 900 * s * s}px) rotate(${r * s}deg)`; c.style.opacity = clamp((1 - k) * 4); }, { delay: i * .012 }).then(() => c.remove()); } }
@@ -70,10 +71,12 @@ export function runPlace(ctx, o) {
 
   // —— 按顺序演每一步；落后太多就直接摆成最新的样子 ——
   T.onView = (v) => { queue.push(v); run(); }; T.onNote = (t) => { toast(t); if (P.view) controls(P.view); }; T.onClose = () => ctx.leave();
+  // 真人都出局了，剩下村民自己打：快进到分出胜负
+  const rush = (v) => { if (!spec.rush) return; const on = !/^(lobby|over)/.test(v.phase) && !v.players.some((p) => !p.bot && p.alive !== false); stage.rate = on ? 2.6 : 1; T.fast = on ? .35 : 1; };
   async function run() {
     if (running || dead) return; running = true;
     while (queue.length && !dead) {
-      const v = queue.shift(), e = v.ev, fresh = !e || e.k !== lastK || v.gameNo !== lastGame, jump = !P.view || queue.length > 5, was = P.view; P.view = v;
+      const v = queue.shift(), e = v.ev, fresh = !e || e.k !== lastK || v.gameNo !== lastGame, jump = !P.view || queue.length > 5, was = P.view; P.view = v; rush(v);
       if (!fresh && was && was.phase === v.phase) { seats(v); paintTags(v); o.same?.(v, P); if (!queue.length) controls(v, true); continue; }
       T.busy = Infinity; P.lock(); lastK = e?.k ?? -1; lastGame = v.gameNo; if (v.phase !== 'over' && won) { hide(won); won = null; } seats(v);
       try { if (v.phase === 'lobby') { S.clearCards(); S.focus(0, 0); o.lobby?.(v, P); } else { if (jump) await o.snap(v, P); else if (e) await o.events[e.type]?.(v, e, P); if (v.phase === 'over' && !dead) await o.over(v, P); } } catch (x) { console.error(x); }
@@ -90,6 +93,6 @@ export function runPlace(ctx, o) {
     if (soft && (now === sig || Date.now() - lockAt < 2500)) return; const mid = v.phase === 'lobby' || v.phase === 'over' || (o.mid?.(v, P) ?? !list.length); sig = now; if (list.length) acts.classList.toggle('mid', mid); acts.set(...list); o.ready?.(v, P);
   }
   queueMicrotask(() => dead || T.start()); // 等各家拿到 P 再开始
-  P.handle = { onPeers() {}, table: T, scene: S, P, destroy() { dead = true; T.leave(); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); removeEventListener('keydown', onKey); cv.style.cursor = ''; stage.remove(follow); o.end?.(); S.free(); for (const x of [bar, acts, mine, won, ...tags, ...says]) x?.remove(); } };
+  P.handle = { onPeers() {}, table: T, scene: S, P, destroy() { dead = true; stage.rate = 1; T.leave(); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); removeEventListener('keydown', onKey); cv.style.cursor = ''; stage.remove(follow); o.end?.(); S.free(); for (const x of [bar, acts, mine, won, ...tags, ...says]) x?.remove(); } };
   return P;
 }

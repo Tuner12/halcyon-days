@@ -1,5 +1,5 @@
 // 渲染器、主循环、补间。场景只管每帧 update(dt) 和 render()。
-import { WebGLRenderer, SRGBColorSpace, NoToneMapping, PCFSoftShadowMap, Scene, Camera, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three';
+import { WebGLRenderer, SRGBColorSpace, NoToneMapping, PCFSoftShadowMap } from 'three';
 import { ease as E, clamp } from './spring.js';
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,7 +8,7 @@ const saved = localStorage.getItem('hd-quality'); // auto | low | high
 export const quality = { mode: saved || 'auto', level: saved === 'low' ? 0 : 2 }; // 0 低 1 中 2 高
 
 export const stage = {
-  renderer: null, w: 1, h: 1, dpr: 1, time: 0, scenes: new Set(), tweens: new Set(), fps: 60, frames: [],
+  renderer: null, top: null, rate: 1, w: 1, h: 1, dpr: 1, time: 0, scenes: new Set(), tweens: new Set(), fps: 60, frames: [],
   init(canvas) {
     const r = this.renderer = new WebGLRenderer({ canvas, antialias: !touch || devicePixelRatio < 2, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = SRGBColorSpace; r.toneMapping = NoToneMapping; r.autoClear = false;
@@ -20,7 +20,7 @@ export const stage = {
     const loop = (now) => {
       requestAnimationFrame(loop);
       const raw = (now - last) / 1000; last = now;
-      this.frame(Math.min(raw, 1 / 20), raw);
+      this.frame(Math.min(raw, 1 / 20) * this.rate, raw);
     };
     requestAnimationFrame(loop);
     // 切到后台时画面不画，但补间照走：房主切出去，桌上别人不会卡住
@@ -45,10 +45,9 @@ export const stage = {
   frame(dt, raw) {
     this.due?.(); this.due = null; this.time += dt;   // 换分辨率会清空画布，放在画之前就不闪
     for (const t of [...this.tweens]) t.step(dt);
-    for (const s of this.scenes) if (s.visible !== false) s.update?.(dt, this.time);
-    const r = this.renderer; r.clear();
-    for (const s of this.scenes) if (s.visible !== false) s.render(r);
-    if (iris.k > 0) iris.draw(r);
+    const r = this.renderer, L = [...this.scenes].filter((s) => s.visible !== false), top = this.top; r.clear();
+    if (top) { for (const s of L) if (s !== top) { s.update?.(dt, this.time); s.render(r); } r.clearDepth(); top.update(dt, this.time); top.render(r); }   // 门洞开着：屋里先画，岛盖在上面（见 doorway.js）
+    else { for (const s of L) s.update?.(dt, this.time); for (const s of L) s.render(r); }
     this.watch(raw);
   },
   // 二十几帧看一次：慢了就降分辨率（慢得多就跳两级）；降到底也没变快，说明不是显卡的事，还原并歇着；一直很稳就记着，下次换场景时顺便升一级，不在走路中间升
@@ -66,16 +65,6 @@ export const stage = {
   remove(s) { this.scenes.delete(s); },
 };
 
-// 圆形转场：黑圈收到一点（门口），再从另一点张开。减少动态时只淡入淡出。
-export const iris = {
-  k: 0, at: [.5, .5], m: null,
-  draw(r) {
-    if (!this.m) { this.scene = new Scene(); this.cam = new Camera(); this.m = new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { c: { value: new Vector2() }, s: { value: new Vector2() }, q: { value: 0 }, f: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 p; uniform vec2 c, s; uniform float q, f; void main(){ vec2 d = (p - c) * s; vec2 m = max(c, 1. - c) * s; float R = length(m) * (1. - q); float a = mix(smoothstep(R - 1.5, R + 1.5, length(d)), q, f); if (q > .999) a = 1.; gl_FragColor = vec4(.085, .040, .018, a); }' }); const q = new Mesh(new PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q); }
-    const u = this.m.uniforms; u.c.value.set(this.at[0], 1 - this.at[1]); u.s.value.set(stage.w, stage.h); u.q.value = this.k; u.f.value = reduced() ? 1 : 0; r.render(this.scene, this.cam);
-  },
-  go(to, dur, x = stage.w / 2, y = stage.h / 2) { this.run?.stop(); this.at = [clamp(x / stage.w, .1, .9), clamp(y / stage.h, .1, .9)]; const a = this.k; const ui = document.querySelector('#ui'); return this.run = tween(dur, (k) => { this.k = a + (to - a) * k; if (to ? this.k > .4 : this.k < .55) ui.classList.toggle('shut', !!to); }, { ease: to ? E.irisIn : E.irisOut }); },
-};
-
 // 补间：返回可等待、可中途停下的对象。减少动态时直接到终点。
 export function tween(dur, fn, { ease = E.inOut, delay = 0 } = {}) {
   let done; const p = new Promise((r) => { done = r; });
@@ -90,3 +79,6 @@ export function tween(dur, fn, { ease = E.inOut, delay = 0 } = {}) {
   stage.tweens.add(t); return t;
 }
 export const wait = (s) => tween(Math.max(s, .001), () => {}, { ease: E.linear });
+
+// 大活拆小份：这一帧干够 8 毫秒就让出去，画面照样动。后台页面不画，不用让
+let t0 = 0; export const rest = () => { const n = performance.now(); if (document.hidden || n - t0 < 8) { if (n - t0 > 40) t0 = n; return; } return new Promise((ok) => { const go = () => { clearTimeout(q); t0 = performance.now(); ok(); }, q = setTimeout(go, 120); requestAnimationFrame(go); }); };

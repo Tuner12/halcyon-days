@@ -40,7 +40,7 @@ export class BellTable extends Table {
     if (!this.host || this.closed) return; const S = this.st; if (S.phase !== 'play') { clearTimeout(this.think); this.think = null; return; } if (S.ring) return this.judge();
     const p = S.players[S.turn], key = S.ev.k + ':' + S.turn, now = Date.now(); if (this.turnKey !== key) { this.turnKey = key; clearTimeout(this.think); this.think = null; this.slack = Math.random(); this.free = 0; } if (this.think) return;
     // 上一步演完才算“轮到他”；再过一拍，村民翻，真人想翻就翻，不翻就替他翻
-    const idle = this.busy <= now; if (idle && !this.free) this.free = Math.max(now + (S.ev.type === 'flip' ? 0 : 420), this.flipAt + pace(S));
+    const idle = this.busy <= now; if (idle && !this.free) this.free = Math.max(now + (S.ev.type === 'flip' ? 0 : 420), this.flipAt + pace(S) * (this.fast || 1));
     const gone = p.online === false && now - (this.off.get(p.id) || 0) > 6000, due = !idle ? now + 70 : this.free + (p.bot || gone ? this.slack * 330 : this.eager === S.ev.k ? 0 : HOLD);
     if (idle && now >= due) { this.ready = true; try { this.do(p.id, { type: 'flip' }); } finally { this.ready = false; } return; }
     this.think = setTimeout(() => { this.think = null; this.drive(); }, Math.max(16, due - now));
