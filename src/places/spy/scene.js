@@ -36,8 +36,8 @@ export class SpyScene extends Room {
   arrange() {
     const w = stage.w, h = stage.h, n = this.n; if (!n) return; this.cam.aspect = w / h; this.framing(w, h); this.cam.updateProjectionMatrix(); this.fitBg();
     const c = this.home = this.cam.clone(); c.position.copy(this.base); c.lookAt(this.aim); c.updateMatrixWorld();
-    const nar = this.narrow(), low = this.tight(), r = this.rowsOf(n), edge = nar ? 44 : low ? 74 : clamp(w * .1, 96, 190), x0 = low ? 150 : edge, span = w - edge - x0, u0 = this.unit(0, -1.55);
-    const step = n > 1 ? Math.min(span / (n - 1), (r === 1 ? 1.85 : 1.5) * u0 * (nar ? .8 : 1)) : 0, pitch = step * r, top = nar ? 74 : low ? 70 : 84, say = nar ? 46 : low ? 26 : 50, eY = P.set(0, 0, -1.55).project(c) && (1 - P.y) / 2 * h;
+    const nar = this.narrow(), low = this.tight(), r = this.rowsOf(n), edge = nar ? 44 : low ? 74 : clamp(w * .122, 96, 230), x0 = low ? 150 : edge, span = w - edge - x0, u0 = this.unit(0, -1.55);
+    const step = n > 1 ? Math.min(span / (n - 1), (r === 1 ? 1.85 : 1.5) * u0 * (nar ? .8 : 1)) : 0, pitch = step * r, top = nar ? 74 : low ? 70 : r > 1 ? 100 : 84, say = nar ? 46 : low ? 26 : 50, eY = P.set(0, 0, -1.55).project(c) && (1 - P.y) / 2 * h;
     // 一排人多高：别顶到屏幕上沿，也别挤到邻座
     let fh = Math.min(2.2 * u0 * (nar ? .92 : low ? 1 : .88), n > 1 ? pitch * (r === 1 ? (nar ? 1.42 : 1.2) : nar ? 1.3 : 1.06) : 9e9), up = r === 1 ? 0 : nar ? fh * .44 + 54 : fh * (low ? .30 : .36); const over = eY - (r - 1) * up - fh * .98 - say - top; if (over < 0) { const k = 1 + over / (fh * (.98 + (r - 1) * (nar ? .44 : low ? .30 : .36))); fh *= k; up = nar && r > 1 ? fh * .44 + 54 : r === 1 ? 0 : up * k; } this.fh = fh; this.up = up; this.crowd = clamp(fh / 330, .3, 1); this.chest = low && r > 1; this.sayW = Math.max(nar ? 98 : low ? 100 : 116, Math.min(280, r === 1 ? pitch * .92 : nar ? pitch * .9 : low ? pitch * .74 : pitch * .56));
     this.figs.forEach((f, i) => {
@@ -47,13 +47,14 @@ export class SpyScene extends Room {
     // 沙发背和栏杆：上沿正好在后排的手底下
     const ledge = (m, row, z, y, asp, wide) => { m.visible = row; if (!row) return; const p = this.un(x0 + span / 2, y, z).clone(), W = wide / this.unit(p.y, z); m.position.set(p.x, p.y - W * asp + W * asp * .045, z); m.scale.set(W, W * asp, 1); }, sa = this.T.sofa.size[1] / this.T.sofa.size[0], ra = this.T.rail.size[1] / this.T.rail.size[0];
     ledge(this.sofa, true, r > 1 ? -2.2 : -2.75, r > 1 ? eY - up + 3 : eY - fh * .44, sa, Math.max(nar ? w * 1.9 : w * 1.06, (up + 70) / sa)); ledge(this.rail, r > 2, -2.9, eY - 2 * up + 3, ra, Math.max(w * 1.5, (up + 40) / ra));
+    this.fitCard();
     // 桌上的东西
     const put = (m, px, py, k = 1) => { this.onTable(px, py); m.position.copy(P); m.k = k; m.scale.set(Math.sign(m.scale.x) * m.w * k, (m.h || m.w * padTex('').a) * k, 1); m.sh.position.set(P.x + .03, .006, P.z + .02); m.sh.scale.set(m.w * 1.35 * k, m.w * .6 * k, 1); };
     // 茶壶、饼干、茶杯放在前排两人之间，不挡名字
-    const xs = this.figs.filter((f) => f && !f.row).map((f) => f.sx).sort((a, b) => a - b), gaps = xs.slice(1).map((x, i) => (x + xs[i]) / 2); if (gaps.length < 2) gaps.push(...(xs.length ? [xs[0] - fh * .62, xs[xs.length - 1] + fh * .62] : [])); gaps.sort((a, b) => a - b); const G = gaps.length, slot = [gaps[0], gaps[G > 2 ? G >> 1 : 1], gaps[G > 2 ? G - 1 : -1], gaps[G > 3 ? 1 : -1]], roomy = clamp((xs.length > 1 ? xs[1] - xs[0] : w * .4) / (nar ? 190 : 330), .5, 1), ty = eY + (nar ? 34 : low ? 26 : 62);
+    const xs = this.figs.filter((f) => f && !f.row).map((f) => f.sx).sort((a, b) => a - b), gaps = xs.slice(1).map((x, i) => (x + xs[i]) / 2); if (gaps.length < 2) gaps.push(...(xs.length ? [xs[0] - fh * .62, xs[xs.length - 1] + fh * .62] : [])); gaps.sort((a, b) => a - b); if (!nar && !low) { const b = this.cardBox(), px = w * .85; for (let i = gaps.length; i--;) if (Math.abs(gaps[i] - b.x) < b.w * .5 + 60 || Math.abs(gaps[i] - px) < 150) gaps.splice(i, 1); } const G = gaps.length, slot = [gaps[0], gaps[G > 2 ? G >> 1 : 1], gaps[G > 2 ? G - 1 : -1], gaps[G > 3 ? 1 : -1]], roomy = clamp((xs.length > 1 ? xs[1] - xs[0] : w * .4) / (nar ? 190 : 300), .55, 1.1), ty = eY + (nar ? 34 : low ? 26 : 62);
     this.props.forEach((m, i) => {
-      if (nar) { const [x, y] = [[.20, .715], [.79, .725], [.415, .675], [.60, .665]][i]; m.visible = m.sh.visible = true; return put(m, x * w, y * h + (r - 3) * 14, .62); }
-      m.visible = m.sh.visible = slot[i] !== undefined && slot[i] > -20 && slot[i] < w + 20; if (m.visible) put(m, slot[i], ty + (i % 2 ? 8 : 0) + Math.abs(slot[i] / w - .5) * (low ? 30 : 90), (low ? 1.05 : .95) * roomy); }); const pa = nar ? [.50, .77] : low ? [.90, .93] : [.885, .965]; put(this.pad, pa[0] * w, pa[1] * h, nar ? .56 : low ? .8 : .84); this.pad.y0 = this.pad.position.y;
+      if (nar) { const [x, y] = [[.19, .725], [.80, .735], [.40, .68], [.62, .672]][i]; m.visible = m.sh.visible = true; return put(m, x * w, y * h + (r - 3) * 14, .80); }
+      m.visible = m.sh.visible = slot[i] !== undefined && slot[i] > -20 && slot[i] < w + 20; if (m.visible) put(m, slot[i], ty + (i % 2 ? 8 : 0) + Math.abs(slot[i] / w - .5) * (low ? 30 : 90), (low ? 1.05 : .95) * roomy); }); const pa = nar ? [.53, .765] : low ? [.90, .95] : [.85, .97]; put(this.pad, pa[0] * w, pa[1] * h, nar ? .74 : low ? .88 : r > 1 ? .94 : .98); this.pad.y0 = this.pad.position.y;
   }
   resize(w, h) { this.cam.aspect = w / h; this.framing(w, h); this.cam.updateProjectionMatrix(); this.arrange(); this.fitBg(); }
   // 长得一样的人：后来的那个照镜子，再戴顶纸帽
@@ -65,13 +66,15 @@ export class SpyScene extends Room {
   headAt(f) { const k = f.m.scale.y * 2.2, [x, y] = this.screen(f.m.position.x + (FACE[f.who][0] - .5) * (f.flip ? -1 : 1) * k, f.m.position.y + (1 - HEAD[f.who][1]) * k, f.m.position.z); return [x, y]; }
   // 说话泡从哪儿冒出来；横着的手机上前排改放胸前，后排的脸才露得出来
   sayAt(f, head) { if (!this.chest || f.row || head) return [...this.headAt(f), false]; const [x, y, r] = this.face(f); return [x, y + r * 1.02, true]; }
-  tagAt(f) { const [x, y0] = this.screen(f.x, f.s.y.x, f.z), y = y0 + (f.row ? (this.narrow() ? 21 : this.tight() ? 17 : 26) : this.narrow() ? 24 : this.tight() ? 20 : 34); return [this.hitWord(x, y, .47) ? -999 : x, y]; }
+  tagAt(f) { const [x, y0] = this.screen(f.x, f.y0, f.z), y = y0 + (f.row ? (this.narrow() ? 3 : 1) : this.narrow() ? 9 : this.tight() ? 5 : 10); return [this.hitWord(x, y, .47) || (!f.gone && f.y0 - f.s.y.x > .3 * f.k) ? -999 : x, y]; }
   hitFig(px, py) { let best = -1, d = 1; this.figs.forEach((f, i) => { if (!f || f.leaving) return; const [x, y, r, b] = this.face(f), rx = Math.max(24, r * 1.2), dy = py - y, ry = dy > 0 ? Math.max(rx, (b - y) * (f.row ? .62 : .95)) : rx * 1.25, q = Math.hypot((px - x) / rx, dy / ry); if (q < d) { d = q; best = i; } }); return best; }
   hitProp(m, px, py) { const [x, y] = this.screen(m.position.x, m.position.y + m.scale.y / 2, m.position.z), w = Math.abs(m.scale.x) * this.unit(.3, m.position.z) / 2; return Math.abs(px - x) < Math.max(24, w * 1.1) && Math.abs(py - y) < Math.max(26, w * 1.1); }
   // —— 贴着镜头的东西：我的词牌、我的小旗 ——
   lens(px, py, z = HZ) { const H = 2 * z * Math.tan(this.cam.fov * Math.PI / 360); return P.set((px / stage.w - .5) * H * this.cam.aspect, (.5 - py / stage.h) * H, -z).applyMatrix4(this.cam.matrixWorld).clone(); }
   px(z = HZ) { return 2 * z * Math.tan(this.cam.fov * Math.PI / 360) / stage.h; }
-  cardBox() { const nar = this.narrow(), low = this.tight(), h = nar ? 136 : low ? 118 : clamp(stage.h * .235, 150, 230), w = h * CW / CH; return { x: nar ? 16 + w / 2 : low ? 18 + w / 2 : Math.max(w * .5 + 24, stage.w * .125), y: stage.h - h * (nar ? .56 : low ? .52 : .47) - (nar ? 12 : 0), w, h }; }
+  // 我的词牌：放在前排两人中间那个空当，躲不开名牌就矮一点
+  fitCard() { this.cx = this.ch = 0; if (this.narrow() || this.tight()) return; const w = stage.w, F = this.figs.filter((f) => f && !f.row).sort((a, b) => a.sx - b.sx), g = F.slice(1).map((f, i) => (f.sx + F[i].sx) / 2).sort((a, b) => Math.abs(a - w * .28) - Math.abs(b - w * .28))[0]; this.cx = clamp(g ?? w * .25, w * .2, w * .32); this.ch = 0; const b = this.cardBox(); for (const f of F) if (Math.abs(f.sx - this.cx) < b.w / 2 + 52) { const y = (1 - P.set(f.x, f.y0, f.z).project(this.home).y) / 2 * stage.h + 32; this.ch = Math.min(this.ch || 9e9, (stage.h - y) / .97); } }
+  cardBox() { const nar = this.narrow(), low = this.tight(), h = nar ? 158 : low ? 128 : clamp(Math.min(stage.h * .30, stage.h * (1 - (this.rowsOf(this.n || 1) > 1 ? .69 : .61)) - 42), 150, this.ch ? Math.max(150, this.ch) : 290), w = h * CW / CH; return { x: nar ? 16 + w / 2 : low ? 18 + w / 2 : this.cx || stage.w * .25, y: stage.h - h * (nar ? .56 : low ? .52 : .47) - (nar ? 12 : 0), w, h }; }
   // peek 0 扣着 1 掀开；show 1 时举到中间（发到手、被投出去、结算）
   mine = { show: new Spring(0, 7) };
   wordAt() { return () => {
@@ -79,14 +82,14 @@ export class SpyScene extends Room {
     const th = lerp(HALF, 0, a), h = b.h * big * this.px(z); E.set(-.10 + .06 * a, th, (1 - a) * .06 - .02); return { p: this.lens(X, Y, z), q: this.cam.quaternion.clone().multiply(Q.setFromEuler(E)), k: h / CH, air: true, bow: .05 + .05 * Math.sin(Math.min(1, a) * Math.PI) }; }; }
   hitWord(px, py, m = .56) { const c = this.word; if (!c) return false; const [x, y] = this.screen(c.pos.x, c.pos.y, c.pos.z), h = c.k * CH / this.px(HZ) * 1.02, w = h * CW / CH; return Math.abs(px - x) < w * .58 && Math.abs(py - y) < h * m; }
   // 别人胸前的牌（身份、结算时的词）
-  chestAt(f, big = 1) { return () => { const k = f.m.scale.y * 2.2, h = k * (this.narrow() ? .50 : .44) * big; return { p: P.set(f.m.position.x, f.m.position.y + k * .02 + h / 2, f.m.position.z + .05).clone(), q: this.cam.quaternion.clone(), k: h / CH, air: true }; }; }
+  chestAt(f, big = 1) { return () => { const k = f.m.scale.y * 2.2, h = k * (this.narrow() ? .56 : .46) * big; return { p: P.set(f.m.position.x, f.y0 + k * .09 + h / 2, f.m.position.z + .05).clone(), q: this.cam.quaternion.clone(), k: h / CH, air: true }; }; }
   // —— 小旗 ——
   flag(i, who) { const m = sprite(flagTex(who), G1, { depthTest: false }); m.renderOrder = 3.4; m.i = i; m.k = new Bounce(0, 13, .5); m.go = 1; m.from = null; this.scene.add(m); this.flags.push(m); return m; }
   flagOf(i) { return this.flags.find((f) => f.i === i); }
   dropFlag(m) { m.k.t = 0; m.bye = .35; }
   // 旗子站的位置：{p, h}；举在自己面前，或插到被投的人面前
   holdAt(f) { return () => { const k = f.m.scale.y * 2.2, h = k * .42; return { p: P.set(f.m.position.x + k * .24, f.m.position.y + k * (this.chest && !f.row ? .26 : .03), f.m.position.z + .06).clone(), h }; }; }
-  poleAt(f, j, n) { return () => { const k = f.m.scale.y * 2.2, h = k * (n > 4 ? .34 : .40), w = Math.min(k * .2, k * (f.row ? .60 : .86) / Math.max(1, n)); return { p: P.set(f.m.position.x + (j - (n - 1) / 2) * w - h * .18, f.m.position.y - k * .03, f.m.position.z + .08 + j * .002).clone(), h }; }; }
+  poleAt(f, j, n) { return () => { const k = f.m.scale.y * 2.2, h = k * (n > 4 ? .34 : .40), w = Math.min(k * .2, k * (f.row ? .60 : .86) / Math.max(1, n)); return { p: P.set(f.m.position.x + (j - (n - 1) / 2) * w - h * .18, f.m.position.y + k * .03, f.m.position.z + .08 + j * .002).clone(), h }; }; }
   myFlagAt() { return () => { const b = this.cardBox(), z = HZ - .1, h = b.h * .62; return { p: this.lens(b.x + b.w * .62, b.y + b.h * .32, z), h: h * this.px(z) }; }; }
   onMeAt(j, n) { return () => { const b = this.cardBox(), z = HZ - .3, h = b.h * .60, w = Math.min(h * .5, b.w * 1.5 / Math.max(1, n)), x = Math.max(b.x, (n - 1) / 2 * w + h * .2 + 6); return { p: this.lens(x + (j - (n - 1) / 2) * w - h * .16, b.y - b.h * .04, z), h: h * this.px(z) }; }; }
   fly(m, at, lift = .5, ord = 3.4) { m.renderOrder = ord; const c = m.at?.(); m.from = c ? { p: m.position.clone(), h: m.h || c.h } : null; m.at = at; m.go = m.from ? 0 : 1; m.lift = lift; }
