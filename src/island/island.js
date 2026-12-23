@@ -129,11 +129,14 @@ export class Island {
     t = -o.y / Math.min(d.y, -.05); return [o.x + d.x * t, o.z + d.z * t];
   }
   // 五间屋的外形：量点没点到用它，被看着的时候也是它亮
-  houses() { return this.shells ||= L.buildings.map((b) => { const m = new Mesh(geo(b.n), glowMat()), a = m.a = new Spring(0, 11); m.position.set(b.x, b.y, b.z); m.rotation.y = b.r; m.scale.setScalar(b.s || 1); m.visible = false; m.renderOrder = 2; m.name = b.id; this.scene.add(m); this.fx.push((dt) => { m.material.uniforms.a.value = a.step(dt); m.visible = a.x > .01; }); return m; }); }
+  houses() { return this.shells ||= L.buildings.map((b) => { const m = new Mesh(geo(b.n), glowMat()), a = m.a = new Spring(0, 11); m.position.set(b.x, b.y, b.z); m.rotation.y = b.r; m.scale.setScalar(b.s || 1); m.visible = false; m.renderOrder = 2; m.name = b.id; m.solid = blocks(kit.get(b.n)); this.scene.add(m); this.fx.push((dt) => { m.material.uniforms.a.value = a.step(dt); m.visible = a.x > .01; }); return m; }); }
   // 点到哪栋房子：对着真正的外形量；手指粗，四周多探 slack 像素
   hit(px, py, slack = 0) {
-    let best = null, bd = 1e9; const test = (o, id, lift) => { const y = o.position.y; o.position.y += lift; o.updateMatrixWorld(); HITS.length = 0; o.raycast(this.ray, HITS); o.position.y = y; o.updateMatrixWorld(); for (const h of HITS) if (h.distance < bd) { bd = h.distance; best = id; } };
-    for (let i = 0; i < (slack ? 5 : 1) && !best; i++) { this.aim(px + (i % 2 ? slack * (i - 2) : 0), py + (i && i % 2 === 0 ? slack * (i - 3) : 0)); for (const m of this.houses()) { const b = bendY(m.position.x, m.position.z); test(m, m.name, b); test(this.doors[m.name].m, m.name, b); } } return best;
+    let best = null, bd = 1e9;
+    for (let i = 0; i < (slack ? 5 : 1) && !best; i++) {
+      const { origin: o, direction: d } = this.aim(px + (i % 2 ? slack * (i - 2) : 0), py + (i && i % 2 === 0 ? slack * (i - 3) : 0));
+      for (const m of this.houses()) { const p = m.position, k = m.scale.x, c = Math.cos(m.rotation.y), n = Math.sin(m.rotation.y), x = (o.x - p.x) / k, y = (o.y - p.y - bendY(p.x, p.z)) / k, z = (o.z - p.z) / k, t = m.solid(x * c - z * n, y, x * n + z * c, d.x * c - d.z * n, d.y, d.x * n + d.z * c) * k; if (t < bd) { bd = t; best = m.name; } }
+    } return best;
   }
   // 房子知道有人在看它：亮一点，门开一条缝
   glow(id) { if (this.lit === id) return; this.lit = id; for (const m of this.houses()) { const on = m.name === id, d = this.doors[m.name].a; m.a.t = on ? 1 : 0; if (d.t < 1) d.t = on ? .5 : 0; } }
@@ -148,7 +151,19 @@ export class Island {
   }
   screen(x, y, z) { const v = AT3.set(x, y + bendY(x, z), z).project(this.cam); return [(v.x + 1) / 2 * stage.w, (1 - v.y) / 2 * stage.h, v.z < 1]; }
 }
-const HOME = [1, -.5], AXES = ['x', 'y', 'z', 'pitch', 'yaw'], AT = new Vector2(), AT3 = new Vector3(), HITS = [];
+const HOME = [1, -.5], AXES = ['x', 'y', 'z', 'pitch', 'yaw'], AT = new Vector2(), AT3 = new Vector3();
+// 把零件的表面记成一格一格的小方块，射线一格格走过去问：比逐个三角形量快上千倍
+function blocks({ pos, idx, lo, hi }) {
+  const N = 30, g = new Uint8Array(N ** 3), k = [0, 1, 2].map((i) => N / (hi[i] - lo[i] + .02)), at = (x, y, z) => { const a = (x - lo[0] + .01) * k[0] | 0, b = (y - lo[1] + .01) * k[1] | 0, c = (z - lo[2] + .01) * k[2] | 0; return a < 0 || b < 0 || c < 0 || a >= N || b >= N || c >= N ? -1 : (b * N + c) * N + a; }, w = .5 / Math.max(...k);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, L = Math.max(Math.hypot(pos[a] - pos[b], pos[a + 1] - pos[b + 1], pos[a + 2] - pos[b + 2]), Math.hypot(pos[a] - pos[c], pos[a + 1] - pos[c + 1], pos[a + 2] - pos[c + 2])), n = Math.ceil(L / w / 1.6) || 1;
+    for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const p = u / n, q = v / n, r = 1 - p - q, e = at(pos[a] * r + pos[b] * p + pos[c] * q, pos[a + 1] * r + pos[b + 1] * p + pos[c + 1] * q, pos[a + 2] * r + pos[b + 2] * p + pos[c + 2] * q); if (e >= 0) g[e] = 1; }
+  }
+  return (x, y, z, dx, dy, dz) => {
+    const slab = (o, d, i) => { const p = (lo[i] - o) / (d || 1e-9), q = (hi[i] - o) / (d || 1e-9); t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }; let t0 = 0, t1 = 1e9; slab(x, dx, 0); slab(y, dy, 1); slab(z, dz, 2);
+    for (let t = t0; t < t1; t += w) { const e = at(x + dx * t, y + dy * t, z + dz * t); if (e >= 0 && g[e]) return t; } return Infinity;
+  };
+}
 const glowMat = () => new ShaderMaterial({ uniforms: { ...U, a: { value: 0 } }, transparent: true, depthWrite: false, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: `${VERT}\nvarying vec3 n, e; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; n = normalize(mat3(modelMatrix) * normal.xyz); e = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * vec4(hdBend(w.xyz), 1.); }`, fragmentShader: 'varying vec3 n, e; uniform float a; void main(){ gl_FragColor = vec4(vec3(1., .82, .48) * a * (.10 + .30 * pow(1. - max(dot(normalize(n), normalize(e)), 0.), 2.)), 1.); }' });
 const C1 = new Color(0x8fb2ff), C2 = new Color(0x4a63b8), C3 = new Color(0x27324f), C4 = new Color(0x0f2f55), C5 = new Color(0x7fa2ff);
 export const CLOUD = { value: 1 }; let cm;

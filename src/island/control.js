@@ -115,7 +115,7 @@ export function control(c) {
   let tick = 0, ago = 0; function step(dt) {
     if (rest > 0 && (rest -= dt) <= 0) settle();
     if (c.can()) {
-      if (hover && !onTag && !fingers.size && tick++ % 4 === 0) { hot = person(hover.clientX, hover.clientY) ? '*' : isle.hit(hover.clientX, hover.clientY); const s = hot ? 'pointer' : 'default'; if (canvas.s !== s) canvas.style.cursor = canvas.s = s; }
+      if (hover && !onTag && !fingers.size && tick++ % 3 === 0) { hot = person(hover.clientX, hover.clientY) ? '*' : isle.hit(hover.clientX, hover.clientY); const s = hot ? 'pointer' : 'default'; if (canvas.s !== s) canvas.style.cursor = canvas.s = s; }
       let id = hot && hot !== '*' ? hot : want; if (!id) for (const t of tags) if (gap(t.d) < 1.7) id = t.key; isle.glow(id || null);
     } else isle.glow(null);
     if ((ago -= dt) < 0) { ago = .3; for (const t of tags) { const n = c.count(t.key), s = n ? n + '人' : ''; if (t.s !== s) { t.s = s; t.n.textContent = s; bump(t.n, 1.6); } } }
