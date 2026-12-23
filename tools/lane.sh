@@ -1,7 +1,13 @@
 #!/bin/bash
-# 排队跑重活：tools/lane.sh 命令…　Blender 全机一次一个（一个就要 4 GB 内存），无界面浏览器和其他最多三个。
-D=/tmp/hd-lanes; mkdir -p $D; case "$1 $2" in *lender*) SLOTS="blender" ;; *) SLOTS="1 2 3" ;; esac
+# 排队跑重活：tools/lane.sh 命令…　Blender 全机一次一个，浏览器和其他最多两个，都让着前台的程序；超过 5 分钟（Blender 30 分钟）就停掉。
+# tools/lane.sh --perf 命令…　量帧数用：两个名额一起占，保证旁边没有别的测试。
+D=/tmp/hd-lanes; mkdir -p $D; NICE="nice -n 12"; MAX=300; NEED=1; [ "$1" = --perf ] && { shift; NEED=2; NICE=""; }
+case "$1 $2" in *lender*) SLOTS="blender"; MAX=1800 ;; *) SLOTS="1 2" ;; esac
+GOT=""; [ $NEED = 2 ] && SLOTS="perf 1 2" NEED=3   # 先拿 perf 牌，免得两个量帧数的各占一个名额互相等
+free() { for g in $GOT; do rm -rf $D/$g; done; }; trap free EXIT; trap 'exit 130' INT TERM
 while :; do for i in $SLOTS; do L=$D/$i
-  if mkdir $L 2>/dev/null; then echo $$ > $L/pid; trap "rm -rf $L" EXIT INT TERM; "$@"; exit $?; fi
-  P=$(cat $L/pid 2>/dev/null); [ -n "$P" ] && ! kill -0 $P 2>/dev/null && rm -rf $L
+  case " $GOT " in *" $i "*) continue ;; esac
+  if mkdir $L 2>/dev/null; then echo $$ > $L/pid; GOT="$GOT $i"
+    if [ $(echo $GOT | wc -w) -ge $NEED ]; then $NICE "$@" & P=$!; ( sleep $MAX; kill $P 2>/dev/null ) & W=$!; wait $P; R=$?; pkill -P $W 2>/dev/null; kill $W 2>/dev/null; exit $R; fi
+  else P=$(cat $L/pid 2>/dev/null); [ -n "$P" ] && ! kill -0 $P 2>/dev/null && rm -rf $L; fi
 done; sleep .5; done
